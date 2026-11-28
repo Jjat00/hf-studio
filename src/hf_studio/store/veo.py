@@ -4,7 +4,8 @@ Fuentes (revisadas el 2026-10-17):
 - APIMart `veo3.1-lite` / `veo3.1-fast` / `veo3.1-quality` (canal no oficial, alias `-ext`):
   https://docs.apimart.ai/en/api-reference/videos/veo3/generation.md. Solo 8 s, 16:9 o 9:16, 720p/1080p/4k,
   hasta 3 `image_urls` con `generation_type` frame|reference (quality no tiene reference; lite no acepta
-  imágenes). Precio por video: `veo3.1-<tier>|default` (720p y 1080p) y `|4K`.
+  imágenes). Precio por segundo desde el 2026-11-28: `veo3.1-<tier>|720P`, `|1080P` y `|4K` (antes era por
+  video con `|default` y `|4K`; el cambio lo subió cuatro veces o más a 720p).
 - APIMart `veo3.1-fast-official` / `veo3.1-quality-official`:
   https://docs.apimart.ai/en/api-reference/videos/veo3/generation-official.md. 4/6/8 s, 720p/1080p/4K,
   `first_frame_image` / `last_frame_image`, `negative_prompt`, `seed`, `generate_audio` (apagado por
@@ -140,7 +141,9 @@ def _ext_build(mode: str):
 
 def _ext_price(name: str):
     def price(i: dict, hints: dict, prices: dict) -> float | None:
-        return per_unit(prices, f"{name}|{'4K' if i.get('resolution') == '4k' else 'default'}")
+        # El canal no oficial siempre hace 8 s.
+        res = _official_res(str(i.get("resolution", "720p"))).upper()
+        return per_second(prices, f"{name}|{res}", i.get("duration", 8))
 
     return price
 

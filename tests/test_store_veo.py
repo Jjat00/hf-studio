@@ -88,8 +88,10 @@ def test_apimart_unofficial_body_price_and_limits():
     }  # fmt: skip
     ref = "google/veo-3.1/fast/reference-to-video"
     assert body("apimart", ref, image_urls=[IMG])["generation_type"] == "reference"
-    assert price("apimart", mid, "veo3.1-fast", image_url=IMG) == 0.14
-    assert price("apimart", mid, "veo3.1-fast", image_url=IMG, resolution="4k") == 0.64
+    # Por segundo desde el 2026-11-28, siempre 8 s (720p 0,075, 1080p 0,09375 y 4K 0,225 USD/s)
+    assert price("apimart", mid, "veo3.1-fast", image_url=IMG) == 0.6
+    assert price("apimart", mid, "veo3.1-fast", image_url=IMG, resolution="1080p") == 0.75
+    assert price("apimart", mid, "veo3.1-fast", image_url=IMG, resolution="4k") == 1.8
     # Solo 8 s, siempre con audio y sin semilla
     refused("apimart", mid, "veo3.1-fast", image_url=IMG, duration=6)
     refused("apimart", mid, "veo3.1-fast", image_url=IMG, generate_audio=False)

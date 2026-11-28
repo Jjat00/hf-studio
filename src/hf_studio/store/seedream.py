@@ -1,6 +1,6 @@
 """Seedream (ByteDance) en las tiendas: 3.0, 4.0, 4.5, 5.0 (Lite, Flash y Pro) y 5.5. Higgsfield no lo vende.
 
-Fuentes (revisadas el 2026-10-17; 5.5 el 2026-11-11):
+Fuentes (revisadas el 2026-10-17; 5.5 el 2026-11-11 y su 3K en KIE el 2026-11-28):
 - APIMart, `POST /v1/images/generations` (un mismo id para texto a imagen y edición con `image_urls`):
   https://docs.apimart.ai/en/api-reference/images/seedream-4/generation.md (`seedream-4-0`: 1K/2K/4K, prompt
   hasta 1000 caracteres), .../seedream-4.5/generation.md (`seedream-4-5`: 2K/4K),
@@ -112,7 +112,7 @@ VERSIONS = {
         Version("5.0-pro", "Seedream 5.0 Pro", ("1k", "1.5k", "2k"), "1k", V5_RATIOS, 5000, 10,
                 "seedream-5-0-pro", APIMART_V5_RATIOS, "seedream/5-pro-text-to-image",
                 "seedream/5-pro-image-to-image", 10, output_format=True),
-        Version("5.5", "Seedream 5.5", ("1k", "1.5k", "2k"), "2k", V5_RATIOS, 5000, 10, "seedream-5-5",
+        Version("5.5", "Seedream 5.5", ("1k", "1.5k", "2k", "3k"), "2k", V5_RATIOS, 5000, 10, "seedream-5-5",
                 APIMART_V5_RATIOS, "seedream/5-5-text-to-image", "seedream/5-5-image-to-image", 10,
                 output_format=True, default_format="png", background=True, charges_inputs=True),
     )
@@ -123,6 +123,10 @@ KIE_QUALITY = {
     "5.0-lite": {"2k": "basic", "3k": "high", "4k": "ultra"},
     "5.0-pro": {"1k": "basic", "2k": "high"},
 }
+
+
+# Resoluciones que APIMart no tiene: 3K de 5.5 solo está en KIE (desde 2026-11-28; APIMart llega a 2K).
+APIMART_RESOLUTIONS = {"5.5": {"1k", "1.5k", "2k"}}
 
 
 # Seedream 5.0 Pro también lo vende Higgsfield (desde 2026-11-19): su id es el modelo lógico y las tiendas son rutas
@@ -203,7 +207,7 @@ def _models() -> list[dict[str, Any]]:
                 auto = " and auto" if mode == "edit" and not v.charges_inputs else ""
                 notes.append(f"Aspect ratios {extra}{auto} only run on APIMart.")
             if v.key == "5.5":
-                notes.append("Prompts under 5 characters only run on APIMart.")
+                notes.append("Prompts under 5 characters only run on APIMart; 3K only runs on KIE.")
             if v.charges_inputs and mode == "edit":
                 notes.append("Every input image is charged on top of the output, the first one included. APIMart "
                              "does not publish that charge, so its price for edits is unknown.")  # fmt: skip
@@ -362,13 +366,16 @@ def apimart() -> dict[str, Route]:
             continue
         for mode in _modes(v):
             ratios = set(v.apimart_ratios) | ({"auto"} if mode == "edit" else set())
+            allowed: dict[str, Any] = {"aspect_ratio": ratios}
+            if v.key in APIMART_RESOLUTIONS:
+                allowed["resolution"] = APIMART_RESOLUTIONS[v.key]
             build = _limits(provider, 1000 if v.key == "4.0" else None, 14 if v.max_images == 14 else 10)
             spec = Spec(
                 provider, v.apimart,
                 keep=("prompt", "image_urls", "output_format", "background"),
                 rename={"aspect_ratio": "size"},
                 convert={"resolution": upper},
-                allowed={"aspect_ratio": ratios},
+                allowed=allowed,
                 build=_tier_only(build) if v.charges_inputs else build,
             )  # fmt: skip
             notes = (
@@ -394,11 +401,24 @@ def _tier_only(limits: Callable[[dict, dict], dict]) -> Callable[[dict, dict], d
     return build
 
 
+def _no_auto_at_3k(limits: Callable[[dict, dict], dict]) -> Callable[[dict, dict], dict]:
+    """5.5 en KIE: la edición a 3K no admite `aspect_ratio: auto` (doc de image-to-image); pide una relación fija."""
+
+    def build(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+        if source.get("resolution") == "3k" and source.get("aspect_ratio") == "auto":
+            raise unsupported("kie", "Seedream 5.5 at 3K needs a fixed aspect ratio on KIE, not auto")
+        return limits(source, out)
+
+    return build
+
+
 def _kie_spec(v: Version, mode: str) -> Spec:
     provider = "kie"
     name = v.kie_t2i if mode == "text-to-image" else v.kie_edit
     assert name
     build = _limits(provider, None, v.kie_max_images, 5 if v.key == "5.5" else 0)
+    if v.key == "5.5" and mode == "edit":
+        build = _no_auto_at_3k(build)
     keep = ("prompt", "image_urls", "output_format", "seed", "guidance_scale", "background")
     if v.key in ("3.0", "4.0"):
         sizes = KIE_V3_SIZES if v.key == "3.0" else KIE_V4_SIZES

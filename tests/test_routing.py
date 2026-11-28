@@ -29,6 +29,7 @@ class Fakes:
     def __init__(self):
         self.sent: dict[str, list] = {"higgsfield": [], "apimart": [], "kie": []}
         self.apimart_submit = "ok"  # ok | credits | timeout | no_id | bad_gateway
+        self.hf_submit = "ok"  # ok | concurrency
         self.apimart_task = "processing"  # processing | completed | failed
         self.kie_task = "generating"
         self.kie_credits = 1000.0
@@ -63,6 +64,8 @@ class Fakes:
                 return httpx.Response(200, json={"public_url": f"https://cdn.test/up-{n}.png",
                                                  "upload_url": f"https://storage.test/put-{n}"})  # fmt: skip
             self.sent["higgsfield"].append(json.loads(request.content))
+            if self.hf_submit == "concurrency":
+                return httpx.Response(400, json={"detail": "Too many concurrent generations for this model"})
             return httpx.Response(200, json={"status": "queued", "request_id": "hf-1"})
         if host == "api.apimart.ai":
             if path == "/v1/user/balance":
@@ -174,6 +177,36 @@ async def test_fallback_within_the_approved_price_runs_alone(env):
     await tick(app)
     done = (await http.get(f"/v1/generations/{job['id']}")).json()
     assert done["status"] == "completed" and done["outputs"][0]["url"] == "https://cdn.test/kie.mp4"
+
+
+MAGI = "sand/magi-2/text-to-video"
+MAGI_IN = {"prompt": "A paper boat sailing down a rainy street", "duration": 5}
+
+
+async def test_higgsfield_concurrency_falls_back_within_the_approved_price(env):
+    app, http, fakes = env
+    fakes.hf_usd, fakes.hf_submit = (
+        "0.40",
+        "concurrency",
+    )  # empate con APIMart (0,08 USD/s): Higgsfield primero
+    job = (await http.post("/v1/generations", json={"model": MAGI, "input": MAGI_IN})).json()
+    assert job["provider"] == "higgsfield" and job["max_usd"] == 0.4
+    await tick(app)
+    state = (await http.get(f"/v1/generations/{job['id']}")).json()
+    assert state["provider"] == "apimart" and state["status"] == "pending"
+    assert state["attempts"][0]["error_kind"] == "concurrency"
+    await tick(app)
+    assert fakes.sent["apimart"][0]["model"] == "magi-2"
+
+
+async def test_higgsfield_concurrency_stays_queued_when_the_fallback_costs_more(env):
+    app, http, fakes = env
+    fakes.hf_usd, fakes.hf_submit = "0.30", "concurrency"
+    job = (await http.post("/v1/generations", json={"model": MAGI, "input": MAGI_IN})).json()
+    assert job["provider"] == "higgsfield" and job["max_usd"] == 0.3
+    await tick(app)
+    state = (await http.get(f"/v1/generations/{job['id']}")).json()
+    assert state["provider"] == "higgsfield" and state["status"] == "pending" and fakes.sent["apimart"] == []
 
 
 async def test_a_more_expensive_fallback_waits_for_approval(env):

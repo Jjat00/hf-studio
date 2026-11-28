@@ -197,10 +197,22 @@ def test_seedream_5_5_text_to_image_on_both_stores():
         0.018,
     )
     assert run("kie", mid)[2] == 0.0315
+    assert run("kie", mid, resolution="3k")[1]["size"] == "3K"  # 3K solo en KIE (2026-11-28)
+    assert run("kie", mid, resolution="3k")[2] == 0.071
+    unsupported("apimart", mid, resolution="3k")
     unsupported("kie", mid, aspect_ratio="2:1")  # 2:1 y 1:2 solo en APIMart
     unsupported("kie", mid, prompt="fox")  # KIE pide 5 caracteres o más
     unsupported("apimart", mid, background="transparent", output_format="jpeg")
     unsupported("kie", mid, background="transparent", output_format="jpeg")
+
+
+def test_seedream_5_5_edit_at_3k_needs_a_fixed_ratio_on_kie():
+    mid = "bytedance/seedream-5.5/edit"
+    _, body, usd = run("kie", mid, image_urls=IMG, aspect_ratio="16:9", resolution="3k")
+    assert body["size"] == "3K" and body["aspect_ratio"] == "16:9" and usd is not None
+    unsupported("kie", mid, image_urls=IMG, aspect_ratio="auto", resolution="3k")
+    assert run("kie", mid, image_urls=IMG, aspect_ratio="auto", resolution="2k")[1]["aspect_ratio"] == "auto"
+    unsupported("apimart", mid, image_urls=IMG, aspect_ratio="16:9", resolution="3k")
 
 
 def test_seedream_5_5_edit_charges_every_input_image():

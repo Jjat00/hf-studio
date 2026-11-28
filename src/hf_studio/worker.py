@@ -239,7 +239,11 @@ class Worker:
         job.correlation_id = exc.correlation_id or job.correlation_id
         on_hf = (job.provider or DEFAULT_PROVIDER) == DEFAULT_PROVIDER
         if exc.kind == "concurrency" and on_hf:
-            # Límite de la cuenta: el trabajo vuelve a la cola y se pausan los envíos un rato.
+            # Límite de la cuenta (MAGI-2: una generación a la vez). Si el siguiente proveedor del plan cabe en lo
+            # aprobado, va ahí; si no, el trabajo vuelve a la cola y se pausan los envíos un rato.
+            if self.has_fallback(job) and self.within_budget(job, job.plan[job.plan_index + 1]):
+                self.fallback(job, exc.kind, exc.message)
+                return True
             job.status, job.attempts = "pending", job.attempts - 1
             self._submit_paused_until = utcnow() + timedelta(seconds=10 + random.uniform(0, 5))
             return False
