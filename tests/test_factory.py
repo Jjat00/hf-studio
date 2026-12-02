@@ -444,7 +444,9 @@ async def test_render_smoke(tmp_path, monkeypatch):
         if "chrom" in str(exc).lower() or "browser" in str(exc).lower():
             pytest.skip(f"No Chromium for HyperFrames: {exc}")
         if "timed out" in str(exc):
-            pytest.skip("HyperFrames no terminó en 3 min (npx sin red o descargando): no es un fallo del render")
+            pytest.skip(
+                "HyperFrames no terminó en 3 min (npx sin red o descargando): no es un fallo del render"
+            )
         raise
     from hf_studio.audio import duration
 

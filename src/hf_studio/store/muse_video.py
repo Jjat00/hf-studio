@@ -20,6 +20,7 @@ from typing import Any
 
 from ..providers.routes import Route, Spec, per_second
 from ._common import choice, model, prompt, urls
+from .muse import check_reference_size
 
 DOCS = "https://docs.apimart.ai/en/api-reference/videos/muse-video-ext/generation"
 APIMART_MODEL = "muse-video-ext"
@@ -86,5 +87,5 @@ def apimart() -> dict[str, Route]:
             convert={"aspect_ratio": _ratio},
             fixed={"resolution": "720p", "n": 1},
         )  # fmt: skip
-        routes[_id(mode)] = Route(provider, APIMART_MODEL, spec, _price)
+        routes[_id(mode)] = Route(provider, APIMART_MODEL, spec, _price, check=check_reference_size)
     return routes

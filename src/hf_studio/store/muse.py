@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..providers.routes import Route, Spec, per_unit
+from ..providers.routes import Route, Spec, per_unit, unsupported
 from ._common import choice, model, prompt, urls
 
 DOCS = "https://docs.apimart.ai/en/api-reference/images/muse-image-ext/generation"
@@ -76,9 +76,27 @@ def apimart() -> dict[str, Route]:
             fixed={"n": 1},
         )  # fmt: skip
         routes[f"muse/muse-image/{mode}"] = Route(
-            provider, APIMART_MODEL, spec, lambda i, h, p: per_unit(p, f"{APIMART_MODEL}|default")
+            provider,
+            APIMART_MODEL,
+            spec,
+            lambda i, h, p: per_unit(p, f"{APIMART_MODEL}|default"),
+            check=check_reference_size,
         )
     return routes
+
+
+MAX_REFERENCE_BYTES = 11 * 1024 * 1024  # APIMart rechaza las referencias de Muse que sumen más (sin cobro)
+
+
+def check_reference_size(_: dict[str, Any], hints: dict[str, Any]) -> None:
+    """Referencias subidas a HF Studio que pesan más de 11 MB en total: se avisa al cotizar, no al enviar."""
+    total = hints.get("input_image_bytes") or 0
+    if total > MAX_REFERENCE_BYTES:
+        raise unsupported(
+            "apimart",
+            f"Muse takes at most 11 MB of reference images in total; these weigh {total / 1048576:.1f} MB. "
+            "Use smaller images (e.g. 1280 px JPEG).",
+        )
 
 
 APIMART_IMAGE_MODELS = frozenset({APIMART_MODEL})

@@ -321,6 +321,24 @@ async def test_upload(env):
     assert r.status_code == 415
 
 
+async def test_estimate_measures_uploaded_reference_images(env, monkeypatch):
+    """La cotización suma el peso de las imágenes subidas a HF Studio (pista input_image_bytes)."""
+    app, http, _ = env
+    url = (await http.post("/v1/uploads", files={"file": ("a.png", PNG, "image/png")})).json()["url"]
+    seen = {}
+    original = app.state.router.plan
+
+    async def spy(model, arguments, hints, *a, **k):
+        seen.update(hints)
+        return await original(model, arguments, hints, *a, **k)
+
+    monkeypatch.setattr(app.state.router, "plan", spy)
+    await http.post(
+        "/v1/estimate", json={"model": "muse/muse-image/edit", "input": {"prompt": "x", "image_urls": [url]}}
+    )
+    assert seen.get("input_image_bytes") == len(PNG)
+
+
 async def test_upload_retries_transient_higgsfield_errors(env, monkeypatch):
     _, http, fake = env
     real_sleep = asyncio.sleep

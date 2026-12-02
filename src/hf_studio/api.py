@@ -987,6 +987,23 @@ def create_app(
                 seconds += measured
             else:
                 hints[key] = round(seconds, 2)
+        if "input_image_bytes" not in hints:
+            # Peso de las imágenes de entrada que se subieron a HF Studio (las ajenas no se miden): Muse rechaza
+            # referencias que sumen más de 11 MB y así se avisa al cotizar, no al enviar.
+            images = {
+                v
+                for k, value in arguments.items()
+                if "image" in k
+                for v in (value if isinstance(value, list) else [value])
+                if isinstance(v, str) and v
+            }
+            if images:
+                sizes = await session.scalars(
+                    select(Upload.size).where(Upload.owner_id == owner.id, Upload.url.in_(images))
+                )
+                total = sum(s or 0 for s in sizes)
+                if total:
+                    hints["input_image_bytes"] = total
         return hints
 
     async def make_plan(
