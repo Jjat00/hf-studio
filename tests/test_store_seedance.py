@@ -13,7 +13,10 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import seedance as s
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 IMG, END, VID = "https://cdn.test/a.png", "https://cdn.test/b.png", "https://cdn.test/r.mp4"
 ROUTES = {"apimart": s.apimart(), "kie": s.kie()}
 

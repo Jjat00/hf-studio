@@ -13,7 +13,7 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import avatars as a
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = json.loads((FIXTURES / "prices_kie.json").read_text())
+PRICES = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
 ROUTES = a.kie()
 IMG, WAV = "https://cdn.test/a.png", "https://cdn.test/s.wav"
 INFINITE, OMNI = "meigen/infinitetalk/image-to-video", "bytedance/omnihuman-1.5/image-to-video"

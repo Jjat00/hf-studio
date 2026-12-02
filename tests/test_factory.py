@@ -337,7 +337,7 @@ async def test_a_job_narrates_renders_mixes_and_cleans_up(env, monkeypatch):
     async def fake_render(self, project, out, total):
         # El render corre con otro cwd: proyecto y salida llegan como rutas absolutas.
         assert project.is_absolute() and out.is_absolute()
-        rendered["html"] = (project / "index.html").read_text()
+        rendered["html"] = (project / "index.html").read_text(encoding="utf-8")
         rendered["fonts"] = sorted(p.name for p in (project / "fonts").iterdir())
         code, msg = await fac.run_proc("ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
                                        f"color=c=black:s=108x192:d={total}:r=30", str(out), timeout=60)  # fmt: skip
@@ -444,7 +444,9 @@ async def test_render_smoke(tmp_path, monkeypatch):
         if "chrom" in str(exc).lower() or "browser" in str(exc).lower():
             pytest.skip(f"No Chromium for HyperFrames: {exc}")
         if "timed out" in str(exc):
-            pytest.skip("HyperFrames no terminó en 3 min (npx sin red o descargando): no es un fallo del render")
+            pytest.skip(
+                "HyperFrames no terminó en 3 min (npx sin red o descargando): no es un fallo del render"
+            )
         raise
     from hf_studio.audio import duration
 
@@ -468,7 +470,7 @@ async def test_a_timeout_kills_the_whole_process_tree(tmp_path):
     rc, msg = await run_proc(sys.executable, "-c", code, timeout=1.5)
     assert (rc, msg) == (124, "timeout")
     await asyncio.sleep(0.3)
-    grandchild = int(pidfile.read_text())
+    grandchild = int(pidfile.read_text(encoding="utf-8"))
     # En Windows, os.kill sobre un pid que ya no existe da OSError (WinError 87), no ProcessLookupError.
     gone = OSError if os.name == "nt" else ProcessLookupError
     try:

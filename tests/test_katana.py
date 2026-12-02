@@ -430,7 +430,7 @@ async def test_edit_node_renders_and_mixes_the_music(kenv, tmp_path, monkeypatch
     seen: dict = {}
 
     async def fake_render(self, project: Path, out: Path, total: float) -> None:
-        seen["html"] = (project / "index.html").read_text()
+        seen["html"] = (project / "index.html").read_text(encoding="utf-8")
         seen["media"] = sorted(p.name for p in (project / "media").iterdir())
         await asyncio.to_thread(ffmpeg, "ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i",
                                 f"color=c=black:s=108x192:r=30:d={total}", "-c:v", "libx264", "-pix_fmt", "yuv420p",

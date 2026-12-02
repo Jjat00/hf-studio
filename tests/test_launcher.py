@@ -51,7 +51,7 @@ def test_stop_cleans_the_group_even_if_the_parent_already_exited(tmp_path):
         f"open({str(pid_file)!r}, 'w').write(str(p.pid))"
     )
     ui.proc.wait()
-    pid = int(pid_file.read_text())
+    pid = int(pid_file.read_text(encoding="utf-8"))
     ui.stop()  # el hijo vivía en el grupo: killpg lo cierra
     for _ in range(50):
         try:
@@ -80,7 +80,7 @@ def test_windows_job_closes_children_even_after_the_parent_exited(tmp_path, monk
     ui = launcher.UI("pnpm")
     assert ui.job is not None
     ui.proc.wait(20)  # el padre ya salió; el hijo sigue vivo dentro del job
-    pid = pid_file.read_text()
+    pid = pid_file.read_text(encoding="utf-8")
     ui.stop()
     time.sleep(1)
     alive = subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True, check=False)

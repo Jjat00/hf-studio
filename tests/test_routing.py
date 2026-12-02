@@ -115,7 +115,9 @@ async def env(tmp_path):
     app = create_app(settings, transport=httpx.MockTransport(fakes))
     async with app.router.lifespan_context(app):
         for name in ("apimart", "kie"):
-            app.state.prices.store(name, json.loads((FIXTURES / f"prices_{name}.json").read_text()))
+            app.state.prices.store(
+                name, json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+            )
         async with app.state.sessions() as s:
             s.add(ApiClient(name="agente", key_hash=hash_token("hfs_a"), key_prefix="hfs_a"))
             await s.commit()
@@ -347,7 +349,7 @@ async def test_approval_requotes_the_fallback(env):
     fakes.apimart_submit = "credits"
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO})).json()
     await tick(app)
-    prices = json.loads((FIXTURES / "prices_kie.json").read_text())
+    prices = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
     prices["bytedance/seedance-2, 720p no video input"] = 0.5  # sube a 2,50 USD
     app.state.prices.store("kie", prices)
     r = await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 1.025})
@@ -364,7 +366,7 @@ async def test_a_stale_quote_is_requoted_before_sending(env):
         row = await s.get(Job, job["id"])
         row.plan = [{**o, "quoted_at": 0} for o in row.plan]  # cotizado hace mucho
         await s.commit()
-    prices = json.loads((FIXTURES / "prices_kie.json").read_text())
+    prices = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
     prices["bytedance/seedance-2, 720p no video input"] = 0.5
     app.state.prices.store("kie", prices)
     await tick(app)  # APIMart sin saldo → KIE, que ahora cuesta 2,50: no se envía
@@ -381,7 +383,7 @@ async def test_a_batch_keeps_the_approved_total(env):
     items = [{"model": T2V, "input": VIDEO, "count": 1}]
     quoted = (await http.post("/v1/generations/batch", json={"items": items, "dry_run": True})).json()
     assert quoted["total"]["usd"] == 0.71
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     prices["seedance-2.0|720P"] = 0.3  # APIMart sube: el más barato pasa a KIE (1,025)
     app.state.prices.store("apimart", prices)
     r = await http.post("/v1/generations/batch", json={"items": items, "max_total_usd": 0.71})
@@ -417,7 +419,7 @@ async def test_a_known_price_change_blocks_sending_even_within_15_minutes(env):
     app, http, fakes = env
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "provider": "apimart",
                                                     "max_usd": 0.71})).json()  # fmt: skip
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     prices["seedance-2.0|720P"] = 0.3  # 1,50 USD
     app.state.prices.store("apimart", prices)
     await tick(app)
@@ -462,7 +464,7 @@ async def test_a_rejected_approval_shows_the_new_price(env):
     fakes.apimart_submit = "credits"
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO})).json()
     await tick(app)
-    prices = json.loads((FIXTURES / "prices_kie.json").read_text())
+    prices = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
     prices["bytedance/seedance-2, 720p no video input"] = 0.5
     app.state.prices.store("kie", prices)
     r = await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 1.025})
@@ -485,7 +487,7 @@ async def test_accepting_an_unknown_total_still_requires_the_hold(env):
     }
     items = [{"model": "bytedance/seedance-2.5/video-edit", "input": edit, "hints": {"input_video_seconds": 8}},
              {"model": T2V, "input": VIDEO, "provider": "apimart"}]  # fmt: skip
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     prices["seedance-2.5|720P-input"] *= 2  # la retención sube a 9,85 USD
     app.state.prices.store("apimart", prices)
     r = await http.post("/v1/generations/batch", json={"items": items[:1], "accept_unknown_cost": True,
@@ -510,7 +512,7 @@ async def test_the_cheapest_provider_is_reconsidered_before_the_first_send(env):
     app, http, fakes = env
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 2})).json()
     assert job["provider"] == "apimart"
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     prices["seedance-2.0|720P"] = 0.3  # APIMart pasa a 1,50; KIE (1,025) es ahora el más barato
     app.state.prices.store("apimart", prices)
     await tick(app)
@@ -535,7 +537,7 @@ async def test_forcing_another_provider_is_not_deduplicated(env):
 
 async def test_a_numeric_cap_still_rules_when_an_unknown_price_becomes_known(env):
     app, http, fakes = env
-    real = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    real = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     app.state.prices.store("apimart", {})
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "provider": "apimart",
                                                     "max_usd": 0.71, "accept_unknown_cost": True})).json()  # fmt: skip
@@ -551,7 +553,7 @@ async def test_approving_an_unknown_fallback_with_a_cap_keeps_the_cap(env):
     fakes.apimart_submit = "credits"
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 0.71})).json()
     await tick(app)  # APIMart sin saldo → KIE espera aprobación
-    real = json.loads((FIXTURES / "prices_kie.json").read_text())
+    real = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
     app.state.prices.store("kie", {})
     assert (
         await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 0.71})
@@ -603,7 +605,7 @@ async def test_a_rejected_approval_adds_no_permission(env):
 
 async def test_an_uncapped_acceptance_survives_a_price_that_reappears(env):
     app, http, fakes = env
-    real = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    real = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     # Cotizado sin precio; al crear ya hay tarifa (0,71) y luego sube a 1,50: la aceptación sin tope manda.
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "provider": "apimart",
                                                     "accept_unknown_cost": True})).json()  # fmt: skip
@@ -705,7 +707,7 @@ async def test_an_approved_channel_is_sent_even_if_another_gets_cheaper(env):
     """Revisión 41: el replan del primer envío pide aprobar el oficial; aprobado, se envía ese canal aunque el
     -ext vuelva a ser más barato antes del envío."""
     app, http, fakes = env
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     job = (await http.post("/v1/generations", json={"model": GROK, "input": GROK_INPUT})).json()
     app.state.prices.store("apimart", {**prices, "grok-imagine-1.5-video-apimart|480P": 0.1})
     await tick(app)
@@ -727,7 +729,7 @@ async def test_a_partial_batch_retry_counts_what_it_already_committed(env):
     first = await http.post("/v1/generations/batch", json={"items": [a], "max_total_usd": 0.71},
                             headers={"Idempotency-Key": "k"})  # fmt: skip
     assert first.status_code == 202  # k:0 creado con 0,71 comprometidos
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     prices["seedance-2.0|720P"] = prices["seedance-2.0|720P"] / 2  # baja el precio
     app.state.prices.store("apimart", prices)
     quoted = (await http.post("/v1/generations/batch", json={"items": [a, b], "dry_run": True})).json()
@@ -748,7 +750,7 @@ async def test_a_partial_batch_is_requoted_with_its_key_and_then_recovered(env):
     b = {"model": T2V, "input": {**VIDEO, "prompt": "A kite over a beach"}}
     await http.post("/v1/generations/batch", json={"items": [a], "max_total_usd": 0.71},
                     headers={"Idempotency-Key": "k"})  # fmt: skip
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     prices["seedance-2.0|720P"] = prices["seedance-2.0|720P"] / 2
     app.state.prices.store("apimart", prices)
     plain = (await http.post("/v1/generations/batch", json={"items": [a, b], "dry_run": True})).json()[

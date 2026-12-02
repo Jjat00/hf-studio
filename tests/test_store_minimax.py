@@ -12,7 +12,10 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import minimax
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 MODELS = {m["id"]: m for m in minimax.MODELS}
 APIMART, KIE = minimax.apimart(), minimax.kie()
 IMG, END = "https://cdn.test/a.png", "https://cdn.test/b.png"

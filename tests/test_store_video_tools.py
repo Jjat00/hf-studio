@@ -13,7 +13,7 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import video_tools as t
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = json.loads((FIXTURES / "prices_kie.json").read_text())
+PRICES = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
 ROUTE = t.kie()["topaz/video-upscale"]
 VID = "https://cdn.test/v.mp4"
 

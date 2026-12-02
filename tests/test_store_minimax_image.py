@@ -16,7 +16,7 @@ from tests.test_routes import _prices, route_of, sample
 
 
 def test_minimax_h3_image_ids_do_not_clash_with_the_higgsfield_video():
-    higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text())["models"]}
+    higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))["models"]}
     for mode in ("text-to-image", "edit"):
         assert f"minimax/h3-image/{mode}" in store.models()
         assert f"minimax/h3-image/{mode}" not in higgsfield

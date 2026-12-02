@@ -17,7 +17,10 @@ from hf_studio.store import veo
 from tests.test_providers import KEYS, mock, settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 IMG, END = "https://cdn.test/a.png", "https://cdn.test/b.png"
 ROUTES = {"apimart": veo.apimart(), "kie": veo.kie()}
 

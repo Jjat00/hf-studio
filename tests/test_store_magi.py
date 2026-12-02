@@ -12,7 +12,7 @@ from hf_studio.providers import ProviderError
 from hf_studio.providers.routes import routes_for, with_defaults
 from hf_studio.store import magi
 
-PRICES = json.loads((Path(__file__).parent / "fixtures" / "prices_apimart.json").read_text())
+PRICES = json.loads((Path(__file__).parent / "fixtures" / "prices_apimart.json").read_text(encoding="utf-8"))
 IMG, END = "https://cdn.test/a.png", "https://cdn.test/b.png"
 VID = "https://cdn.test/v.mp4"
 ROUTES = magi.apimart()

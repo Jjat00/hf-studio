@@ -72,7 +72,9 @@ async def claude_env(tmp_path):
             transport=httpx2.MockTransport(claude)
         )
         for name in ("apimart", "kie"):
-            app.state.prices.store(name, json.loads((FIXTURES / f"prices_{name}.json").read_text()))
+            app.state.prices.store(
+                name, json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+            )
         async with app.state.sessions() as s:
             s.add(ApiClient(name="ui", key_hash=hash_token("hfs_a"), key_prefix="hfs_a"))
             await s.commit()
@@ -106,7 +108,9 @@ async def test_the_assistant_is_quoted_with_its_upper_bound_and_writes_text(clau
     done = await finish(app, job["id"])
     assert done.status == "completed", done.error
     assert done.files[0]["kind"] == "text"
-    text = (app.state.settings.storage_dir / "outputs" / done.id / done.files[0]["name"]).read_text()
+    text = (app.state.settings.storage_dir / "outputs" / done.id / done.files[0]["name"]).read_text(
+        encoding="utf-8"
+    )
     assert text.startswith("A paper boat")
     sent = json.loads(claude.requests[-1].content)
     assert sent["model"] == "claude-opus-5-5" and "fallbacks" not in sent  # sin respaldo a otro modelo
@@ -226,7 +230,9 @@ async def test_in_list_mode_the_assistant_writes_one_item_per_line(claude_env):
         app, (await http.post("/v1/generations", json={**body, "max_usd": est["usd"]})).json()["id"]
     )
     assert done.status == "completed", done.error
-    text = (app.state.settings.storage_dir / "outputs" / done.id / done.files[0]["name"]).read_text()
+    text = (app.state.settings.storage_dir / "outputs" / done.id / done.files[0]["name"]).read_text(
+        encoding="utf-8"
+    )
     # Sin saltos dentro de un elemento, sin vacíos y hasta `list_items`.
     assert text.splitlines() == ["A paper boat on a river", "A kite over the sea", "A lantern in the fog"]
     sent = json.loads(claude.requests[-1].content)

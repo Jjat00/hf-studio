@@ -17,7 +17,10 @@ from hf_studio.store import google_image as g
 from tests.test_providers import KEYS, mock, settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 IMG = "https://cdn.test/a.png"
 ROUTES = {"apimart": g.apimart(), "kie": g.kie()}
 

@@ -14,7 +14,7 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import kie_endpoints, runway
 from tests.test_providers import KEYS, mock, settings
 
-PRICES = json.loads((Path(__file__).parent / "fixtures" / "prices_kie.json").read_text())
+PRICES = json.loads((Path(__file__).parent / "fixtures" / "prices_kie.json").read_text(encoding="utf-8"))
 MODELS = {m["id"]: m for m in runway.MODELS}
 KIE = runway.kie()
 IMG = "https://cdn.test/a.png"
