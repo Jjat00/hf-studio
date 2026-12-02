@@ -263,6 +263,23 @@ async def test_provider_without_enough_balance_is_skipped(env):
     )
 
 
+async def test_provider_minimum_balance_counts_even_if_the_task_is_cheaper(env, monkeypatch):
+    """APIMart rechaza cualquier tarea con menos de su saldo mínimo, aunque la tarea cueste menos."""
+    from hf_studio.providers.apimart import APIMartProvider
+
+    app, http, fakes = env
+    usd = next(
+        o["usd"] for o in (await http.post("/v1/estimate", json={"model": T2V, "input": VIDEO})).json()["options"]
+        if o["provider"] == "apimart"
+    )
+    fakes.apimart_balance = usd + 0.01  # alcanza para la tarea…
+    monkeypatch.setattr(APIMartProvider, "min_balance_usd", usd + 0.5)  # …pero no para el mínimo del proveedor
+    app.state.router.forget_balance("apimart")  # el saldo de la primera cotización queda en caché un minuto
+    body = (await http.post("/v1/estimate", json={"model": T2V, "input": VIDEO})).json()
+    assert "apimart" not in [o["provider"] for o in body["options"]]
+    assert any(e["provider"] == "apimart" and "insufficient balance" in e["reason"] for e in body["excluded"])
+
+
 async def test_forcing_a_provider(env):
     app, http, fakes = env
     job = (

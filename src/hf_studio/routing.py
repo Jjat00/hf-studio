@@ -239,6 +239,8 @@ class Router:
                              "key_url": provider.key_url, "signup_url": provider.signup_url})  # fmt: skip
             return
         needed = max(option.usd or 0, option.reserve_usd or 0) or None
+        if needed is not None:
+            needed = max(needed, provider.min_balance_usd)
         if check_balance and needed is not None and provider.has_price_table:
             balance, valid = await self.balance(provider.name)
             if valid is False:

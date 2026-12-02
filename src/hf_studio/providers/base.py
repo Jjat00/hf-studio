@@ -117,6 +117,9 @@ class Provider(ABC):
     blurb: ClassVar[str] = ""
     # True si el proveedor publica una tabla de precios que `fetch_prices` sabe leer (ver prices.py).
     has_price_table: ClassVar[bool] = False
+    # Saldo que el proveedor exige para aceptar cualquier tarea, aunque cueste menos (APIMart pide 0,05 USD y
+    # rechaza una imagen de 0,03 con 0,0339 de saldo): el enrutado lo trata como el mínimo necesario.
+    min_balance_usd: ClassVar[float] = 0.0
     # Versión del formato de `fetch_prices`: subirla cuando cambie lo que se lee de la tabla, para que una
     # tabla guardada con el formato anterior se descargue de nuevo en vez de esperar a que caduque.
     price_format: ClassVar[int] = 1

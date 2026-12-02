@@ -45,6 +45,7 @@ class APIMartProvider(Provider):
     docs_url = "https://docs.apimart.ai/en"
     blurb = "Optional: usually the cheapest for Seedance and Wan. Failed tasks are refunded."
     has_price_table = True
+    min_balance_usd = 0.05  # «insufficient balance (current 0.0339, required 0.05)» con una tarea de 0,03
     price_format = 2  # 2026-10-16: también los modelos de imagen
     pricing_url = "https://apimart.ai/api/pricing/models/all"
 
