@@ -102,6 +102,27 @@ export function cleanInput(values: Record<string, unknown>): Record<string, unkn
   return out;
 }
 
+/**
+ * Quita los valores que siguen en el `default` del esquema y que el usuario no tocó en este formulario.
+ * El servidor los vuelve a poner (`with_defaults`), así que Higgsfield recibe lo mismo; pero enviarlos los
+ * marca como elegidos y excluye a los proveedores que no los reproducen (Seedance 2.5 con
+ * `bitrate_mode=high` quedaba solo en Higgsfield al doble de precio).
+ */
+export function withoutUntouchedDefaults(
+  values: Record<string, unknown>,
+  schema: JSONSchema,
+  touched: ReadonlySet<string>,
+): Record<string, unknown> {
+  const props = schema.properties ?? {};
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(values)) {
+    const d = props[k]?.default;
+    if (!touched.has(k) && d !== undefined && JSON.stringify(d) === JSON.stringify(v)) continue;
+    out[k] = v;
+  }
+  return out;
+}
+
 /** Nombre legible de un campo: el traducido si existe, si no la clave en formato de frase. */
 export function humanize(key: string, names: Record<string, string>) {
   return names[key] ?? key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());

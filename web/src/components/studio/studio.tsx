@@ -32,7 +32,7 @@ import { IMAGE_TABS, VIDEO_TABS, type Mode } from "@/lib/modes";
 import { ElementPicker } from "@/components/studio/element-picker";
 import { StylePicker } from "@/components/studio/style-picker";
 import { ElementRefsPicker, elementMention, type ElementRefs } from "@/components/studio/element-refs";
-import { cleanInput, defaultsFor, fieldsFor, humanize, takesStudioElements, type Field } from "@/lib/schema";
+import { cleanInput, defaultsFor, fieldsFor, humanize, takesStudioElements, withoutUntouchedDefaults, type Field } from "@/lib/schema";
 import { probeDuration } from "@/lib/media";
 import { costShort, fieldErrors, formatUsd, isAudioModel, modelLabel, outputOf, reuseHref, studio, StudioError, VOICE_MODEL, type Estimate, modelMap } from "@/lib/studio";
 import { CostPanel, costAllowsDirectSubmit } from "./cost-panel";
@@ -155,8 +155,11 @@ export function Studio({ output }: { output: "video" | "image" }) {
   const canKeepAudio = !!detail?.keep_source_audio;
   const advanced = fields.filter((f) => ["text", "number", "json"].includes(f.kind)) as Exclude<Field, { kind: "prompt" } | { kind: "media" }>[];
 
+  // Campos que el usuario cambió en este formulario: un valor por defecto solo se envía si lo eligió aquí.
+  const [touched, setTouched] = useState<ReadonlySet<string>>(() => new Set());
   const setValue = useCallback((key: string, v: unknown) => {
     idempotency.current = null; // otra petición: otra clave
+    setTouched((t) => (t.has(key) ? t : new Set(t).add(key)));
     setValues((prev) => ({ ...prev, [key]: v }));
     setErrors((prev) => Object.fromEntries(Object.entries(prev).filter(([k]) => k !== key)));
   }, []);
@@ -168,7 +171,10 @@ export function Studio({ output }: { output: "video" | "image" }) {
     idempotency.current = null;
     setCinemaExtraState(next);
   }, []);
-  const sendValues = useMemo(() => (cinemaKeys.length ? applyCinema(values, cinemaExtra) : values), [cinemaKeys, values, cinemaExtra]);
+  const sendValues = useMemo(() => {
+    const merged = cinemaKeys.length ? applyCinema(values, cinemaExtra) : values;
+    return detail ? withoutUntouchedDefaults(merged, detail.input_schema, touched) : merged;
+  }, [cinemaKeys, values, cinemaExtra, detail, touched]);
   const promptRef = useRef<HTMLTextAreaElement>(null);
 
   // Duración de los videos de entrada (algunos modelos cobran por segundos de entrada).
@@ -227,6 +233,7 @@ export function Studio({ output }: { output: "video" | "image" }) {
         const m = tb.modes.find((x) => x.filter(byId.get(g.model) ?? ({ id: g.model, capabilities: [], output: output } as never)));
         if (!m) continue;
         pendingValues.current = g.input;
+        setTouched(new Set()); // reusar: cuenta lo que difiere del default, no lo que la UI vieja mandaba
         setCinemaExtra(EMPTY_CINEMA);
         setKeepAudio(!!g.keep_source_audio);
         setChosen((c) => ({ ...c, [`${tb.key}/${m.key}`]: g.model }));
