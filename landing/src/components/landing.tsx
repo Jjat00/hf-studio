@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, BookOpen, Check, Cloud, Coins, Copy, Globe, Layers, Library, Play, Repeat, Shapes, ShieldCheck, Sparkles, Star, Terminal } from "lucide-react";
+import { ArrowRight, BookOpen, Bot, Check, Clapperboard, Cloud, Coins, Copy, Film, Globe, Layers, Library, Play, Repeat, Scissors, Shapes, ShieldCheck, Sparkles, Star, Terminal } from "lucide-react";
 import { useState } from "react";
 import { REPO, AUTHOR } from "@/lib/dict";
 import { useI18n } from "./i18n";
@@ -533,7 +533,7 @@ function Agents() {
   );
 }
 
-const MORE_ICONS = { library: Library, coins: Coins, layers: Layers, sparkles: Sparkles, book: BookOpen, shield: ShieldCheck, shapes: Shapes, repeat: Repeat };
+const MORE_ICONS = { library: Library, coins: Coins, layers: Layers, sparkles: Sparkles, book: BookOpen, shield: ShieldCheck, shapes: Shapes, repeat: Repeat, clapper: Clapperboard, bot: Bot, film: Film, scissors: Scissors };
 
 function More() {
   const { t } = useI18n();
