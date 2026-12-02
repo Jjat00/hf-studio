@@ -337,6 +337,35 @@ async def test_estimate_measures_uploaded_reference_images(env, monkeypatch):
         "/v1/estimate", json={"model": "muse/muse-image/edit", "input": {"prompt": "x", "image_urls": [url]}}
     )
     assert seen.get("input_image_bytes") == len(PNG)
+    # Una pista del cliente puede subir el peso medido, nunca bajarlo.
+    body = {"model": "muse/muse-image/edit", "input": {"prompt": "x", "image_urls": [url]}}
+    for hint, expected in ((1, len(PNG)), (50 * 1024 * 1024, 50 * 1024 * 1024)):
+        seen.clear()
+        await http.post("/v1/estimate", json={**body, "hints": {"input_image_bytes": hint}})
+        assert seen.get("input_image_bytes") == expected
+
+
+async def test_muse_refuses_heavy_uploads_even_with_a_lower_client_hint(env):
+    """Una subida de 12 MB: ni la cotización ni la creación ofrecen APIMart aunque el cliente diga 1 byte."""
+    from sqlalchemy import update
+
+    from hf_studio.db import Upload
+
+    app, http, _ = env
+    url = (await http.post("/v1/uploads", files={"file": ("a.png", PNG, "image/png")})).json()["url"]
+    async with app.state.sessions() as session:
+        await session.execute(update(Upload).where(Upload.url == url).values(size=12 * 1024 * 1024))
+        await session.commit()
+    body = {
+        "model": "muse/muse-image/edit",
+        "input": {"prompt": "x", "image_urls": [url]},
+        "hints": {"input_image_bytes": 1},
+    }
+    estimate = (await http.post("/v1/estimate", json=body)).json()
+    assert not estimate.get("options")
+    assert any("11 MB" in e["reason"] for e in estimate.get("excluded", []))
+    created = await http.post("/v1/generations", json={**body, "max_usd": 1})
+    assert created.status_code >= 400
 
 
 async def test_upload_retries_transient_higgsfield_errors(env, monkeypatch):

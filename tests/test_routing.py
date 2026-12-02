@@ -283,6 +283,30 @@ async def test_provider_minimum_balance_counts_even_if_the_task_is_cheaper(env, 
     assert any(e["provider"] == "apimart" and "insufficient balance" in e["reason"] for e in body["excluded"])
 
 
+def test_provider_minimum_balance_applies_to_unpriced_routes():
+    """Con precio desconocido el mínimo del proveedor sigue contando (aceptar el costo no lo quita)."""
+    import asyncio
+
+    from hf_studio.providers.apimart import APIMartProvider
+    from hf_studio.routing import Option, Router
+
+    class Fake:
+        name, title, env_var, key_url, billing_url = "apimart", "APIMart", "APIMART_API_KEY", "k", "b"
+        configured, has_price_table, min_balance_usd = True, True, APIMartProvider.min_balance_usd
+
+    router = Router.__new__(Router)
+    router._balances = {}
+
+    async def balance(_):
+        return 0.03, True
+
+    router.balance = balance
+    options, excluded = [], []
+    unpriced = Option("apimart", "APIMart", "m", {}, None, "unavailable", "no price")
+    asyncio.run(router._admit(Fake(), unpriced, True, options, excluded))
+    assert not options and "insufficient balance" in excluded[0]["reason"]
+
+
 async def test_forcing_a_provider(env):
     app, http, fakes = env
     job = (

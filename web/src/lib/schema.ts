@@ -114,10 +114,12 @@ export function withoutUntouchedDefaults(
   touched: ReadonlySet<string>,
 ): Record<string, unknown> {
   const props = schema.properties ?? {};
+  // Los obligatorios se envían siempre: la API valida la entrada antes de completar los defaults.
+  const required = new Set(schema.required ?? []);
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(values)) {
     const d = props[k]?.default;
-    if (!touched.has(k) && d !== undefined && JSON.stringify(d) === JSON.stringify(v)) continue;
+    if (!touched.has(k) && !required.has(k) && d !== undefined && JSON.stringify(d) === JSON.stringify(v)) continue;
     out[k] = v;
   }
   return out;
