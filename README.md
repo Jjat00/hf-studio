@@ -108,6 +108,11 @@ the cheapest provider that offers **the exact same model and settings**:
   (cuts, flashes, shakes, BPM), Claude writes a plan (quoted first) and the plan becomes a Space that you run under
   an approved budget. It keeps the language of the reference (pacing, camera, color, type) without copying it shot
   by shot.
+- **Editing Room** (`/editing-room`): change one moment of your own video with AI, like Higgsfield's Editing Room.
+  Upload a video, mark a range on the timeline and pick a tool: relight, change the angle, move the camera, change
+  the location, swap the person or edit with a prompt. Each edit is quoted first and keeps its versions; export puts
+  every edit back in its range with the original audio (free, local). Same price list as the rest: Kling 4.0 Flash
+  for light, Seedance 2.5 Flash for the other tools.
 - **Draft first, then 1080p:** Seedance 2.5 Draft makes a cheap 480p draft, and "Finalize" renders that same scene
   at 1080p (Higgsfield, APIMart or KIE).
 - **Spaces, a node canvas to generate step by step** (`/spaces`, inspired by Magnific Spaces): connect texts,
@@ -311,6 +316,7 @@ Tools (62). Every tool declares all four MCP hints (`readOnlyHint`, `destructive
 | Reuse and elements | `use_output`, `list_elements`, `create_element`, `delete_element` |
 | Chat card (MCP Apps) | `generation_preview` (used only by the card, hidden from the model) |
 | Katana | `katana_presets`, `katana_create`, `katana_plan`, `katana_get` |
+| Editing Room | `editing_room_presets`, `editing_room_create`, `editing_room_get`, `editing_room_edit`, `editing_room_update_edit`, `editing_room_remove_edit`, `editing_room_set_cuts`, `editing_room_frame`, `editing_room_export` |
 | Spaces | `list_spaces`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
 
 **Results inside the chat.** In clients that render MCP Apps (Claude Desktop, claude.ai), `generate`,
@@ -356,7 +362,7 @@ Next.js 16 and Tailwind 4, with a look inspired by higgsfield.ai. The logo, name
 - **Pages:** Image (Create, with Ads Studio ads · Edit), Video (Create: text, first and last frame, references ·
   Genjutsu: motion, object swap and restyle with a style picker · Edit video · Motion), Voice,
   Audio, Sound library, Cinema Studio (`/cinema`, with projects at `/projects`), Supercomputer (`/supercomputer`,
-  with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), AI Influencer (`/influencer`), Elements (`/elements`), Use cases, Presets and Apps (with
+  with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), Elements (`/elements`), Use cases, Presets and Apps (with
   published flows at `/flows/<id>`), Spaces (`/spaces`), Library (with detail at `/history/<id>`), Usage (`/usage`:
   spend by day, provider and model, plus each provider's balance), Models (`/models`) and MCP.
 - **Forms** are generated from each model's `input_schema`, so all 261 models work without model-specific code.

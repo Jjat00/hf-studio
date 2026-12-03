@@ -68,6 +68,15 @@ const TOOLS = [
   "katana_create",
   "katana_plan",
   "katana_get",
+  "editing_room_presets",
+  "editing_room_create",
+  "editing_room_get",
+  "editing_room_edit",
+  "editing_room_update_edit",
+  "editing_room_remove_edit",
+  "editing_room_set_cuts",
+  "editing_room_frame",
+  "editing_room_export",
 ];
 
 /** Clientes, como la barra de Higgsfield (ChatGPT, Claude, Claude Code…): cada uno cambia el titular y el comando. */

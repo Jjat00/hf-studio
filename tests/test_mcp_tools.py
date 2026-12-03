@@ -58,6 +58,15 @@ TOOLS = {
     "katana_presets": (True, False, True, True),  # lee el CMS público de Higgsfield
     "katana_get": READ,
     "katana_plan": SPEND,  # tokens de Claude (sin max_usd solo cotiza)  # cotiza y puede subir salidas previas a Higgsfield
+    "editing_room_presets": READ,
+    "editing_room_create": (False, False, False, True),  # descarga el video (CDN) y lo analiza
+    "editing_room_get": READ,
+    "editing_room_edit": SPEND,  # sin max_usd solo cotiza
+    "editing_room_update_edit": (False, False, True, False),
+    "editing_room_remove_edit": (False, True, True, False),
+    "editing_room_set_cuts": (False, True, True, False),  # quita los cortes que no se envían
+    "editing_room_frame": (False, False, True, True),  # sube el fotograma a Higgsfield
+    "editing_room_export": (False, False, False, True),  # puede subir las versiones a Higgsfield
     "run_space": SPEND,
     "get_space_run": READ,
     "approve_space_run": SPEND,
@@ -106,7 +115,7 @@ def test_every_tool_declares_all_four_hints(name):
 
 def test_tools_that_spend_credits_say_so_in_the_title():
     for name in ("generate", "generate_batch", "run_preset", "change_voice", "text_to_speech",
-                 "sound_effect", "compose_music", "isolate_voice", "design_voice", "run_space", "approve_space_run", "katana_plan"):  # fmt: skip
+                 "sound_effect", "compose_music", "isolate_voice", "design_voice", "run_space", "approve_space_run", "katana_plan", "editing_room_edit"):  # fmt: skip
         assert "spends credits" in _listed()[name].title
 
 
@@ -497,3 +506,15 @@ def test_design_voice_quotes_before_spending(calls):
     assert calls[-1][1] == "/v1/voice/design/estimate" and quote["quote_id"]
     with pytest.raises(ToolError):
         mcp_server.design_voice("Otra descripción distinta de la cotizada", quote_id=quote["quote_id"])
+
+
+def test_editing_room_edit_quotes_first_and_spends_only_with_max_usd(calls):
+    mcp_server.editing_room_edit("p1", "relight", 0, 4000, params={"preset": "golden"})
+    method, path, kw = calls[-1]
+    assert (method, path) == ("POST", "/v1/editing-room/projects/p1/tools/estimate")
+    assert kw["json"]["params"] == {"preset": "golden"} and "max_usd" not in kw["json"]
+    mcp_server.editing_room_edit("p1", "relight", 0, 4000, params={"preset": "golden"}, max_usd=0.34,
+                                 max_reserve_usd=None, idempotency_key="k1")  # fmt: skip
+    method, path, kw = calls[-1]
+    assert (method, path) == ("POST", "/v1/editing-room/projects/p1/tools")
+    assert kw["json"]["max_usd"] == 0.34 and kw["headers"] == {"Idempotency-Key": "k1"}

@@ -5409,8 +5409,18 @@ def create_app(
     @app.post("/v1/editing-room/projects/{project_id}/frame", tags=["editing-room"])
     async def room_frame(project_id: str, body: RoomFrameIn, session: Session, owner: Owner) -> dict:
         """Sube un fotograma del video (gratis): sirve para crear la persona o el lugar de referencia sobre la
-        escena real (p. ej. con Seedream 5.5 edit), que conserva la habitación, la luz y la pose."""
-        project = await owned_room(session, owner, project_id)
+        escena real (p. ej. con Seedream 5.5 edit), que conserva la habitación, la luz y la pose. El mismo fotograma
+        se sube una sola vez: repetir la llamada devuelve la misma URL."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            return await room_frame_locked(session, owner, project_id, body.t_ms)
+
+    async def room_frame_locked(session: AsyncSession, owner: ApiClient, project_id: str, t_ms: int) -> dict:
+        project = await owned_room(session, owner, project_id, fresh=True)
+        key = f"frame-{t_ms}"
+        if url := (project.segments or {}).get(key):
+            return {"url": url, "t_ms": t_ms}
+        body = RoomFrameIn(t_ms=t_ms)
         duration = float((project.media or {}).get("duration") or 0)
         if body.t_ms > duration * 1000:
             raise ServiceError(422, "editing_room", "That time is past the end of the video")
@@ -5432,6 +5442,7 @@ def create_app(
         url = await store_upload(
             session, owner, dest.read_bytes(), "image/jpeg", f"{project.id}-{body.t_ms}.jpg"
         )
+        project.segments = {**(project.segments or {}), key: url}
         await session.commit()
         return {"url": url, "t_ms": body.t_ms}
 

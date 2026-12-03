@@ -99,6 +99,11 @@ al proveedor más barato que ofrezca **exactamente el mismo modelo y la misma co
   (cortes, destellos, sacudidas, BPM), Claude escribe un plan (se cotiza antes) y el plan se convierte en un Space
   que corres con un presupuesto aprobado. Conserva el lenguaje de la referencia (ritmo, cámara, color, tipografía)
   sin copiarla toma por toma.
+- **Editing Room** (`/editing-room`): cambia un momento de tu propio video con IA, como el Editing Room de
+  Higgsfield. Subes un video, marcas un tramo en la línea de tiempo y eliges una herramienta: luz, ángulo, mover la
+  cámara, cambiar el lugar, cambiar la persona o editar con un prompt. Cada edición se cotiza antes y guarda sus
+  versiones; exportar vuelve a poner cada edición en su tramo con el audio original (gratis, en local). Kling 4.0
+  Flash para la luz y Seedance 2.5 Flash para el resto.
 - **Primero el borrador, luego 1080p:** Seedance 2.5 Draft hace un borrador barato a 480p y «Pasar a 1080p» renderiza
   esa misma escena a 1080p (Higgsfield, APIMart o KIE).
 - **Spaces, un lienzo de nodos para generar por pasos** (`/spaces`, inspirado en Magnific Spaces): conecta textos,
@@ -311,6 +316,7 @@ Herramientas (62). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destru
 | Reutilizar y elementos | `use_output`, `list_elements`, `create_element`, `delete_element` |
 | Tarjeta en el chat (MCP Apps) | `generation_preview` (solo la usa la tarjeta, oculta para el modelo) |
 | Katana | `katana_presets`, `katana_create`, `katana_plan`, `katana_get` |
+| Editing Room | `editing_room_presets`, `editing_room_create`, `editing_room_get`, `editing_room_edit`, `editing_room_update_edit`, `editing_room_remove_edit`, `editing_room_set_cuts`, `editing_room_frame`, `editing_room_export` |
 | Spaces | `list_spaces`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
 
 **Ninguna herramienta MCP genera sin cotizar antes esa misma petición.** `estimate_cost`, y `generate_batch` o `run_preset`
@@ -351,7 +357,7 @@ Next.js 16 y Tailwind 4, con un look inspirado en higgsfield.ai. El logo, el nom
 - **Páginas:** Imagen (Crear, con anuncios de Ads Studio · Editar), Video (Crear: texto, fotograma inicial y final,
   referencias · Genjutsu: movimiento, cambio de objetos y cambio de estilo con selector · Editar video · Movimiento), Voz,
   Audio, Sonoteca, Cinema Studio (`/cinema`, con proyectos en `/projects`), Supercomputer (`/supercomputer`, con
-  skills en `/skills`), Content Factory (`/factory`), Katana (`/katana`), AI Influencer (`/influencer`), Elementos (`/elements`), Casos de uso, Presets y
+  skills en `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), Elementos (`/elements`), Casos de uso, Presets y
   Apps (con los flujos publicados en `/flows/<id>`), Spaces (`/spaces`), Biblioteca (con detalle en
   `/history/<id>`), Uso (`/usage`: gasto por día, proveedor y modelo, y el saldo de cada proveedor), Modelos
   (`/models`) y MCP.

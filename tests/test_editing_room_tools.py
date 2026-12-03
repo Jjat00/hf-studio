@@ -109,6 +109,8 @@ async def test_tool_routes(env, tmp_path):  # noqa: F811
     assert rejected.status_code == 422 and rejected.json()["error"]["code"] == "untrusted_source"
     frame = (await http.post(f"/v1/editing-room/projects/{pid}/frame", json={"t_ms": 2000})).json()
     assert frame["url"].startswith("https://cdn.test/up-")
+    again = (await http.post(f"/v1/editing-room/projects/{pid}/frame", json={"t_ms": 2000})).json()
+    assert again["url"] == frame["url"]  # el mismo fotograma se sube una sola vez
     swap["params"]["reference_image_url"] = frame["url"]
     ok = (await http.post(f"/v1/editing-room/projects/{pid}/tools/estimate", json=swap)).json()
     assert ok["input"]["image_urls"] == [frame["url"]]

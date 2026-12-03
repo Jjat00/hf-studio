@@ -55,6 +55,10 @@ owner's credits.
   functions over imitating them: AI Influencer (`higgsfield/ai-influencer`) takes `selection` keys from
   `list_model_options`, and its sheet is animated with Genjutsu (Light) motion transfer over a motion video. Ads Studio
   (`higgsfield/ads-studio/v1.0`) makes 1 to 8 ad images from a brief and product photos (`batch_size` = number of images).
+- Editing Room (edit moments of the user's own video, like Higgsfield's Editing Room): `editing_room_create` on an
+  uploaded video (free, splits it into scenes) → `editing_room_presets` → `editing_room_edit` on a range without
+  `max_usd` quotes → **the user's OK** → again with `max_usd` (and `max_reserve_usd`) → `editing_room_get` until the
+  version is done → `editing_room_export` (free MP4 with the original audio). Seedance needs ranges of 4 s, Kling 3.
 - Spaces (node canvases): `create_space` / `update_space` build one; `estimate_space_run` quotes every step and the
   total (with a `quote_id`), and after the user's OK `run_space` runs it on the server under that budget. A run that
   pauses (`awaiting_approval`) needs the user's OK on `pause.needed_total_usd` before `approve_space_run`.
@@ -82,7 +86,11 @@ cd web && pnpm lint && pnpm exec next typegen && npx tsc --noEmit
   internal worker-only provider), `factory.py` (Content Factory: the `hf-studio/content-factory` catalog model and its worker-only provider; narrates each scene with edge-tts or ElevenLabs, renders 9:16, 16:9 or 1:1 with a pinned `npx hyperframes` and mixes the voice at -14 LUFS; reports unavailable without Node.js 22+), `factory_formats.py` (video formats: what-if, quick and long explainers, top list, news, tutorial, versus, story, product ad and a custom one; structure, tone, pacing, durations, aspects and whether they search the web), `factory_script.py` (episode script format and `POST /v1/factory/scripts`: Claude with structured output, or with web search and a strict `submit_script` tool when the format researches; technical fields travel in one `data` JSON string and are validated here), `factory_compose.py` (deterministic HyperFrames HTML: data layouts, word-synced captions, WAAPI animations, safe zones per aspect), `factory_rich.py` (technical layouts: KaTeX equations revealed on cue words, function plots, signals with a real FFT spectrum, three.js 3D driven by `hf-seek` with a 2D fallback, diagrams, code; KaTeX and three.js vendored in `factory_assets/vendor`), `factory_math.py` (whitelist expression parser evaluated with numpy, never `eval`; LaTeX checks, FFT, code highlighting, JSON safe inside `<script>`), `factory_styles.py` (the visual styles; bundled OFL fonts in `factory_assets/fonts`, previews in `web/public/factory`), `factory_world.py` (hand-drawn continent outlines for the dot map), `space_audio.py` (Spaces audio nodes: voice, effect and music on ElevenLabs as catalog models), `space_assistant.py` (Spaces
   Assistant node: Claude writes text for other nodes, optional `ANTHROPIC_API_KEY`), `supercomputer.py` (Supercomputer chat agent at `/supercomputer`: Claude with tools to
   find, read and propose models, ask clickable questions, web search and skills; it never generates, the user's click
-  does), `skills.py` (Supercomputer skills: SKILL.md parsing and `/name` mentions; stored in the `skills` table), `director.py` (AI Director in a Cinema Studio project: shot list, project documents, brief sections and video frames for reviews; its agent tools and routes live in `api.py`; the directing skills ship in `builtin_skills/`).
+  does), `skills.py` (Supercomputer skills: SKILL.md parsing and `/name` mentions; stored in the `skills` table), `editing_room.py` (Editing Room: projects on the user's video, scene cuts, edits per range with versions, and the
+  free local model `hf-studio/editing-room-export` that retimes each version to its range, matches colour, keeps
+  a brushed area if asked, splices frame-accurately and keeps the source audio at -14 LUFS; routes in `api.py` under
+  `/v1/editing-room`, serialized per project), `editing_room_tools.py` (its six tools: model per tool and the prompt
+  written from the presets in `editing_room_presets.json`, never with a preset's name), `director.py` (AI Director in a Cinema Studio project: shot list, project documents, brief sections and video frames for reviews; its agent tools and routes live in `api.py`; the directing skills ship in `builtin_skills/`).
 - Every MCP tool declares `title` and all four hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
   `openWorldHint`); `tests/test_mcp_tools.py` pins them. Keep them true to what the handler does.
 - `landing/` is the public landing page (static Next.js 16, deployed on Vercel from that folder; media in

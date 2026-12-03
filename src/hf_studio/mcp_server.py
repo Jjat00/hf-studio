@@ -108,6 +108,14 @@ paso no cabe en el tope, no tiene precio o su respaldo cuesta más), dile el mot
 Katana (remixar un edit de referencia con el sujeto del usuario): katana_presets o upload_media del video →
 katana_create (análisis gratis) → katana_plan sin max_usd (cotiza los tokens de Claude) → OK del usuario →
 katana_plan con max_usd (crea el Space) → estimate_space_run → OK del usuario sobre ese total → run_space.
+Editing Room (editar momentos de un video propio con IA, como el Editing Room de Higgsfield): upload_media del
+video → editing_room_create (copia, mide y corta en escenas, gratis) → editing_room_presets (herramientas: relight,
+angle, camera_move, location, swap_person, brush, y sus presets) → editing_room_edit sin max_usd sobre un tramo
+(start_ms/end_ms, sin pisar otra edición; Seedance pide 4 s, Kling 3) cotiza → OK del usuario → editing_room_edit
+con max_usd (y max_reserve_usd si la cotización trae reserve_usd) → editing_room_get hasta que la versión termine
+→ editing_room_export (gratis; la generación devuelta tiene el MP4). Para swap_person hace falta una foto de la
+persona nueva: lo mejor es crearla sobre un fotograma de la escena (editing_room_frame + un modelo de edición de
+imagen), que conserva la habitación, la luz y la pose.
 Tarjeta en el chat: en los clientes con widgets (Claude Desktop), generate, generate_batch, run_preset,
 approve_fallback y las herramientas de audio abren una tarjeta que sigue el estado sola y muestra el video,
 la imagen o el audio al terminar; si el usuario solo quiere verlo, no hace falta que sondees ni que
@@ -1658,6 +1666,158 @@ def katana_plan(
     return _call(
         "POST", f"/v1/katana/projects/{project_id}/plan", json={**body, "max_usd": max_usd}, headers=headers
     )
+
+
+@mcp.tool(
+    title="List Editing Room tools and presets",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def editing_room_presets() -> dict:
+    """Las herramientas del Editing Room (relight, angle, camera_move, location, swap_person, brush) con sus modelos y
+    duración mínima, y los presets: 16 luces, 16 ángulos y 18 movimientos de cámara (id, nombre y parámetros)."""
+    return _call("GET", "/v1/editing-room/presets")
+
+
+@mcp.tool(
+    title="Create Editing Room project",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    ),
+)
+def editing_room_create(video_url: str, title: str | None = None, autocut: bool = True) -> dict:
+    """Editing Room, paso 1: un proyecto sobre un video propio (URL de upload_media o de una generación propia, hasta
+    5 min). Lo copia, lo mide y, con autocut, lo corta en escenas en los cambios de toma. Gratis y local."""
+    return _call(
+        "POST", "/v1/editing-room/projects", json={"video_url": video_url, "title": title, "autocut": autocut}
+    )
+
+
+@mcp.tool(
+    title="Get Editing Room project",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def editing_room_get(project_id: str | None = None) -> dict:
+    """Un proyecto del Editing Room (escenas, ediciones con el estado de cada versión y exportaciones), o la lista
+    si no se pasa project_id."""
+    if project_id:
+        return _call("GET", f"/v1/editing-room/projects/{project_id}")
+    return _call("GET", "/v1/editing-room/projects")
+
+
+@mcp.tool(
+    title="Edit a range of an Editing Room video (spends credits)",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    ),
+)
+def editing_room_edit(
+    project_id: str,
+    tool: Literal["relight", "angle", "camera_move", "location", "swap_person", "brush"],
+    start_ms: int,
+    end_ms: int,
+    params: dict | None = None,
+    model: str | None = None,
+    resolution: str | None = None,
+    edit_id: str | None = None,
+    max_usd: float | None = None,
+    max_reserve_usd: float | None = None,
+    accept_unknown_cost: bool = False,
+    idempotency_key: str | None = None,
+) -> dict:
+    """Editing Room, paso 2: aplica una herramienta a un tramo [start_ms, end_ms] del video. params según la
+    herramienta: preset (id de editing_room_presets) o lights / azimuth+elevation+shot / prompt; reference_image_url
+    (persona o lugar, de upload_media); description (qué se ve y se dice, opcional). Sin max_usd solo cotiza (no
+    gasta): dile al usuario el costo (y reserve_usd si lo hay) y, con su OK, repite con max_usd y max_reserve_usd.
+    edit_id: otra versión de esa edición (mismo tramo). Reintenta con la misma idempotency_key: no cobra dos veces."""
+    body = {"tool": tool, "params": params or {}, "model": model, "resolution": resolution,
+            "start_ms": start_ms, "end_ms": end_ms}  # fmt: skip
+    if max_usd is None and not accept_unknown_cost:
+        return _call("POST", f"/v1/editing-room/projects/{project_id}/tools/estimate", json=body)
+    headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
+    approval = {"edit_id": edit_id, "max_usd": max_usd, "max_reserve_usd": max_reserve_usd,
+                "accept_unknown_cost": accept_unknown_cost}  # fmt: skip
+    return _call(
+        "POST", f"/v1/editing-room/projects/{project_id}/tools", json={**body, **approval}, headers=headers
+    )
+
+
+@mcp.tool(
+    title="Update an Editing Room edit",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def editing_room_update_edit(
+    project_id: str,
+    edit_id: str,
+    selected: str | None = None,
+    hidden: bool | None = None,
+    match_color: bool | None = None,
+) -> dict:
+    """Elige la versión (generation_id) que se exporta, oculta o muestra la edición, o activa igualar el color al
+    original al exportar."""
+    body = {
+        k: v
+        for k, v in {"selected": selected, "hidden": hidden, "match_color": match_color}.items()
+        if v is not None
+    }
+    return _call("PATCH", f"/v1/editing-room/projects/{project_id}/edits/{edit_id}", json=body)
+
+
+@mcp.tool(
+    title="Remove an Editing Room edit",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def editing_room_remove_edit(project_id: str, edit_id: str) -> dict:
+    """Quita una edición entera (todas sus versiones) del proyecto; sus generaciones siguen en el historial.
+    Confirma antes."""
+    return _call("DELETE", f"/v1/editing-room/projects/{project_id}/edits/{edit_id}")
+
+
+@mcp.tool(
+    title="Set Editing Room scene cuts",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def editing_room_set_cuts(project_id: str, cuts_ms: list[int]) -> dict:
+    """Sustituye los cortes de escena del proyecto (ms): un corte que no se envía se quita."""
+    return _call("PUT", f"/v1/editing-room/projects/{project_id}/cuts", json={"cuts_ms": cuts_ms})
+
+
+@mcp.tool(
+    title="Take a frame of an Editing Room video",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=True
+    ),
+)
+def editing_room_frame(project_id: str, t_ms: int) -> dict:
+    """Sube un fotograma del video en t_ms (gratis) y devuelve su URL: base para crear la persona o el lugar de
+    referencia sobre la escena real con un modelo de edición de imagen."""
+    return _call("POST", f"/v1/editing-room/projects/{project_id}/frame", json={"t_ms": t_ms})
+
+
+@mcp.tool(
+    title="Export Editing Room video",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    ),
+)
+def editing_room_export(
+    project_id: str, view: Literal["final", "split"] = "final", normalize_audio: bool = True
+) -> dict:
+    """Exporta el proyecto a MP4 (gratis; el montaje corre en local, pero puede subir las versiones a Higgsfield
+    y descargarlas para montarlas): las versiones elegidas en su tramo, el resto del original y su audio (a -14 LUFS
+    con normalize_audio). split apila original y resultado. Devuelve la generación (sigue con
+    get_generation y download_outputs) y skipped: ediciones cuya versión aún no estaba lista."""
+    return _call("POST", f"/v1/editing-room/projects/{project_id}/export",
+                 json={"view": view, "normalize_audio": normalize_audio})  # fmt: skip
 
 
 def main() -> None:
