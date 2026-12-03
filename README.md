@@ -298,13 +298,13 @@ touched. If the agent already has `hf-studio`, `connect` stops: remove it first 
 server is `uv run --directory /absolute/path/to/hf-studio hf-studio mcp` with `HF_STUDIO_URL=http://127.0.0.1:8787`
 and `HF_STUDIO_TOKEN=hfs_…` in its environment.
 
-Tools (62). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+Tools (89). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`), and the ones that spend credits say so in their title, so clients can warn you before calling them.
 
 | Group | Tools |
 | --- | --- |
 | Models | `find_models`, `get_model`, `recommend_models`, `list_styles`, `list_model_options` |
-| Generate | `upload_media`, `list_uploads`, `estimate_cost`, `generate`, `generate_batch` |
+| Generate | `upload_media`, `list_uploads`, `delete_upload`, `estimate_cost`, `generate`, `generate_batch` |
 | Tracking | `get_generation`, `wait_generations`, `show_generations`, `list_generations`, `list_approvals`, `cancel_generation`, `download_outputs`, `approve_fallback` |
 | Library | `favorite_generations`, `hide_generations`, `delete_generation` |
 | Providers and spend | `providers_status`, `get_usage` |
@@ -315,9 +315,11 @@ Tools (62). Every tool declares all four MCP hints (`readOnlyHint`, `destructive
 | Sound library | `list_sounds`, `label_sound`, `import_elevenlabs_history` |
 | Reuse and elements | `use_output`, `list_elements`, `create_element`, `delete_element` |
 | Chat card (MCP Apps) | `generation_preview` (used only by the card, hidden from the model) |
+| Content Factory | `factory_info`, `write_factory_script` |
+| Projects (Cinema Studio) | `list_projects`, `get_project`, `create_project`, `update_project`, `delete_project`, `create_folder`, `move_generations`, `list_shots`, `update_shot`, `list_documents`, `get_document`, `create_document`, `update_document`, `delete_document` |
 | Katana | `katana_presets`, `katana_create`, `katana_plan`, `katana_get` |
 | Editing Room | `editing_room_presets`, `editing_room_create`, `editing_room_get`, `editing_room_edit`, `editing_room_update_edit`, `editing_room_remove_edit`, `editing_room_set_cuts`, `editing_room_frame`, `editing_room_export` |
-| Spaces | `list_spaces`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
+| Spaces | `list_spaces`, `list_flows`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
 
 **Results inside the chat.** In clients that render MCP Apps (Claude Desktop, claude.ai), `generate`,
 `generate_batch`, `run_preset`, `approve_fallback`, the ElevenLabs audio tools and `show_generations` open a card in

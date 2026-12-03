@@ -108,6 +108,17 @@ paso no cabe en el tope, no tiene precio o su respaldo cuesta más), dile el mot
 Katana (remixar un edit de referencia con el sujeto del usuario): katana_presets o upload_media del video →
 katana_create (análisis gratis) → katana_plan sin max_usd (cotiza los tokens de Claude) → OK del usuario →
 katana_plan con max_usd (crea el Space) → estimate_space_run → OK del usuario sobre ese total → run_space.
+Content Factory (videos explicativos sin cámara: guion, voz, gráficos y subtítulos, render local): factory_info
+(formatos, estilos, si hay renderizador y si se pueden escribir guiones) → write_factory_script sin max_usd cotiza
+los tokens de Claude → OK del usuario → write_factory_script con max_usd (o escribe el guion a mano con el formato de
+get_model("hf-studio/content-factory")) → un generate por episodio con model_id "hf-studio/content-factory" e input
+{script, voice, style, aspect, format, language} (estimate_cost antes: gratis con voz edge-tts; con ElevenLabs cobra
+la voz).
+Proyectos (Cinema Studio): list_projects / create_project; generate con project_id (y folder_id) guarda ahí lo que
+generes, y move_generations mueve generaciones ya hechas. Cada proyecto tiene carpetas (create_folder), lista de
+tomas (list_shots, update_shot para el estado, la toma elegida, notas y veredicto; las tomas las crea el AI
+Director de la web) y documentos en Markdown (list_documents, get_document, create_document, update_document con
+la versión leída: si otro lo cambió, 409 y hay que releerlo).
 Editing Room (editar momentos de un video propio con IA, como el Editing Room de Higgsfield): upload_media del
 video → editing_room_create (copia, mide y corta en escenas, gratis) → editing_room_presets (herramientas: relight,
 angle, camera_move, location, swap_person, brush, y sus presets) → editing_room_edit sin max_usd sobre un tramo
@@ -332,6 +343,8 @@ def generate(
     keep_source_audio: bool = False,
     provider: str | None = None,
     input_audio_seconds: float | None = None,
+    project_id: str | None = None,
+    folder_id: str | None = None,
 ) -> dict:
     """Encola una generación en el proveedor más barato de la cotización (o en `provider`, el mismo que
     se pasó a estimate_cost) y devuelve el trabajo (id, status, provider). No espera: usa get_generation.
@@ -340,7 +353,8 @@ def generate(
     cotizaste), salvo que haya dado un tope explícito en el que quepa. Si reintentas tras un fallo de red, pasa la misma idempotency_key.
     Al editar un video (entrada video_url), generate_audio=false da un video MUDO, no conserva el sonido
     original; para conservarlo pasa keep_source_audio=true (gratis: HF Studio le pone el audio del
-    video de origen al resultado). Lee studio_notes en get_model."""
+    video de origen al resultado). Lee studio_notes en get_model. project_id/folder_id: guarda la generación en un
+    proyecto de Cinema Studio (list_projects) y, opcionalmente, en una de sus carpetas."""
     hints = _hints(input_video_seconds, input_audio_seconds)
     payload = {"model": model_id, "input": input, "hints": hints, "provider": provider}
     key, approved = _authorize(payload, quote_id, idempotency_key, confirm_unknown_cost)
@@ -357,6 +371,11 @@ def generate(
         "max_reserve_usd": approved["reserve_usd"],
         "accept_unknown_cost": approved["accept_unknown_cost"],
     }
+    # La API valida el destino; con solo folder_id deduce su proyecto.
+    if project_id:
+        body["project_id"] = project_id
+    if folder_id:
+        body["folder_id"] = folder_id
     return _call("POST", "/v1/generations", json=body, headers=headers)
 
 
@@ -1818,6 +1837,280 @@ def editing_room_export(
     get_generation y download_outputs) y skipped: ediciones cuya versión aún no estaba lista."""
     return _call("POST", f"/v1/editing-room/projects/{project_id}/export",
                  json={"view": view, "normalize_audio": normalize_audio})  # fmt: skip
+
+
+# --- Content Factory ------------------------------------------------------------------------------------
+
+
+@mcp.tool(
+    title="Get Content Factory formats and styles",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def factory_info(lang: Literal["es", "en"] = "es") -> dict:
+    """Content Factory: formatos de video (explicador, top, noticia, tutorial, versus, historia, anuncio, a medida…),
+    estilos visuales, aspectos, plantillas de escena, y si hay renderizador (Node.js 22+) y clave de Claude para
+    escribir guiones. El modelo de render es hf-studio/content-factory (get_model para su formato de guion)."""
+    return _call("GET", "/v1/factory", params={"lang": lang})
+
+
+@mcp.tool(
+    title="Write Content Factory script (spends credits)",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    ),
+)
+def write_factory_script(
+    topic: str,
+    style: str = "neon-grid",
+    format: str | None = None,
+    custom_format: str | None = None,
+    aspect: str | None = None,
+    research: bool | None = None,
+    duration_seconds: int = 60,
+    episodes: int = 1,
+    language: str = "es",
+    max_usd: float | None = None,
+    idempotency_key: str | None = None,
+) -> dict:
+    """Claude escribe el guion de Content Factory (uno por episodio). Sin max_usd solo cotiza el máximo (tokens de
+    Claude, más si el formato busca en la web): dile al usuario ese max_usd y, con su OK, repite con max_usd. Los
+    guiones se renderizan con generate (model_id hf-studio/content-factory, un episodio por generación). Reintenta
+    con la misma idempotency_key: devuelve el mismo guion sin volver a llamar a Claude."""
+    body = {"topic": topic, "style": style, "custom_format": custom_format, "aspect": aspect, "research": research,
+            "duration_seconds": duration_seconds, "episodes": episodes, "language": language}  # fmt: skip
+    if format:
+        body["format"] = format
+    if max_usd is None:
+        return _call("POST", "/v1/factory/scripts/estimate", json=body)
+    headers = {"Idempotency-Key": idempotency_key} if idempotency_key else {}
+    return _call(
+        "POST", "/v1/factory/scripts", json={**body, "max_usd": max_usd}, headers=headers, timeout=600
+    )
+
+
+# --- Proyectos (Cinema Studio) ----------------------------------------------------------------------------
+
+
+@mcp.tool(
+    title="List projects",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def list_projects() -> dict:
+    """Los proyectos de Cinema Studio (nombre, descripción, cuántas generaciones y las últimas)."""
+    return _call("GET", "/v1/projects")
+
+
+@mcp.tool(
+    title="Get project",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def get_project(project_id: str) -> dict:
+    """Un proyecto con su brief (Markdown), sus carpetas y sus últimas generaciones."""
+    return _call("GET", f"/v1/projects/{project_id}")
+
+
+@mcp.tool(
+    title="Create project",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+    ),
+)
+def create_project(name: str, description: str = "", brief: str | None = None) -> dict:
+    """Crea un proyecto de Cinema Studio. brief en Markdown; sin él, la plantilla de secciones."""
+    return _call("POST", "/v1/projects", json={"name": name, "description": description, "brief": brief})
+
+
+@mcp.tool(
+    title="Update project",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def update_project(
+    project_id: str,
+    name: str | None = None,
+    description: str | None = None,
+    brief: str | None = None,
+    cover: str | None = None,
+) -> dict:
+    """Cambia nombre, descripción, brief (Markdown completo, reemplaza el anterior) o portada (URL propia; cadena
+    vacía la quita) de un proyecto."""
+    body = {k: v for k, v in {"name": name, "description": description, "brief": brief, "cover": cover}.items()
+            if v is not None}  # fmt: skip
+    return _call("PATCH", f"/v1/projects/{project_id}", json=body)
+
+
+@mcp.tool(
+    title="Delete project",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def delete_project(project_id: str) -> dict:
+    """Borra el proyecto con sus carpetas, tomas y documentos; sus generaciones siguen en el historial, sin
+    proyecto. Confirma antes."""
+    return _call("DELETE", f"/v1/projects/{project_id}")
+
+
+@mcp.tool(
+    title="Create project folder",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+    ),
+)
+def create_folder(project_id: str, name: str) -> dict:
+    """Crea una carpeta dentro de un proyecto (para generate con folder_id o move_generations)."""
+    return _call("POST", f"/v1/projects/{project_id}/folders", json={"name": name})
+
+
+@mcp.tool(
+    title="Move generations to a project",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def move_generations(
+    generation_ids: list[str], project_id: str | None = None, folder_id: str | None = None
+) -> dict:
+    """Mueve generaciones a un proyecto y carpeta; project_id null las saca de todo proyecto."""
+    return _call("POST", "/v1/generations/move",
+                 json={"ids": generation_ids, "project_id": project_id, "folder_id": folder_id})  # fmt: skip
+
+
+@mcp.tool(
+    title="List project shots",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def list_shots(project_id: str) -> dict:
+    """La lista de tomas del proyecto en orden, con su estado, sus generaciones (storyboard y tomas) y la elegida.
+    Al leerla se pone al día el estado de las tomas cuyas generaciones ya terminaron (pasan a revisión)."""
+    return _call("GET", f"/v1/projects/{project_id}/shots")
+
+
+@mcp.tool(
+    title="Update project shot",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def update_shot(
+    shot_id: str,
+    status: Literal["planned", "boarded", "proposed", "generating", "review", "approved", "retake", "cut"]
+    | None = None,
+    selected_job_id: str | None = None,
+    notes: str | None = None,
+    verdict: str | None = None,
+) -> dict:
+    """Cambia el estado de una toma, elige su toma buena (una de sus generaciones; cadena vacía la quita) o
+    escribe sus notas y el veredicto de revisión."""
+    body = {k: v for k, v in {"status": status, "selected_job_id": selected_job_id, "notes": notes,
+                              "verdict": verdict}.items() if v is not None}  # fmt: skip
+    return _call("PATCH", f"/v1/shots/{shot_id}", json=body)
+
+
+@mcp.tool(
+    title="List project documents",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def list_documents(project_id: str) -> dict:
+    """Los documentos del proyecto (tratamiento, desglose, biblia, guion, notas…) sin su texto."""
+    return _call("GET", f"/v1/projects/{project_id}/documents")
+
+
+@mcp.tool(
+    title="Get project document",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def get_document(document_id: str) -> dict:
+    """Un documento con su Markdown y su versión (pásala como base_version a update_document)."""
+    return _call("GET", f"/v1/documents/{document_id}")
+
+
+@mcp.tool(
+    title="Create project document",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+    ),
+)
+def create_document(
+    project_id: str,
+    title: str,
+    markdown: str = "",
+    kind: Literal[
+        "treatment", "breakdown", "bible", "lookbook", "color_script", "blocking", "script", "notes", "other"
+    ] = "notes",
+) -> dict:
+    """Crea un documento Markdown en el proyecto."""
+    return _call("POST", f"/v1/projects/{project_id}/documents",
+                 json={"title": title, "markdown": markdown, "kind": kind})  # fmt: skip
+
+
+@mcp.tool(
+    title="Update project document",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=False
+    ),
+)
+def update_document(
+    document_id: str,
+    base_version: int,
+    title: str | None = None,
+    markdown: str | None = None,
+    kind: str | None = None,
+) -> dict:
+    """Guarda una versión nueva del documento (markdown completo, reemplaza el anterior). base_version: la versión
+    leída con get_document; si alguien lo cambió después, responde 409 y hay que releerlo."""
+    body = {"base_version": base_version, **{k: v for k, v in {"title": title, "markdown": markdown,
+                                                                "kind": kind}.items() if v is not None}}  # fmt: skip
+    return _call("PATCH", f"/v1/documents/{document_id}", json=body)
+
+
+@mcp.tool(
+    title="Delete project document",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def delete_document(document_id: str) -> dict:
+    """Borra un documento del proyecto con todas sus versiones. Confirma antes."""
+    return _call("DELETE", f"/v1/documents/{document_id}")
+
+
+# --- Otros ---------------------------------------------------------------------------------------------------
+
+
+@mcp.tool(
+    title="List published flows",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def list_flows() -> dict:
+    """Los Spaces publicados como flujo (formulario simple), con sus entradas: se corren con run_space e inputs."""
+    return _call("GET", "/v1/flows")
+
+
+@mcp.tool(
+    title="Delete upload",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=True, idempotentHint=True, openWorldHint=False
+    ),
+)
+def delete_upload(upload_id: str) -> dict:
+    """Quita una subida de list_uploads (p. ej. repetida); las generaciones que la usaron no cambian."""
+    return _call("DELETE", f"/v1/uploads/{upload_id}")
 
 
 def main() -> None:

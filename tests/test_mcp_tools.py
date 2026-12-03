@@ -67,6 +67,24 @@ TOOLS = {
     "editing_room_set_cuts": (False, True, True, False),  # quita los cortes que no se envían
     "editing_room_frame": (False, False, True, True),  # sube el fotograma a Higgsfield
     "editing_room_export": (False, False, False, True),  # puede subir las versiones a Higgsfield
+    "factory_info": READ,
+    "write_factory_script": SPEND,  # tokens de Claude (sin max_usd solo cotiza)
+    "list_projects": READ,
+    "get_project": READ,
+    "create_project": (False, False, False, False),
+    "update_project": (False, True, True, False),  # reemplaza el brief (sin versiones)
+    "delete_project": (False, True, True, False),
+    "create_folder": (False, False, False, False),
+    "move_generations": (False, False, True, False),
+    "list_shots": (False, False, True, False),  # al leer pone al día el estado de las tomas
+    "update_shot": (False, True, True, False),  # reemplaza notas y veredicto
+    "list_documents": READ,
+    "get_document": READ,
+    "create_document": (False, False, False, False),
+    "update_document": (False, False, False, False),  # cada guardado es una versión nueva
+    "delete_document": (False, True, True, False),
+    "list_flows": READ,
+    "delete_upload": (False, True, True, False),
     "run_space": SPEND,
     "get_space_run": READ,
     "approve_space_run": SPEND,
@@ -115,7 +133,7 @@ def test_every_tool_declares_all_four_hints(name):
 
 def test_tools_that_spend_credits_say_so_in_the_title():
     for name in ("generate", "generate_batch", "run_preset", "change_voice", "text_to_speech",
-                 "sound_effect", "compose_music", "isolate_voice", "design_voice", "run_space", "approve_space_run", "katana_plan", "editing_room_edit"):  # fmt: skip
+                 "sound_effect", "compose_music", "isolate_voice", "design_voice", "run_space", "approve_space_run", "katana_plan", "editing_room_edit", "write_factory_script"):  # fmt: skip
         assert "spends credits" in _listed()[name].title
 
 
@@ -518,3 +536,41 @@ def test_editing_room_edit_quotes_first_and_spends_only_with_max_usd(calls):
     method, path, kw = calls[-1]
     assert (method, path) == ("POST", "/v1/editing-room/projects/p1/tools")
     assert kw["json"]["max_usd"] == 0.34 and kw["headers"] == {"Idempotency-Key": "k1"}
+
+
+def test_factory_script_quotes_first_and_spends_only_with_max_usd(calls):
+    mcp_server.write_factory_script("¿Qué pasaría si la Luna desapareciera?", format="what-if")
+    method, path, kw = calls[-1]
+    assert (method, path) == ("POST", "/v1/factory/scripts/estimate")
+    assert "max_usd" not in kw["json"] and kw["json"]["format"] == "what-if"
+    mcp_server.write_factory_script(
+        "¿Qué pasaría si la Luna desapareciera?", max_usd=0.2, idempotency_key="s1"
+    )
+    method, path, kw = calls[-1]
+    assert (method, path) == ("POST", "/v1/factory/scripts")
+    assert kw["json"]["max_usd"] == 0.2 and kw["headers"] == {"Idempotency-Key": "s1"}
+
+
+def test_generate_saves_into_a_project(calls):
+    quote_id = mcp_server.estimate_cost("m", {"prompt": "x"})["quote_id"]
+    mcp_server.generate("m", {"prompt": "x"}, quote_id=quote_id, project_id="p1", folder_id="f1")
+    method, path, kw = calls[-1]
+    assert (method, path) == ("POST", "/v1/generations")
+    assert kw["json"]["project_id"] == "p1" and kw["json"]["folder_id"] == "f1"
+    quote_id = mcp_server.estimate_cost("m", {"prompt": "y"})["quote_id"]
+    mcp_server.generate("m", {"prompt": "y"}, quote_id=quote_id, folder_id="f1")  # solo la carpeta
+    assert calls[-1][2]["json"]["folder_id"] == "f1" and "project_id" not in calls[-1][2]["json"]
+
+
+def test_project_tools_call_their_routes(calls):
+    mcp_server.update_document("d1", base_version=3, markdown="# Guion")
+    assert calls[-1][:2] == ("PATCH", "/v1/documents/d1")
+    assert calls[-1][2]["json"] == {"base_version": 3, "markdown": "# Guion"}
+    mcp_server.update_shot("s1", status="approved", selected_job_id="g1")
+    assert calls[-1][:2] == ("PATCH", "/v1/shots/s1")
+    assert calls[-1][2]["json"] == {"status": "approved", "selected_job_id": "g1"}
+    mcp_server.move_generations(["g1", "g2"], project_id="p1")
+    assert calls[-1][:2] == ("POST", "/v1/generations/move")
+    assert calls[-1][2]["json"] == {"ids": ["g1", "g2"], "project_id": "p1", "folder_id": None}
+    mcp_server.update_project("p1", brief="")
+    assert calls[-1][2]["json"] == {"brief": ""}  # un texto vacío se envía (no se confunde con «sin cambios»)

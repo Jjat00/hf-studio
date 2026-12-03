@@ -55,6 +55,12 @@ owner's credits.
   functions over imitating them: AI Influencer (`higgsfield/ai-influencer`) takes `selection` keys from
   `list_model_options`, and its sheet is animated with Genjutsu (Light) motion transfer over a motion video. Ads Studio
   (`higgsfield/ads-studio/v1.0`) makes 1 to 8 ad images from a brief and product photos (`batch_size` = number of images).
+- Content Factory (faceless explainer videos rendered locally): `factory_info` → `write_factory_script` without
+  `max_usd` quotes Claude's tokens → **the user's OK** → again with `max_usd` → one `generate` per episode with
+  `model_id` `hf-studio/content-factory` (quote it first: free with an edge-tts voice, ElevenLabs charges the voice).
+- Projects (Cinema Studio): `list_projects` / `create_project`; `generate` with `project_id` (and `folder_id`) saves
+  there, `move_generations` moves existing ones; shots (`list_shots`, `update_shot`) and Markdown documents
+  (`update_document` takes the `base_version` read with `get_document`; 409 if someone changed it).
 - Editing Room (edit moments of the user's own video, like Higgsfield's Editing Room): `editing_room_create` on an
   uploaded video (free, splits it into scenes) → `editing_room_presets` → `editing_room_edit` on a range without
   `max_usd` quotes → **the user's OK** → again with `max_usd` (and `max_reserve_usd`) → `editing_room_get` until the

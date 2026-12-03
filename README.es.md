@@ -298,13 +298,13 @@ se tocan las que ya existen. Si el agente ya tiene `hf-studio`, `connect` se det
 mano, el servidor es `uv run --directory /ruta/absoluta/a/hf-studio hf-studio mcp` con
 `HF_STUDIO_URL=http://127.0.0.1:8787` y `HF_STUDIO_TOKEN=hfs_…` en su entorno.
 
-Herramientas (62). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+Herramientas (89). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`) y las que gastan créditos lo dicen en su título, para que el cliente avise antes de usarlas.
 
 | Grupo | Herramientas |
 | --- | --- |
 | Modelos | `find_models`, `get_model`, `recommend_models`, `list_styles`, `list_model_options` |
-| Generar | `upload_media`, `list_uploads`, `estimate_cost`, `generate`, `generate_batch` |
+| Generar | `upload_media`, `list_uploads`, `delete_upload`, `estimate_cost`, `generate`, `generate_batch` |
 | Seguimiento | `get_generation`, `wait_generations`, `show_generations`, `list_generations`, `list_approvals`, `cancel_generation`, `download_outputs`, `approve_fallback` |
 | Biblioteca | `favorite_generations`, `hide_generations`, `delete_generation` |
 | Proveedores y gasto | `providers_status`, `get_usage` |
@@ -315,9 +315,11 @@ Herramientas (62). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destru
 | Sonoteca | `list_sounds`, `label_sound`, `import_elevenlabs_history` |
 | Reutilizar y elementos | `use_output`, `list_elements`, `create_element`, `delete_element` |
 | Tarjeta en el chat (MCP Apps) | `generation_preview` (solo la usa la tarjeta, oculta para el modelo) |
+| Content Factory | `factory_info`, `write_factory_script` |
+| Proyectos (Cinema Studio) | `list_projects`, `get_project`, `create_project`, `update_project`, `delete_project`, `create_folder`, `move_generations`, `list_shots`, `update_shot`, `list_documents`, `get_document`, `create_document`, `update_document`, `delete_document` |
 | Katana | `katana_presets`, `katana_create`, `katana_plan`, `katana_get` |
 | Editing Room | `editing_room_presets`, `editing_room_create`, `editing_room_get`, `editing_room_edit`, `editing_room_update_edit`, `editing_room_remove_edit`, `editing_room_set_cuts`, `editing_room_frame`, `editing_room_export` |
-| Spaces | `list_spaces`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
+| Spaces | `list_spaces`, `list_flows`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
 
 **Ninguna herramienta MCP genera sin cotizar antes esa misma petición.** `estimate_cost`, y `generate_batch` o `run_preset`
 con `dry_run=True`, devuelven el costo y un `quote_id`. `generate`, y los lotes y presets con `dry_run=False`,
