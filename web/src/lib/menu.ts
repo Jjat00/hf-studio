@@ -210,7 +210,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("AI Influencer", "AI Influencer"), href: "/influencer", art: "/art/presets/ai-influencer.webp", icon: UserRound },
       { title: l("Genjutsu", "Genjutsu"), href: "/video?tab=genjutsu", art: "/art/explore/genjutsu.webp", icon: Sparkles },
       { title: l("Katana", "Katana"), href: "/katana", art: "/art/presets/morph.webp", icon: Swords },
-      { title: l("Editing Room", "Editing Room"), href: "/editing-room", art: "/art/explore/genjutsu.webp", icon: Scissors },
+      { title: l("Editing Room", "Editing Room"), href: "/editing-room", art: "/art/editing-room.webp", icon: Scissors },
     ],
     promo: { title: l("Casos de uso", "Use cases"), description: l("Recetas paso a paso para cada estudio", "Step-by-step recipes for every studio"), href: "/use-cases", icon: BookOpen },
     features: [],
