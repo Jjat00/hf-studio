@@ -91,7 +91,9 @@ async def _exec(*args: str, timeout: float = 300.0, stdin: bytes | None = None) 
     return proc.returncode or 0, out, err
 
 
-async def probe(path: str, ffprobe: str = "ffprobe") -> Probe:
+async def probe(
+    path: str, ffprobe: str = "ffprobe", max_seconds: float = MAX_SECONDS, what: str = "Katana"
+) -> Probe:
     code, out, err = await _exec(
         ffprobe, "-v", "error", *PROBE_GUARD, "-show_streams", "-show_format", "-of", "json", path, timeout=60
     )
@@ -112,8 +114,8 @@ async def probe(path: str, ffprobe: str = "ffprobe") -> Probe:
     dur = float(video.get("duration") or (data.get("format") or {}).get("duration") or 0)
     if dur <= 0:
         raise AnalysisError("Could not measure the reference duration")
-    if dur > MAX_SECONDS:
-        raise AnalysisError(f"The reference lasts {dur:.0f} s; Katana reads edits up to {MAX_SECONDS:.0f} s")
+    if dur > max_seconds:
+        raise AnalysisError(f"The video lasts {dur:.0f} s; {what} reads videos up to {max_seconds:.0f} s")
     rotation = 0
     for sd in video.get("side_data_list") or []:
         if "rotation" in sd:

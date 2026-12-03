@@ -30,6 +30,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.exc import StaleDataError
 
 from . import director as dr
+from . import editing_room as er
+from . import editing_room_tools as ert
 from . import katana as katana_mod
 from . import projects
 from . import skills as skill_files
@@ -44,6 +46,7 @@ from .db import (
     TERMINAL,
     ApiClient,
     Chat,
+    EditingRoomProject,
     Element,
     Folder,
     Job,
@@ -167,6 +170,7 @@ from .space_tools import (
     ASSISTANT_PROVIDER,
     AUDIO_PROVIDER,
     BACKGROUND_PROVIDERS,
+    EDITING_ROOM_PROVIDER,
     FACTORY_PROVIDER,
     KATANA_PROVIDER,
     TOOL_PROVIDER,
@@ -614,6 +618,8 @@ def create_app(
             settings, transport, plain=app.state.hf.plain, slots=app.state.render_slots
         )
         app.state.katana_jobs.sweep()
+        app.state.editing_room_jobs = er.EditingRoomJobs(settings, transport, plain=app.state.hf.plain)
+        app.state.editing_room_jobs.sweep()
         app.state.worker = Worker(
             app.state.sessions,
             {
@@ -623,6 +629,7 @@ def create_app(
                 ASSISTANT_PROVIDER: app.state.assistant_jobs,
                 FACTORY_PROVIDER: app.state.factory_jobs,
                 KATANA_PROVIDER: app.state.katana_jobs,
+                EDITING_ROOM_PROVIDER: app.state.editing_room_jobs,
             },
             settings,
         )
@@ -690,6 +697,7 @@ def create_app(
         await app.state.assistant_jobs.aclose()
         await app.state.factory_jobs.aclose()
         await app.state.katana_jobs.aclose()
+        await app.state.editing_room_jobs.aclose()
         await app.state.eleven.aclose()
         await engine.dispose()
 
@@ -1029,7 +1037,7 @@ def create_app(
         if is_audio_node(model["id"]) and not app.state.eleven.configured:
             # ServiceError (no VoiceError): también la entiende el motor de corridas, que marca el paso fallido.
             raise ServiceError(503, "elevenlabs_not_configured", "Set ELEVENLABS_API_KEY in .env")
-        if is_tool(model["id"]) or is_katana_edit(model["id"]):
+        if is_tool(model["id"]) or is_katana_edit(model["id"]) or er.is_export(model["id"]):
             # ffmpeg abre estos archivos en local: solo subidas o salidas propias (como keep_source_audio).
             for url in tool_media(arguments):
                 if not await trusted_media(session, owner, url):
@@ -4948,6 +4956,535 @@ def create_app(
         return {"aspect": aspect, "duration": round(duration, 2), "resolution": body.resolution,
                 "max_clips": body.max_clips, "max_video_seconds": body.max_video_seconds, "music": music,
                 "language": body.language}  # fmt: skip
+
+    # --- Editing Room (editing_room.py) ----------------------------------------------------------
+
+    class RoomProjectIn(BaseModel):
+        video_url: str = Field(max_length=2083, description="Una subida o salida propia")
+        title: str | None = Field(None, max_length=120)
+        autocut: bool = Field(True, description="Cortar en escenas en los cambios de toma")
+
+    class RoomCutsIn(BaseModel):
+        cuts_ms: list[int] = Field(max_length=er.MAX_CUTS)
+
+    class RoomRangeIn(BaseModel):
+        start_ms: int = Field(ge=0)
+        end_ms: int = Field(gt=0)
+        model: str = Field(description="Modelo que edita un video (su entrada tiene video_url)")
+        input: dict[str, Any] = Field(
+            default_factory=dict, description="Su entrada, sin video_url: es el tramo"
+        )
+
+    class RoomEditIn(RoomRangeIn):
+        edit_id: str | None = Field(
+            None, max_length=40, description="Otra versión de esa edición (mismo tramo)"
+        )
+        tool: str | None = Field(None, max_length=40)
+        label: str | None = Field(None, max_length=120)
+        match_color: bool = False
+        mask: er.Mask | None = None
+        params: dict[str, Any] | None = Field(None, description="Lo pedido a la herramienta (para repetirla)")
+        max_usd: float | None = Field(None, ge=0)
+        max_reserve_usd: float | None = Field(None, ge=0)
+        accept_unknown_cost: bool = False
+
+    class RoomEditPatch(BaseModel):
+        selected: str | None = Field(None, max_length=36)
+        hidden: bool | None = None
+        match_color: bool | None = None
+        mask: er.Mask | None = None
+        clear_mask: bool = False
+        label: str | None = Field(None, max_length=120)
+
+    class RoomExportIn(BaseModel):
+        view: Literal["final", "split"] = "final"
+        normalize_audio: bool = True
+
+    # Un candado por proyecto: cada cambio lee el estado fresco, valida y escribe bajo él, así dos peticiones a la
+    # vez no se pisan las ediciones (columnas JSON que se reemplazan enteras). La API corre en un solo proceso.
+    room_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
+
+    def room_lock(project_id: str) -> asyncio.Lock:
+        lock = room_locks.get(project_id)
+        if lock is None:
+            lock = room_locks[project_id] = asyncio.Lock()
+        return lock
+
+    async def owned_room(
+        session: AsyncSession, owner: ApiClient, project_id: str, fresh: bool = False
+    ) -> EditingRoomProject:
+        project = await session.get(EditingRoomProject, project_id, populate_existing=fresh)
+        if project is None or (project.owner_id != owner.id and not owner.sees_all):
+            raise ServiceError(404, "not_found", "Editing Room project not found")
+        return project
+
+    def room_error(exc: er.EditingRoomError) -> ServiceError:
+        return ServiceError(422, "editing_room", str(exc))
+
+    async def room_view(session: AsyncSession, project: EditingRoomProject) -> dict:
+        """El proyecto con el estado de cada versión y exportación (sus generaciones)."""
+        data = project.out(full=True)
+        ids = {v["generation_id"] for e in project.edits or [] for v in e.get("versions", [])}
+        ids |= {x["generation_id"] for x in project.exports or []}
+        jobs = {j.id: j for j in await session.scalars(select(Job).where(Job.id.in_(ids)))} if ids else {}
+
+        def state(gid: str) -> dict:
+            job = jobs.get(gid)
+            if job is None:
+                return {"generation_id": gid, "status": "missing"}
+            video = next((f for f in job.files or [] if f.get("kind") == "video"), None)
+            return {"generation_id": gid, "status": job.status, "error": job.error,
+                    "cost_usd": job_out(job)["cost_usd"],
+                    "file_url": f"/v1/generations/{gid}/files/{video['name']}" if video else None}  # fmt: skip
+
+        data["edits"] = [
+            {**e, "versions": [{**v, **state(v["generation_id"])} for v in e.get("versions", [])]}
+            for e in project.edits or []
+        ]
+        data["exports"] = [{**x, **state(x["generation_id"])} for x in project.exports or []]
+        data["scenes"] = er.scenes(float((project.media or {}).get("duration") or 0), project.cuts_ms or [])
+        return data
+
+    async def room_segment(
+        session: AsyncSession, owner: ApiClient, project: EditingRoomProject, start_ms: int, end_ms: int
+    ) -> str:
+        """URL subida del recorte [start, end] (se corta y se sube una vez por tramo)."""
+        key = f"{start_ms}-{end_ms}"
+        if url := (project.segments or {}).get(key):
+            return url
+        work = er.folder(settings.storage_dir, project.id)
+        dest = er.segment_path(settings.storage_dir, project.id, start_ms, end_ms)
+        try:
+            await er.cut_segment(work / "source.mp4", start_ms / 1000, end_ms / 1000, dest)
+        except er.EditingRoomError as exc:
+            raise room_error(exc) from None
+        url = await store_upload(session, owner, dest.read_bytes(), "video/mp4", f"{project.id}-{key}.mp4")
+        project.segments = {**(project.segments or {}), key: url}
+        return url
+
+    def room_model(catalog: Catalog, model_id: str) -> dict:
+        model = catalog.get(model_id)
+        if not model or er.is_export(model_id):
+            raise ServiceError(404, "unknown_model", f"Unknown model: {model_id}")
+        props = (model.get("input_schema") or {}).get("properties") or {}
+        if model.get("output") != "video" or "video_url" not in props:
+            raise ServiceError(
+                422, "not_a_video_edit", "That model does not edit a video (no video_url input)"
+            )
+        return model
+
+    async def room_arguments(
+        session: AsyncSession, owner: ApiClient, project: EditingRoomProject, body: RoomRangeIn
+    ) -> tuple[dict, dict]:
+        try:
+            er.check_range(body.start_ms, body.end_ms, float(project.media.get("duration") or 0))
+        except er.EditingRoomError as exc:
+            raise room_error(exc) from None
+        model = room_model(get_catalog(), body.model)
+        url = await room_segment(session, owner, project, body.start_ms, body.end_ms)
+        arguments = {**body.input, "video_url": url}
+        check_input(get_catalog(), model["id"], arguments)
+        return model, arguments
+
+    @app.get("/v1/editing-room/projects", tags=["editing-room"])
+    async def list_rooms(session: Session, owner: Owner) -> dict:
+        query = select(EditingRoomProject)
+        if not owner.sees_all:
+            query = query.where(EditingRoomProject.owner_id == owner.id)
+        rows = await session.scalars(query.order_by(EditingRoomProject.updated_at.desc()).limit(100))
+        return {"projects": [p.out() for p in rows]}
+
+    @app.post("/v1/editing-room/projects", tags=["editing-room"], status_code=201)
+    async def create_room(body: RoomProjectIn, session: Session, owner: Owner) -> dict:
+        """Un proyecto sobre un video propio (subida o generación, hasta 5 min): lo copia, lo mide y, con
+        `autocut`, lo corta en escenas en los cambios de toma (gratis, local)."""
+        url = body.video_url.strip()
+        if not await trusted_media(session, owner, url):
+            raise ServiceError(
+                422, "untrusted_source", "The video must be one of your uploads or generations"
+            )
+        project = EditingRoomProject(owner_id=owner.id, title=(body.title or "Editing Room")[:120], source_url=url,
+                                     media={}, cuts_ms=[], edits=[], segments={}, exports=[])  # fmt: skip
+        session.add(project)
+        await session.flush()
+        work = er.folder(settings.storage_dir, project.id)
+        work.mkdir(parents=True, exist_ok=True)
+        source = work / "source.mp4"
+        try:
+            if not await download_media(url, app.state.hf.plain, settings.max_upload_bytes, source):
+                raise ServiceError(422, "video_unreachable", "Could not download the video")
+            if not is_media_container(_head(source)):
+                raise ServiceError(415, "not_a_video", "That file is not a video")
+            try:
+                media = await er.analyze(source, body.autocut)
+            except (er.EditingRoomError, AnalysisError) as exc:
+                raise ServiceError(422, "video_unreadable", str(exc)) from None
+        except BaseException:
+            er.remove(settings.storage_dir, project.id)
+            raise
+        project.cuts_ms = media.pop("cuts_ms")
+        media["strip"] = await er.make_strip(source, media["duration"])
+        project.media = media
+        # Exportar lee el original de la caché de medios: se siembra con la copia local, así no vuelve a
+        # descargarse (ni falla si la URL de origen caduca).
+        er.seed_source_cache(settings.storage_dir, url, source)
+        await session.commit()
+        return await room_view(session, project)
+
+    @app.get("/v1/editing-room/projects/{project_id}", tags=["editing-room"])
+    async def get_room(project_id: str, session: Session, owner: Owner) -> dict:
+        return await room_view(session, await owned_room(session, owner, project_id))
+
+    @app.delete("/v1/editing-room/projects/{project_id}", tags=["editing-room"], status_code=204)
+    async def delete_room(project_id: str, session: Session, owner: Owner) -> None:
+        """Borra el proyecto y sus archivos locales; sus generaciones siguen en el historial. Espera a que termine
+        lo que esté en curso en el proyecto (mismo candado); lo que llegue después ya no lo encuentra."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            await session.delete(project)
+            await session.commit()
+            er.remove(settings.storage_dir, project_id)
+
+    @app.get("/v1/editing-room/projects/{project_id}/source", tags=["editing-room"])
+    async def room_source(project_id: str, session: Session, owner: Owner) -> FileResponse:
+        project = await owned_room(session, owner, project_id)
+        path = er.folder(settings.storage_dir, project.id) / "source.mp4"
+        if not path.is_file():
+            raise ServiceError(404, "not_found", "The source video is missing")
+        return FileResponse(path, media_type="video/mp4")
+
+    @app.get("/v1/editing-room/projects/{project_id}/strip", tags=["editing-room"])
+    async def room_strip(project_id: str, session: Session, owner: Owner) -> FileResponse:
+        """La tira de miniaturas del video para la línea de tiempo (`media.strip`: cuántas y cada cuánto)."""
+        project = await owned_room(session, owner, project_id)
+        path = er.folder(settings.storage_dir, project.id) / er.STRIP_NAME
+        if not path.is_file():
+            raise ServiceError(404, "not_found", "This project has no thumbnail strip")
+        return FileResponse(path, media_type="image/jpeg")
+
+    @app.put("/v1/editing-room/projects/{project_id}/cuts", tags=["editing-room"])
+    async def set_room_cuts(project_id: str, body: RoomCutsIn, session: Session, owner: Owner) -> dict:
+        """Sustituye los cortes de escena (ms). Un corte que no se envía se quita."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            try:
+                project.cuts_ms = er.check_cuts(body.cuts_ms, float(project.media.get("duration") or 0))
+            except er.EditingRoomError as exc:
+                raise room_error(exc) from None
+            project.updated_at = utcnow()
+            await session.commit()
+        return await room_view(session, project)
+
+    @app.post("/v1/editing-room/projects/{project_id}/edits/estimate", tags=["editing-room"])
+    async def estimate_room_edit(
+        project_id: str, body: RoomRangeIn, request: Request, session: Session, owner: Owner
+    ) -> dict:
+        """Costo de editar un tramo con ese modelo (recorta y sube el tramo si aún no lo estaba; no cobra)."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            model, arguments = await room_arguments(session, owner, project, body)
+            await session.commit()  # guarda el recorte subido
+        plan = await make_plan(request, session, owner, model, arguments, {})
+        return {**estimate_body(plan), "input": arguments}
+
+    @app.post("/v1/editing-room/projects/{project_id}/edits", tags=["editing-room"], status_code=202)
+    async def create_room_edit(
+        project_id: str,
+        body: RoomEditIn,
+        request: Request,
+        session: Session,
+        owner: Owner,
+        idempotency_key: Annotated[str | None, Header(max_length=200)] = None,
+    ) -> dict:
+        """Edita un tramo: una generación del modelo sobre el recorte (cobra lo aprobado en `max_usd`). Con
+        `edit_id` es otra versión de esa edición; si no, una edición nueva que no puede pisar a otra."""
+        return await room_edit(project_id, body, request, session, owner, idempotency_key)
+
+    async def room_edit(
+        project_id: str,
+        body: RoomEditIn,
+        request: Request,
+        session: AsyncSession,
+        owner: ApiClient,
+        idempotency_key: str | None,
+    ) -> dict:
+        # Una edición cobra: nunca sin el precio que vio el usuario (o su OK a un precio desconocido). A diferencia
+        # de /v1/generations, aquí no hay «sin datos de aprobación = lo que cueste ahora».
+        if body.max_usd is None and not body.accept_unknown_cost:
+            raise ServiceError(
+                422, "approval_required", "Pass max_usd from the estimate (or accept_unknown_cost)"
+            )
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            model, arguments = await room_arguments(session, owner, project, body)
+            edits = [dict(e) for e in project.edits or []]
+            # Un reintento con la misma Idempotency-Key devuelve lo ya hecho antes de mirar solapes o recotizar.
+            digest = request_digest(model["id"], arguments)
+            existing = await job_for_key(
+                session, owner, idempotency_key, digest, request_digests(model["id"], arguments)
+            )
+            done = (
+                next(
+                    (e for e in edits if any(v["generation_id"] == existing.id for v in e["versions"])), None
+                )
+                if existing
+                else None
+            )
+            if existing and done:
+                await session.commit()
+                return {"edit_id": done["id"], "generation": job_out(existing, deduplicated=True),
+                        "project": await room_view(session, project)}  # fmt: skip
+            current = next((e for e in edits if e["id"] == body.edit_id), None) if body.edit_id else None
+            if body.edit_id and current is None:
+                raise ServiceError(404, "not_found", "That edit is not in this project")
+            if current and (current["start_ms"], current["end_ms"]) != (body.start_ms, body.end_ms):
+                raise ServiceError(422, "range_mismatch", "A new version keeps the range of its edit")
+            if current is None:
+                if other := er.overlaps(edits, body.start_ms, body.end_ms):
+                    raise ServiceError(409, "range_taken", f"That range overlaps edit {other['id']}")
+                if len(edits) >= er.MAX_EDITS:
+                    raise ServiceError(422, "too_many_edits", f"A project has at most {er.MAX_EDITS} edits")
+            if existing:
+                job, created = existing, False
+            else:
+                plan = await make_plan(request, session, owner, model, arguments, {})
+                if plan.best is None:
+                    raise ServiceError(422, "no_provider", estimate_body(plan)["basis"], plan.public())
+                stored, approved_usd, approved_reserve = authorize(
+                    plan, body.max_usd, body.max_reserve_usd, body.accept_unknown_cost
+                )
+                try:
+                    job, created = await create_generation(
+                        session, settings, get_catalog(), owner, model["id"], arguments, idempotency_key, True,
+                        plan=stored, max_usd=approved_usd, max_reserve_usd=approved_reserve, commit=False,
+                    )  # fmt: skip
+                except IntegrityError:
+                    await session.rollback()
+                    raise ServiceError(
+                        409, "idempotency_conflict", "That Idempotency-Key is being used; retry"
+                    ) from None
+            now = utcnow().replace(tzinfo=UTC).isoformat()
+            if current is None:
+                current = {"id": f"e{uuid.uuid4().hex[:10]}", "tool": body.tool, "label": body.label,
+                           "start_ms": body.start_ms, "end_ms": body.end_ms, "model": model["id"],
+                           "input": body.input, "params": body.params, "match_color": body.match_color,
+                           "mask": body.mask.model_dump() if body.mask else None,
+                           "versions": [], "selected": None, "hidden": False, "created_at": now}  # fmt: skip
+                edits.append(current)
+            else:
+                current.update(model=model["id"], input=body.input, params=body.params)
+            current["versions"] = [*current["versions"], {"generation_id": job.id, "created_at": now}]
+            current["selected"] = job.id
+            project.edits = sorted(edits, key=lambda e: e["start_ms"])
+            project.updated_at = utcnow()
+            await session.commit()
+        if created:
+            request.app.state.worker.wake()
+        return {"edit_id": current["id"], "generation": job_out(job, deduplicated=not created),
+                "project": await room_view(session, project)}  # fmt: skip
+
+    @app.patch("/v1/editing-room/projects/{project_id}/edits/{edit_id}", tags=["editing-room"])
+    async def patch_room_edit(
+        project_id: str, edit_id: str, body: RoomEditPatch, session: Session, owner: Owner
+    ) -> dict:
+        """Elige la versión que se exporta, oculta la edición, o cambia el ajuste de color o la máscara."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            edits = [dict(e) for e in project.edits or []]
+            edit = next((e for e in edits if e["id"] == edit_id), None)
+            if edit is None:
+                raise ServiceError(404, "not_found", "That edit is not in this project")
+            if body.selected is not None:
+                if all(v["generation_id"] != body.selected for v in edit["versions"]):
+                    raise ServiceError(
+                        422, "unknown_version", "That generation is not a version of this edit"
+                    )
+                edit["selected"] = body.selected
+            if body.hidden is not None:
+                edit["hidden"] = body.hidden
+            if body.match_color is not None:
+                edit["match_color"] = body.match_color
+            if body.mask is not None:
+                edit["mask"] = body.mask.model_dump()
+            if body.clear_mask:
+                edit["mask"] = None
+            if body.label is not None:
+                edit["label"] = body.label
+            project.edits = edits
+            project.updated_at = utcnow()
+            await session.commit()
+        return await room_view(session, project)
+
+    @app.delete("/v1/editing-room/projects/{project_id}/edits/{edit_id}", tags=["editing-room"])
+    async def delete_room_edit(project_id: str, edit_id: str, session: Session, owner: Owner) -> dict:
+        """Quita la edición entera (todas sus versiones); las generaciones siguen en el historial."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            edits = [e for e in project.edits or [] if e["id"] != edit_id]
+            if len(edits) == len(project.edits or []):
+                raise ServiceError(404, "not_found", "That edit is not in this project")
+            project.edits = edits
+            project.updated_at = utcnow()
+            await session.commit()
+        return await room_view(session, project)
+
+    class RoomToolRangeIn(ert.ToolRequest):
+        start_ms: int = Field(ge=0)
+        end_ms: int = Field(gt=0)
+
+    class RoomToolIn(RoomToolRangeIn):
+        edit_id: str | None = Field(None, max_length=40)
+        mask: er.Mask | None = None
+        max_usd: float | None = Field(None, ge=0)
+        max_reserve_usd: float | None = Field(None, ge=0)
+        accept_unknown_cost: bool = False
+
+    class RoomFrameIn(BaseModel):
+        t_ms: int = Field(ge=0)
+
+    async def tool_input(
+        session: AsyncSession, owner: ApiClient, project: EditingRoomProject, body: RoomToolRangeIn
+    ) -> tuple[str, dict]:
+        media = project.media or {}
+        ref = body.params.reference_image_url
+        if ref and not await trusted_media(session, owner, ref):
+            raise ServiceError(
+                422, "untrusted_source", "The reference image must be one of your uploads or generations"
+            )
+        try:
+            return ert.build(body, (body.end_ms - body.start_ms) / 1000,
+                             ert.aspect_of(media.get("width") or 0, media.get("height") or 0))  # fmt: skip
+        except ert.EditingToolError as exc:
+            raise ServiceError(422, "editing_tool", str(exc)) from None
+
+    @app.get("/v1/editing-room/presets", tags=["editing-room"])
+    async def room_presets(_: Owner) -> dict:
+        """Las herramientas (con sus modelos) y los presets de luz, ángulo y movimiento de cámara."""
+        return ert.public()
+
+    @app.post("/v1/editing-room/projects/{project_id}/tools/estimate", tags=["editing-room"])
+    async def estimate_room_tool(
+        project_id: str, body: RoomToolRangeIn, request: Request, session: Session, owner: Owner
+    ) -> dict:
+        """Costo de aplicar una herramienta (luz, ángulo, cámara, lugar, persona o pincel) a un tramo, con el
+        modelo y el prompt que escribe HF Studio. No cobra."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            model, data = await tool_input(session, owner, project, body)
+            rng = RoomRangeIn(start_ms=body.start_ms, end_ms=body.end_ms, model=model, input=data)
+            model_entry, arguments = await room_arguments(session, owner, project, rng)
+            await session.commit()
+        plan = await make_plan(request, session, owner, model_entry, arguments, {})
+        return {**estimate_body(plan), "model": model, "input": arguments}
+
+    @app.post("/v1/editing-room/projects/{project_id}/tools", tags=["editing-room"], status_code=202)
+    async def apply_room_tool(
+        project_id: str,
+        body: RoomToolIn,
+        request: Request,
+        session: Session,
+        owner: Owner,
+        idempotency_key: Annotated[str | None, Header(max_length=200)] = None,
+    ) -> dict:
+        """Aplica una herramienta a un tramo (cobra lo aprobado en `max_usd`): una edición nueva o, con
+        `edit_id`, otra versión. Ángulo y cámara igualan el color al exportar."""
+        project = await owned_room(session, owner, project_id)
+        model, data = await tool_input(session, owner, project, body)
+        edit_body = RoomEditIn(
+            start_ms=body.start_ms, end_ms=body.end_ms, model=model, input=data, edit_id=body.edit_id,
+            tool=body.tool, label=body.params.preset or body.tool, match_color=body.tool in ert.MATCH_COLOR,
+            mask=body.mask, params=body.params.model_dump(exclude_none=True), max_usd=body.max_usd,
+            max_reserve_usd=body.max_reserve_usd,
+            accept_unknown_cost=body.accept_unknown_cost,
+        )  # fmt: skip
+        return await room_edit(project_id, edit_body, request, session, owner, idempotency_key)
+
+    @app.post("/v1/editing-room/projects/{project_id}/frame", tags=["editing-room"])
+    async def room_frame(project_id: str, body: RoomFrameIn, session: Session, owner: Owner) -> dict:
+        """Sube un fotograma del video (gratis): sirve para crear la persona o el lugar de referencia sobre la
+        escena real (p. ej. con Seedream 5.5 edit), que conserva la habitación, la luz y la pose."""
+        project = await owned_room(session, owner, project_id)
+        duration = float((project.media or {}).get("duration") or 0)
+        if body.t_ms > duration * 1000:
+            raise ServiceError(422, "editing_room", "That time is past the end of the video")
+        work = er.folder(settings.storage_dir, project.id)
+        dest = work / "frames" / f"{body.t_ms}.jpg"
+        if not dest.is_file():
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            tmp = dest.with_name(f"{body.t_ms}.{uuid.uuid4().hex}.jpg")  # temporal propio: sin carreras
+            try:
+                code, msg = await run_ffmpeg(
+                    "ffmpeg", "-y", "-v", "error", "-ss", f"{body.t_ms / 1000:.3f}",
+                    *guarded(str(work / "source.mp4")), "-frames:v", "1", "-q:v", "2", str(tmp),
+                )  # fmt: skip
+                if code != 0 or not tmp.is_file():
+                    raise ServiceError(422, "editing_room", f"Could not take that frame: {msg[-200:]}")
+                tmp.replace(dest)
+            finally:
+                tmp.unlink(missing_ok=True)
+        url = await store_upload(
+            session, owner, dest.read_bytes(), "image/jpeg", f"{project.id}-{body.t_ms}.jpg"
+        )
+        await session.commit()
+        return {"url": url, "t_ms": body.t_ms}
+
+    @app.post("/v1/editing-room/projects/{project_id}/export", tags=["editing-room"], status_code=202)
+    async def export_room(
+        project_id: str, body: RoomExportIn, request: Request, session: Session, owner: Owner
+    ) -> dict:
+        """Exporta a MP4 (gratis): las versiones elegidas de las ediciones visibles en su tramo, el resto del
+        original y su audio. `split` apila original y resultado. Las ediciones sin versión lista no entran."""
+        await owned_room(session, owner, project_id)
+        async with room_lock(project_id):
+            project = await owned_room(session, owner, project_id, fresh=True)
+            er.seed_source_cache(
+                settings.storage_dir,
+                project.source_url,
+                er.folder(settings.storage_dir, project.id) / "source.mp4",
+            )
+            video_urls: list[str] = []
+            edits: list[dict] = []
+            skipped: list[str] = []
+            for e in project.edits or []:
+                if e.get("hidden") or not e.get("selected"):
+                    continue
+                job = await session.get(Job, e["selected"])
+                video = (
+                    next((f for f in (job.files or []) if f.get("kind") == "video"), None) if job else None
+                )
+                if job is None or job.status != "completed" or video is None:
+                    skipped.append(e["id"])
+                    continue
+                out = await fresh_output(session, owner, job.id, video["index"])
+                edits.append({"source": len(video_urls), "start": e["start_ms"] / 1000, "end": e["end_ms"] / 1000,
+                              "match_color": bool(e.get("match_color")), "mask": e.get("mask")})  # fmt: skip
+                video_urls.append(out["url"])
+            arguments = {"source_url": project.source_url, "video_urls": video_urls, "edits": edits,
+                         "view": body.view, "normalize_audio": body.normalize_audio}  # fmt: skip
+            model = check_input(get_catalog(), er.EXPORT_MODEL, arguments)
+            plan = await make_plan(request, session, owner, model, arguments, {})
+            if plan.best is None:
+                raise ServiceError(422, "no_provider", estimate_body(plan)["basis"], plan.public())
+            stored, approved_usd, approved_reserve = authorize(plan, 0.0, None, False)
+            job, created = await create_generation(
+                session, settings, get_catalog(), owner, er.EXPORT_MODEL, arguments, None, True,
+                plan=stored, max_usd=approved_usd, max_reserve_usd=approved_reserve, commit=False,
+            )  # fmt: skip
+            project.exports = [*(project.exports or []),
+                               {"generation_id": job.id, "view": body.view,
+                                "created_at": utcnow().replace(tzinfo=UTC).isoformat()}]  # fmt: skip
+            project.updated_at = utcnow()
+            await session.commit()
+        if created:
+            request.app.state.worker.wake()
+        return {"generation": job_out(job), "skipped": skipped, "project": await room_view(session, project)}
 
     @app.get("/v1/katana/presets", tags=["katana"])
     async def katana_presets(_: Owner, lang: Literal["es", "en"] = "es") -> dict:

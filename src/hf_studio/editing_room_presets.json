@@ -1,0 +1,507 @@
+{
+ "source": "Catalogue of Higgsfield's Editing Room presets (editing_room_list_presets), names and parameters only, read 2026-12-01.",
+ "angles": [
+  {
+   "id": "front",
+   "name": "Front",
+   "azimuth": 0,
+   "elevation": 0
+  },
+  {
+   "id": "q3l",
+   "name": "¾ left",
+   "azimuth": 315,
+   "elevation": 0
+  },
+  {
+   "id": "q3r",
+   "name": "¾ right",
+   "azimuth": 45,
+   "elevation": 0
+  },
+  {
+   "id": "profl",
+   "name": "Profile left",
+   "azimuth": 270,
+   "elevation": 0
+  },
+  {
+   "id": "profr",
+   "name": "Profile right",
+   "azimuth": 90,
+   "elevation": 0
+  },
+  {
+   "id": "back",
+   "name": "Back",
+   "azimuth": 180,
+   "elevation": 0
+  },
+  {
+   "id": "ots",
+   "name": "Over the shoulder right",
+   "azimuth": 150,
+   "elevation": 10
+  },
+  {
+   "id": "low",
+   "name": "Low",
+   "azimuth": 0,
+   "elevation": -25
+  },
+  {
+   "id": "high",
+   "name": "High",
+   "azimuth": 0,
+   "elevation": 45
+  },
+  {
+   "id": "top",
+   "name": "Top-down",
+   "azimuth": 0,
+   "elevation": 90
+  },
+  {
+   "id": "high_q3l",
+   "name": "High ¾ left",
+   "azimuth": 315,
+   "elevation": 30
+  },
+  {
+   "id": "high_q3r",
+   "name": "High ¾ right",
+   "azimuth": 45,
+   "elevation": 30
+  },
+  {
+   "id": "low_q3l",
+   "name": "Low ¾ left",
+   "azimuth": 315,
+   "elevation": -20
+  },
+  {
+   "id": "low_q3r",
+   "name": "Low ¾ right",
+   "azimuth": 45,
+   "elevation": -20
+  },
+  {
+   "id": "rear_q3r",
+   "name": "Rear ¾ right",
+   "azimuth": 135,
+   "elevation": 0
+  },
+  {
+   "id": "ots_left",
+   "name": "Over the shoulder left",
+   "azimuth": 210,
+   "elevation": 10
+  }
+ ],
+ "camera_moves": [
+  {
+   "id": "dollyin",
+   "name": "Dolly in",
+   "description": "The camera travels forward toward the person",
+   "group": "Push and pull"
+  },
+  {
+   "id": "dollyout",
+   "name": "Dolly out",
+   "description": "The camera travels back, revealing more of the space",
+   "group": "Push and pull"
+  },
+  {
+   "id": "pushin",
+   "name": "Slow push in",
+   "description": "A slow, barely noticeable push toward the face",
+   "group": "Push and pull"
+  },
+  {
+   "id": "crashin",
+   "name": "Crash zoom in",
+   "description": "A fast, punchy zoom into the face, then a hold",
+   "group": "Zoom"
+  },
+  {
+   "id": "slowzoom",
+   "name": "Zoom in",
+   "description": "An optical zoom in, the camera does not travel",
+   "group": "Zoom"
+  },
+  {
+   "id": "vertigo",
+   "name": "Dolly zoom",
+   "description": "Pull back while zooming in: the person stays the same size, the background stretches",
+   "group": "Zoom"
+  },
+  {
+   "id": "craneup",
+   "name": "Crane up",
+   "description": "The camera rises and tilts down to keep the person",
+   "group": "Crane"
+  },
+  {
+   "id": "cranedown",
+   "name": "Crane down",
+   "description": "The camera lowers and tilts up to keep the person",
+   "group": "Crane"
+  },
+  {
+   "id": "orbitleft",
+   "name": "Orbit left",
+   "description": "The camera arcs around the person toward frame-left",
+   "group": "Orbit"
+  },
+  {
+   "id": "orbitright",
+   "name": "Orbit right",
+   "description": "The camera arcs around the person toward frame-right",
+   "group": "Orbit"
+  },
+  {
+   "id": "orbit360p",
+   "name": "360 orbit",
+   "description": "A full steady circle around the person, back to the front",
+   "group": "Orbit"
+  },
+  {
+   "id": "orbitwalk",
+   "name": "Close orbit",
+   "description": "A near-full orbit in a medium close-up, eye level",
+   "group": "Orbit"
+  },
+  {
+   "id": "overhead",
+   "name": "Over-the-head pass",
+   "description": "The camera rises over the head from behind and lands in front",
+   "group": "Overhead"
+  },
+  {
+   "id": "dutchpush",
+   "name": "Dutch angle push",
+   "description": "A push in while the horizon rolls into a dutch angle",
+   "group": "Roll"
+  },
+  {
+   "id": "barrelroll",
+   "name": "Barrel roll",
+   "description": "A full clockwise roll around the lens axis with a push in",
+   "group": "Roll"
+  },
+  {
+   "id": "handheld",
+   "name": "Handheld",
+   "description": "Operator drift and micro-shake",
+   "group": "Feel"
+  },
+  {
+   "id": "fpv",
+   "name": "FPV drone",
+   "description": "A fast swooping drone arc that passes close to the person",
+   "group": "Feel"
+  },
+  {
+   "id": "roboarm",
+   "name": "Robo arm",
+   "description": "A fast, precise motion-control drive toward the person with a dead stop",
+   "group": "Motion control"
+  }
+ ],
+ "relight": [
+  {
+   "id": "bold-01",
+   "name": "Hard neutral split",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FFF5E8",
+     "az": -90,
+     "el": 10,
+     "brightness": 100,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-02",
+   "name": "Golden hard Rembrandt",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FFBC70",
+     "az": 45,
+     "el": 35,
+     "brightness": 100,
+     "diffuse": 10
+    }
+   ]
+  },
+  {
+   "id": "bold-03",
+   "name": "White overhead spot",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#F4F7FF",
+     "az": 0,
+     "el": 88,
+     "brightness": 100,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-04",
+   "name": "White grazing side contours",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FFFFFF",
+     "az": -110,
+     "el": 15,
+     "brightness": 100,
+     "diffuse": 0
+    },
+    {
+     "color": "#FFFFFF",
+     "az": 110,
+     "el": 15,
+     "brightness": 100,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-05",
+   "name": "Amber key cobalt edge",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FFAC48",
+     "az": -40,
+     "el": 25,
+     "brightness": 100,
+     "diffuse": 25
+    },
+    {
+     "color": "#236BFF",
+     "az": 140,
+     "el": 25,
+     "brightness": 100,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-06",
+   "name": "Red cyan hard cross",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FF1838",
+     "az": -90,
+     "el": 10,
+     "brightness": 100,
+     "diffuse": 0
+    },
+    {
+     "color": "#00DFFF",
+     "az": 90,
+     "el": 10,
+     "brightness": 100,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-07",
+   "name": "Cobalt night amber edge",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#2361FF",
+     "az": 65,
+     "el": 15,
+     "brightness": 100,
+     "diffuse": 5
+    },
+    {
+     "color": "#FF9A30",
+     "az": -145,
+     "el": 25,
+     "brightness": 65,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-08",
+   "name": "Amber underlight blue rim",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FF9C3D",
+     "az": 0,
+     "el": -45,
+     "brightness": 100,
+     "diffuse": 0
+    },
+    {
+     "color": "#377DFF",
+     "az": 150,
+     "el": 30,
+     "brightness": 55,
+     "diffuse": 0
+    }
+   ]
+  },
+  {
+   "id": "bold-09",
+   "name": "Magenta cyan twin edges",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FF15B7",
+     "az": -145,
+     "el": 20,
+     "brightness": 100,
+     "diffuse": 0
+    },
+    {
+     "color": "#00DFFF",
+     "az": 145,
+     "el": 20,
+     "brightness": 100,
+     "diffuse": 0
+    },
+    {
+     "color": "#E3E9FF",
+     "az": 0,
+     "el": 15,
+     "brightness": 10,
+     "diffuse": 65
+    }
+   ]
+  },
+  {
+   "id": "bold-10",
+   "name": "Luminous white beauty",
+   "group": "Bold",
+   "lights": [
+    {
+     "color": "#FFF8F0",
+     "az": 0,
+     "el": 25,
+     "brightness": 100,
+     "diffuse": 85
+    },
+    {
+     "color": "#F0F5FF",
+     "az": 60,
+     "el": 10,
+     "brightness": 65,
+     "diffuse": 90
+    },
+    {
+     "color": "#FFFFFF",
+     "az": -145,
+     "el": 35,
+     "brightness": 80,
+     "diffuse": 25
+    }
+   ]
+  },
+  {
+   "id": "golden",
+   "name": "Golden hour",
+   "group": "Basic",
+   "lights": [
+    {
+     "color": "#FFB25C",
+     "az": -70,
+     "el": 12,
+     "brightness": 85,
+     "diffuse": 60
+    }
+   ]
+  },
+  {
+   "id": "studio",
+   "name": "Studio key",
+   "group": "Basic",
+   "lights": [
+    {
+     "color": "#FFFFFF",
+     "az": -40,
+     "el": 35,
+     "brightness": 75,
+     "diffuse": 45
+    }
+   ]
+  },
+  {
+   "id": "moon",
+   "name": "Moonlight",
+   "group": "Basic",
+   "lights": [
+    {
+     "color": "#8FB4FF",
+     "az": 150,
+     "el": 50,
+     "brightness": 70,
+     "diffuse": 35
+    }
+   ]
+  },
+  {
+   "id": "neon",
+   "name": "Neon split",
+   "group": "Basic",
+   "lights": [
+    {
+     "color": "#FF3DB8",
+     "az": -80,
+     "el": 5,
+     "brightness": 85,
+     "diffuse": 40
+    },
+    {
+     "color": "#29D3FF",
+     "az": 80,
+     "el": 5,
+     "brightness": 85,
+     "diffuse": 40
+    }
+   ]
+  },
+  {
+   "id": "rim",
+   "name": "Rim light",
+   "group": "Basic",
+   "lights": [
+    {
+     "color": "#FFFFFF",
+     "az": 170,
+     "el": 20,
+     "brightness": 90,
+     "diffuse": 20
+    }
+   ]
+  },
+  {
+   "id": "fire",
+   "name": "Campfire",
+   "group": "Basic",
+   "lights": [
+    {
+     "color": "#FF7A2E",
+     "az": 0,
+     "el": -60,
+     "brightness": 80,
+     "diffuse": 55
+    }
+   ]
+  }
+ ]
+}

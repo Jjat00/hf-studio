@@ -563,6 +563,59 @@ export const studio = {
       `/v1/katana/projects/${id}/plan`,
       { method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey }, body: JSON.stringify(body) },
     ),
+  /** Editing Room: proyectos sobre un video propio, ediciones por tramo y exportar. */
+  roomPresets: () => call<RoomPresets>("/v1/editing-room/presets"),
+  roomProjects: () => call<{ projects: RoomSummary[] }>("/v1/editing-room/projects"),
+  roomProject: (id: string) => call<RoomProject>(`/v1/editing-room/projects/${id}`),
+  /** Copia el video, lo mide y lo corta en escenas (gratis, local). */
+  roomCreate: (videoUrl: string, title?: string) =>
+    call<RoomProject>("/v1/editing-room/projects", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ video_url: videoUrl, ...(title ? { title } : {}) }),
+    }),
+  roomDelete: (id: string) => call<void>(`/v1/editing-room/projects/${id}`, { method: "DELETE" }),
+  roomSource: (id: string) => `${BASE}/v1/editing-room/projects/${id}/source`,
+  roomStrip: (id: string) => `${BASE}/v1/editing-room/projects/${id}/strip`,
+  roomFile: (path: string) => `${BASE}${path}`,
+  roomCuts: (id: string, cutsMs: number[]) =>
+    call<RoomProject>(`/v1/editing-room/projects/${id}/cuts`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cuts_ms: cutsMs }),
+    }),
+  /** Costo de aplicar una herramienta a un tramo (no cobra; recorta y sube el tramo si hace falta). */
+  roomToolEstimate: (id: string, body: RoomToolBody) =>
+    call<Estimate & { model: string; input: Record<string, unknown> }>(`/v1/editing-room/projects/${id}/tools/estimate`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  /** Aplica la herramienta (cobra lo aprobado): una edición nueva o, con `edit_id`, otra versión. */
+  roomTool: (
+    id: string,
+    body: RoomToolBody & { edit_id?: string; max_usd?: number | null; max_reserve_usd?: number | null; accept_unknown_cost?: boolean },
+    idempotencyKey: string,
+  ) =>
+    call<{ edit_id: string; generation: Generation; project: RoomProject }>(`/v1/editing-room/projects/${id}/tools`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
+      body: JSON.stringify(body),
+    }),
+  roomEditPatch: (id: string, editId: string, body: { selected?: string; hidden?: boolean; match_color?: boolean; clear_mask?: boolean }) =>
+    call<RoomProject>(`/v1/editing-room/projects/${id}/edits/${editId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+  roomEditDelete: (id: string, editId: string) => call<RoomProject>(`/v1/editing-room/projects/${id}/edits/${editId}`, { method: "DELETE" }),
+  /** Exporta a MP4 (gratis, local): `split` apila el original y el resultado. */
+  roomExport: (id: string, view: "final" | "split", normalizeAudio = true) =>
+    call<{ generation: Generation; skipped: string[]; project: RoomProject }>(`/v1/editing-room/projects/${id}/export`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ view, normalize_audio: normalizeAudio }),
+    }),
   upload: async (file: File) => {
     const form = new FormData();
     form.append("file", file);
@@ -968,3 +1021,74 @@ export type ChatEvent =
   | { type: "usage"; cost_usd: number }
   | { type: "error"; message: string }
   | { type: "done"; chat: Chat };
+
+/** Editing Room (`/v1/editing-room`). */
+export type RoomTool = "relight" | "angle" | "camera_move" | "location" | "swap_person" | "brush";
+export type RoomLight = { color: string; az: number; el: number; brightness: number; diffuse: number };
+export type RoomPresets = {
+  tools: { id: RoomTool; models: string[]; default_model: string; match_color: boolean; min_seconds: number }[];
+  angles: { id: string; name: string; azimuth: number; elevation: number }[];
+  camera_moves: { id: string; name: string; description: string; group: string }[];
+  relight: { id: string; name: string; group: string; lights: RoomLight[] }[];
+};
+export type RoomToolParams = {
+  preset?: string | null;
+  lights?: RoomLight[] | null;
+  azimuth?: number | null;
+  elevation?: number | null;
+  shot?: "auto" | "ws" | "ms" | "cu";
+  prompt?: string | null;
+  reference_image_url?: string | null;
+  description?: string | null;
+};
+export type RoomToolBody = {
+  tool: RoomTool;
+  params: RoomToolParams;
+  model?: string | null;
+  resolution?: string | null;
+  start_ms: number;
+  end_ms: number;
+};
+export type RoomVersion = {
+  generation_id: string;
+  created_at: string;
+  status: string;
+  error?: string | null;
+  cost_usd?: number | null;
+  file_url?: string | null;
+};
+export type RoomEdit = {
+  id: string;
+  tool: RoomTool | null;
+  label: string | null;
+  start_ms: number;
+  end_ms: number;
+  model: string;
+  input: Record<string, unknown>;
+  /** Lo que se pidió a la herramienta (para generar otra versión igual). */
+  params?: RoomToolParams | null;
+  match_color: boolean;
+  mask: { x: number; y: number; w: number; h: number; feather: number } | null;
+  versions: RoomVersion[];
+  selected: string | null;
+  hidden: boolean;
+  created_at: string;
+};
+export type RoomSummary = {
+  id: string;
+  title: string;
+  source_url: string;
+  duration: number | null;
+  width: number | null;
+  height: number | null;
+  edit_count: number;
+  created_at: string;
+  updated_at: string;
+};
+export type RoomProject = RoomSummary & {
+  media: { width: number; height: number; fps: string; duration: number; has_audio: boolean; strip?: { count: number; interval: number } | null };
+  cuts_ms: number[];
+  scenes: { start: number; end: number }[];
+  edits: RoomEdit[];
+  exports: (RoomVersion & { view: "final" | "split" })[];
+};

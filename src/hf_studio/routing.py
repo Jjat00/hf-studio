@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from .catalog import ALIASES, Catalog
+from .editing_room import export_problem, is_export
 from .elements import element_ids, is_element_id
 from .factory import is_factory, renderer_problem, script_problem
 from .factory import quote as factory_quote
@@ -27,6 +28,7 @@ from .space_audio import audio_quote, is_audio_node
 from .space_tools import (
     ASSISTANT_PROVIDER,
     AUDIO_PROVIDER,
+    EDITING_ROOM_PROVIDER,
     FACTORY_PROVIDER,
     KATANA_PROVIDER,
     TOOL_PROVIDER,
@@ -178,6 +180,15 @@ class Router:
                 return Plan(model["id"], [], excluded, hints, forced=only is not None)
             option = Option(KATANA_PROVIDER, "Katana Edit (local)", model["id"], logical, 0.0, "exact",
                             basis="Katana Edit (local render): free")  # fmt: skip
+            return Plan(model["id"], [option], [], hints, forced=only is not None)
+        if is_export(model["id"]):
+            # Exportar del Editing Room: ffmpeg local, gratis; una entrada que no cuadra no se cotiza.
+            problem = export_problem(logical)
+            if problem:
+                excluded = [{"provider": EDITING_ROOM_PROVIDER, "title": "Editing Room", "reason": problem}]
+                return Plan(model["id"], [], excluded, hints, forced=only is not None)
+            option = Option(EDITING_ROOM_PROVIDER, "Editing Room (local)", model["id"], logical, 0.0, "exact",
+                            basis="Editing Room export (ffmpeg): free")  # fmt: skip
             return Plan(model["id"], [option], [], hints, forced=only is not None)
         if is_assistant(model["id"]):
             # Nodo Assistant de Spaces: la API de Claude, cotizada con su cota superior (aproximada).

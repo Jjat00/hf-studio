@@ -31,12 +31,13 @@ const PRIMARY: Item[] = [
   { href: "/audio", label: "audio", mega: "audio", match: (p) => ["/audio", "/voice", "/voices", "/sounds"].some((r) => p === r || p.startsWith(r + "/")) },
   { href: "/mcp", label: "mcp", match: (p) => p.startsWith("/mcp") },
   { href: "/supercomputer", label: "agentic", mega: "agentic", match: (p) => ["/supercomputer", "/skills", "/katana", "/spaces", "/flows"].some((r) => p.startsWith(r)) },
-  { href: "/cinema", label: "studios", mega: "studios", match: (p) => ["/cinema", "/projects", "/factory", "/influencer"].some((r) => p.startsWith(r)) },
+  { href: "/cinema", label: "studios", mega: "studios", match: (p) => ["/cinema", "/projects", "/factory", "/influencer", "/editing-room"].some((r) => p.startsWith(r)) },
 ];
 const PRODUCTS: Item[] = [
   { href: "/cinema", label: "cinema", badge: "new", match: (p) => p.startsWith("/cinema") || p.startsWith("/projects") },
   { href: "/supercomputer", label: "supercomputer", badge: "new", match: (p) => p.startsWith("/supercomputer") },
   { href: "/factory", label: "factory", badge: "new", match: (p) => p.startsWith("/factory") },
+  { href: "/editing-room", label: "editingRoom", badge: "new", match: (p) => p.startsWith("/editing-room") },
   { href: "/katana", label: "katana", badge: "new", match: (p) => p.startsWith("/katana") },
   { href: "/video?tab=genjutsu", label: "genjutsu", badge: "top", match: (p, q) => p.startsWith("/video") && tabIs(q, "genjutsu") },
   { href: "/spaces", label: "spaces", badge: "new", match: (p) => p.startsWith("/spaces") || p.startsWith("/flows") },

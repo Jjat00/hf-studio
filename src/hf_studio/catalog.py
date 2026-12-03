@@ -43,6 +43,7 @@ class Catalog:
         # Herramientas locales de HF Studio (fotograma, combinar, mezclar): modelos propios, gratis.
         # y nodos de audio de ElevenLabs para Spaces (voz, efecto, música).
         # y el nodo Assistant (Claude) para Spaces.
+        from .editing_room import EXPORT_NODE
         from .factory import FACTORY_NODE
         from .katana_edit import KATANA_EDIT_NODE
         from .space_assistant import ASSISTANT_NODE
@@ -56,6 +57,7 @@ class Catalog:
             ASSISTANT_NODE["id"]: ASSISTANT_NODE,
             FACTORY_NODE["id"]: FACTORY_NODE,
             KATANA_EDIT_NODE["id"]: KATANA_EDIT_NODE,
+            EXPORT_NODE["id"]: EXPORT_NODE,
         }.items():
             self.models.setdefault(tool_id, tool)
         # Modelos que solo venden APIMart y KIE (`store: True`): si Higgsfield publica el mismo id, gana el suyo.

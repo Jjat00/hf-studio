@@ -254,6 +254,40 @@ class KatanaProject(Base):
         return data
 
 
+class EditingRoomProject(Base):
+    """Proyecto del Editing Room: el video de origen (`storage/editing-room/<id>/source.mp4`, y `source_url` para
+    exportar), sus medidas y cortes de escena, las ediciones por tramo con sus versiones (generaciones) y las
+    exportaciones. Ver `editing_room.py`."""
+
+    __tablename__ = "editing_room_projects"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    owner_id: Mapped[str] = mapped_column(ForeignKey("api_clients.id"), index=True)
+    title: Mapped[str] = mapped_column(String(120))
+    source_url: Mapped[str] = mapped_column(Text)
+    media: Mapped[dict] = mapped_column(JSON, default=dict)  # width, height, fps, duration, has_audio
+    cuts_ms: Mapped[list] = mapped_column(JSON, default=list)
+    # [{id, tool, label, start_ms, end_ms, model, input, match_color, mask, versions: [{generation_id,
+    #   created_at}], selected, hidden, created_at}]
+    edits: Mapped[list] = mapped_column(JSON, default=list)
+    segments: Mapped[dict] = mapped_column(JSON, default=dict)  # "start-end" (ms) -> URL subida del recorte
+    exports: Mapped[list] = mapped_column(JSON, default=list)  # [{generation_id, view, created_at}]
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)
+
+    def out(self, full: bool = False) -> dict:
+        media = self.media or {}
+        data = {"id": self.id, "title": self.title, "source_url": self.source_url,
+                "duration": media.get("duration"), "width": media.get("width"), "height": media.get("height"),
+                "edit_count": len(self.edits or []),
+                "created_at": self.created_at.replace(tzinfo=UTC).isoformat(),
+                "updated_at": self.updated_at.replace(tzinfo=UTC).isoformat()}  # fmt: skip
+        if full:
+            data.update({"media": media, "cuts_ms": self.cuts_ms or [], "edits": self.edits or [],
+                         "exports": self.exports or []})  # fmt: skip
+        return data
+
+
 class KatanaPlanAttempt(Base):
     """Un intento pagado de plan de Katana por (cliente, proyecto, Idempotency-Key). Se reserva (estado `running`)
     antes de llamar a Claude, así que un reintento tras un corte o un reinicio no vuelve a cobrar: devuelve el
