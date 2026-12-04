@@ -21,7 +21,7 @@ from hf_studio.store import seedance_draft
 from tests.test_providers import KEYS, mock, settings
 from tests.test_routing import env, tick  # noqa: F401  (fixture)
 
-HIGGSFIELD_IDS = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text())["models"]}
+HIGGSFIELD_IDS = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))["models"]}
 STORE = store.models()
 
 

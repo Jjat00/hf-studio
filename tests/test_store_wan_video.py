@@ -14,7 +14,10 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import wan_video as w
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 ROUTES = {"apimart": w.apimart(), "kie": w.kie()}
 IMG, VID, WAV = "https://cdn.test/a.png", "https://cdn.test/v.mp4", "https://cdn.test/s.wav"
 

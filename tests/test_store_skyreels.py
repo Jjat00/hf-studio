@@ -11,7 +11,7 @@ from hf_studio.providers import ProviderError
 from hf_studio.providers.routes import with_defaults
 from hf_studio.store import skyreels
 
-PRICES = json.loads((Path(__file__).parent / "fixtures" / "prices_apimart.json").read_text())
+PRICES = json.loads((Path(__file__).parent / "fixtures" / "prices_apimart.json").read_text(encoding="utf-8"))
 MODELS = {m["id"]: m for m in skyreels.MODELS}
 APIMART = skyreels.apimart()
 IMG, END = "https://cdn.test/a.png", "https://cdn.test/b.png"

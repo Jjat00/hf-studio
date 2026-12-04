@@ -12,7 +12,10 @@ from hf_studio.providers.routes import routes_for, with_defaults
 from hf_studio.store import grok_video
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 MODELS = {m["id"]: m for m in grok_video.MODELS}
 APIMART, KIE = grok_video.apimart(), grok_video.kie()
 IMG, IMG2 = "https://cdn.test/a.png", "https://cdn.test/b.png"

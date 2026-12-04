@@ -15,7 +15,10 @@ from hf_studio.providers.registry import PROVIDERS
 from hf_studio.providers.routes import routes_for, with_defaults
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 BASE = "kling-video/v4.0-flash"
 IMG, IMG2, VID = "https://cdn.test/a.png", "https://cdn.test/b.png", "https://cdn.test/v.mp4"
 WORKFLOWS = ("text-to-video", "image-to-video", "reference-to-video", "video-edit")

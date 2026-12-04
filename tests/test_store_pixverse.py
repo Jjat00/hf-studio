@@ -15,7 +15,10 @@ from hf_studio.providers.routes import routes_for, with_defaults
 from hf_studio.store import pixverse
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 ROUTES = {"apimart": pixverse.apimart(), "kie": pixverse.kie()}
 T2V, I2V = pixverse.T2V, pixverse.I2V
 IMG = "https://cdn.test/a.png"

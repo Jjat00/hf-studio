@@ -50,7 +50,7 @@ def test_set_env_replaces_active_or_commented_lines_and_appends_new_ones(tmp_pat
     setup.set_env(env, "HF_API_KEY_ID", "abc")
     setup.set_env(env, "NEW", "1")
     assert setup.read_env(env) == {"HF_API_KEY": "id:secret", "HF_API_KEY_ID": "abc", "NEW": "1"}
-    assert env.read_text().startswith("# comment\n")
+    assert env.read_text(encoding="utf-8").startswith("# comment\n")
 
 
 def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):

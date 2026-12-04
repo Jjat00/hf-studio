@@ -34,7 +34,7 @@ def price(provider: str, mode: str, hints: dict | None = None, **extra) -> float
 
 
 def test_ids_are_store_only_on_both_stores():
-    higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text())["models"]}
+    higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))["models"]}
     for mode in MODES:
         mid = f"bytedance/seedance-2.5-flash/{mode}"
         assert mid in store.models() and mid not in higgsfield

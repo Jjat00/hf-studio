@@ -17,7 +17,7 @@ MODES = ("text-to-video", "image-to-video", "reference-to-video", "video-edit")
 
 
 def test_zoe_ids_are_apimart_only_and_do_not_clash():
-    higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text())["models"]}
+    higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))["models"]}
     for mode in MODES:
         mid = f"apimart/zoe/{mode}"
         assert mid in store.models() and mid not in higgsfield

@@ -16,7 +16,9 @@ from hf_studio.store import flux
 from tests.test_providers import KEYS, mock, settings
 from tests.test_routes import FIXTURES
 
-PRICES = {p: json.loads((FIXTURES / f"prices_{p}.json").read_text()) for p in ("apimart", "kie")}
+PRICES = {
+    p: json.loads((FIXTURES / f"prices_{p}.json").read_text(encoding="utf-8")) for p in ("apimart", "kie")
+}
 SCHEMAS = {m["id"]: m["input_schema"] for m in flux.MODELS}
 IMG = ["https://cdn.test/a.png", "https://cdn.test/b.png"]
 BFL = "black-forest-labs"

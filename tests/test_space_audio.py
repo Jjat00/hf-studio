@@ -37,7 +37,9 @@ async def audio_env(tmp_path):
     app = create_app(settings, transport=httpx.MockTransport(route))
     async with app.router.lifespan_context(app):
         for name in ("apimart", "kie"):
-            app.state.prices.store(name, json.loads((FIXTURES / f"prices_{name}.json").read_text()))
+            app.state.prices.store(
+                name, json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+            )
         async with app.state.sessions() as s:
             s.add(ApiClient(name="ui", key_hash=hash_token("hfs_a"), key_prefix="hfs_a"))
             await s.commit()

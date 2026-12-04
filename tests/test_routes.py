@@ -83,7 +83,7 @@ UNPRICED = {
 def test_route_translates_and_prices_a_typical_request(provider, model_id, channel):
     assert get_catalog().get(model_id), f"{model_id} is not in the catalog"
     route = route_of(provider, model_id, channel)
-    prices = json.loads((FIXTURES / f"prices_{provider}.json").read_text())
+    prices = json.loads((FIXTURES / f"prices_{provider}.json").read_text(encoding="utf-8"))
     logical = sample(model_id)
     if {(provider, model_id), (provider, model_id, channel)} & EXPECTED_UNSUPPORTED:
         with pytest.raises(ProviderError) as info:
@@ -145,7 +145,7 @@ def test_seedance_edit_puts_the_source_video_first():
 
 def test_video_input_price_needs_the_input_length():
     route = PROVIDERS["apimart"].routes()["bytedance/seedance-2.5/video-edit"]
-    prices = json.loads((FIXTURES / "prices_apimart.json").read_text())
+    prices = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
     logical = sample("bytedance/seedance-2.5/video-edit")
     assert route.price(logical, {}, prices) is None
     # 8 s de entrada + 8 s de salida (duration -1 = largo de la entrada) a la tarifa 720P-input
@@ -203,7 +203,7 @@ def test_grok_ext_channel_keeps_the_request_exact():
 
 
 def _prices(provider: str) -> dict:
-    return json.loads((FIXTURES / f"prices_{provider}.json").read_text())
+    return json.loads((FIXTURES / f"prices_{provider}.json").read_text(encoding="utf-8"))
 
 
 def _unsupported(route, logical: dict) -> None:

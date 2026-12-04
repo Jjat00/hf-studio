@@ -11,7 +11,10 @@ from hf_studio.store import apimart_image_models
 from hf_studio.store import gpt_image_2_6 as g
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {name: json.loads((FIXTURES / f"prices_{name}.json").read_text()) for name in ("apimart", "kie")}
+PRICES = {
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
+    for name in ("apimart", "kie")
+}
 IMG = "https://cdn.test/a.png"
 ROUTES = {"apimart": g.apimart(), "kie": g.kie()}
 BASE = "openai/gpt-image-2.6"

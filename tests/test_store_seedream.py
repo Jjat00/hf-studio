@@ -15,7 +15,9 @@ from hf_studio.store import seedream
 from tests.test_routes import FIXTURES
 from tests.test_routing import env  # noqa: F401  (fixture)
 
-PRICES = {p: json.loads((FIXTURES / f"prices_{p}.json").read_text()) for p in ("apimart", "kie")}
+PRICES = {
+    p: json.loads((FIXTURES / f"prices_{p}.json").read_text(encoding="utf-8")) for p in ("apimart", "kie")
+}
 SCHEMAS = {m["id"]: m["input_schema"] for m in seedream.MODELS}
 PRO = "bytedance/seedream/v5.0/pro"  # Seedream 5.0 Pro: modelo de Higgsfield con rutas de tienda
 SCHEMAS.update(

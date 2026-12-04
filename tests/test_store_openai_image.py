@@ -17,7 +17,9 @@ from hf_studio.store import openai_image
 from tests.test_providers import KEYS, mock, settings
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = {p: json.loads((FIXTURES / f"prices_{p}.json").read_text()) for p in ("apimart", "kie")}
+PRICES = {
+    p: json.loads((FIXTURES / f"prices_{p}.json").read_text(encoding="utf-8")) for p in ("apimart", "kie")
+}
 IMG = "https://cdn.test/a.png"
 
 

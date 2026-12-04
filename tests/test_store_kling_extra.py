@@ -13,7 +13,7 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import kling_extra as k
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = json.loads((FIXTURES / "prices_kie.json").read_text())
+PRICES = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
 ROUTES = k.kie()
 IMG, END, WAV = "https://cdn.test/a.png", "https://cdn.test/z.png", "https://cdn.test/s.wav"
 

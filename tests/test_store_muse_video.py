@@ -14,7 +14,7 @@ from hf_studio.providers.routes import with_defaults
 from hf_studio.store import muse_video as m
 
 FIXTURES = Path(__file__).parent / "fixtures"
-PRICES = json.loads((FIXTURES / "prices_apimart.json").read_text())
+PRICES = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
 ROUTES = m.apimart()
 T2V, REF = "muse/muse-video/text-to-video", "muse/muse-video/reference-to-video"
 IMG = "https://cdn.test/a.png"
