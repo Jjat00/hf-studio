@@ -202,6 +202,10 @@ later, put it in `ELEVENLABS_API_KEY` in `.env` and restart.
 - Web UI: http://localhost:3000
 - API and interactive docs: http://127.0.0.1:8787/docs
 
+If another program already uses one of those ports, HF Studio takes the next free one and prints the URL. If HF
+Studio itself is already running (for example `--api-only` for your agents), it reuses that API or UI instead of
+starting a second one.
+
 Only want to use it from your agents? `./dev.sh api` (Windows: `.\dev api`, or anywhere
 `uv run hf-studio start --api-only`) starts just the API, no Node.js needed. Then connect your agent
 in one line (see [Connect your agents](#connect-your-agents-mcp)):

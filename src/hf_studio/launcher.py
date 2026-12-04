@@ -2,17 +2,66 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import signal
+import socket
 import subprocess
 import sys
 import threading
+import time
+import urllib.request
 
 from . import setup
 
 API_PORT = 8787
 UI_PORT = 3000
+PORT_TRIES = 50  # puertos siguientes que se prueban si el de siempre lo ocupa otro programa
+
+
+def port_free(port: int) -> bool:
+    """True si se puede escuchar en 127.0.0.1:port (como lo harán uvicorn y next dev)."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        if os.name != "nt":
+            # Igual que uvicorn y Node: un puerto en TIME_WAIT tras cerrar HF Studio sigue sirviendo.
+            # En Windows SO_REUSEADDR permitiría robar un puerto en uso, así que allí no se pone.
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def is_studio_api(port: int) -> bool:
+    """True si en ese puerto responde la API de HF Studio (su /health trae `higgsfield_configured`)."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2) as resp:
+            return "higgsfield_configured" in json.load(resp)
+    except (OSError, ValueError):
+        return False
+
+
+def running_ui() -> str | None:
+    """URL del `next dev` de HF Studio que ya esté corriendo, según el lock que deja Next en web/.next/dev.
+
+    Next 16 no deja abrir un segundo `next dev` en la misma carpeta: si hay uno vivo, se usa ese."""
+    try:
+        lock = json.loads((setup.ROOT / "web" / ".next" / "dev" / "lock").read_text(encoding="utf-8"))
+        port, url = int(lock["port"]), str(lock["appUrl"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    # Un lock viejo (Next murió sin borrarlo) deja el puerto libre.
+    return None if port_free(port) else url
+
+
+def free_port(preferred: int, taken: tuple[int, ...] = ()) -> int | None:
+    """El puerto preferido si está libre; si no, el siguiente libre (None si no hay ninguno cerca)."""
+    for port in range(preferred, preferred + PORT_TRIES):
+        if port not in taken and port_free(port):
+            return port
+    return None
 
 
 # En macOS, `brew install ffmpeg` no trae rubberband; `ffmpeg-full` sí, pero es keg-only (no entra al PATH).
@@ -159,7 +208,7 @@ class _WindowsJob:
 class UI:
     """`pnpm dev` de la UI, en su propio grupo (POSIX) o Job Object (Windows) para cerrarlo entero."""
 
-    def __init__(self, pnpm: str) -> None:
+    def __init__(self, pnpm: str, port: int = UI_PORT, api_url: str = setup.API_URL) -> None:
         self.stopping = threading.Event()  # activo cuando el cierre lo pedimos nosotros
         self.job = None
         if os.name == "nt":
@@ -172,8 +221,12 @@ class UI:
             flags = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP | suspended}
         else:
             flags = {"start_new_session": True}
-        # El script dev de web/package.json ya liga a 127.0.0.1.
-        self.proc = subprocess.Popen([pnpm, "dev", "--port", str(UI_PORT)], cwd=setup.ROOT / "web", **flags)
+        # El script dev de web/package.json ya liga a 127.0.0.1. Next no pisa con .env.local una variable que ya
+        # viene en el entorno: así la UI habla con la API aunque esta haya tenido que cambiar de puerto.
+        env = {**os.environ, "HF_STUDIO_URL": api_url}
+        self.proc = subprocess.Popen(
+            [pnpm, "dev", "--port", str(port)], cwd=setup.ROOT / "web", env=env, **flags
+        )
         if job := self.job:
             try:
                 job.add(self.proc)
@@ -231,6 +284,35 @@ def start(api_only: bool, setup_ok) -> int:
     needs_install = not api_only and not (web / "node_modules" / "next" / "package.json").is_file()
     if needs_install and subprocess.run([pnpm, "install"], cwd=web, check=False).returncode:
         return 1
+    # Si ya corre una API de HF Studio (p. ej. `start --api-only` para los agentes), se reutiliza: una segunda
+    # API sobre la misma base tendría otro worker procesando la misma cola.
+    reuse_api = is_studio_api(API_PORT)
+    if reuse_api and api_only:
+        print(f"HF Studio's API is already running on http://127.0.0.1:{API_PORT}.")
+        return 0
+    ui_url = None if api_only else running_ui()
+    if reuse_api and ui_url:
+        print(f"HF Studio is already running: {ui_url}  ·  API docs: http://127.0.0.1:{API_PORT}/docs")
+        return 0
+    api_port = API_PORT if reuse_api else free_port(API_PORT)
+    ui_port = None if api_only or ui_url else free_port(UI_PORT, taken=(api_port,))
+    if api_port is None or (not api_only and not ui_url and ui_port is None):
+        busy = API_PORT if api_port is None else UI_PORT
+        print(f"Port {busy} and the next {PORT_TRIES - 1} are all in use.", file=sys.stderr)
+        return 1
+    if reuse_api:
+        print(f"HF Studio's API is already running on port {API_PORT}: starting only the web UI.")
+    if ui_url:
+        print(f"HF Studio's web UI is already running at {ui_url}: starting only the API.")
+    for name, port, usual in (("API", api_port, API_PORT), ("web UI", ui_port, UI_PORT)):
+        if port is not None and port != usual:
+            print(f"Port {usual} is used by another program: the {name} will use {port}.")
+    if api_port != API_PORT:
+        print(
+            f"Note: agents connected over MCP expect the API on port {API_PORT}; they will not reach it"
+            f" until it runs there again (or set HF_STUDIO_URL=http://127.0.0.1:{api_port} in their config)."
+        )
+    api_url = f"http://127.0.0.1:{api_port}"
     import uvicorn
 
     ui = None
@@ -238,20 +320,27 @@ def start(api_only: bool, setup_ok) -> int:
     # Todo dentro del try: si la UI cae antes de que uvicorn instale su manejador, el SIGINT del vigilante
     # llega como KeyboardInterrupt y el finally igual cierra la UI.
     try:
-        if not api_only:
+        if ui_url:
+            print(f"\nHF Studio: {ui_url}  ·  API docs: {api_url}/docs")
+        elif not api_only:
             try:
-                ui = UI(pnpm)
+                ui = UI(pnpm, ui_port, api_url)
             except OSError as exc:
                 print(f"Could not start the web UI: {exc}", file=sys.stderr)
                 return 1
             threading.Thread(target=ui.watch, args=(crashed,), daemon=True).start()
-            print(f"\nHF Studio: http://localhost:{UI_PORT}  ·  API docs: http://127.0.0.1:{API_PORT}/docs")
+            print(f"\nHF Studio: http://localhost:{ui_port}  ·  API docs: {api_url}/docs")
         else:
-            print(f"\nHF Studio API: http://127.0.0.1:{API_PORT}  ·  docs: http://127.0.0.1:{API_PORT}/docs")
+            print(f"\nHF Studio API: {api_url}  ·  docs: {api_url}/docs")
         print("Connect an agent: uv run hf-studio connect claude-code   (or codex, claude-desktop, json)")
         print("Press Ctrl+C to stop.\n", flush=True)
-        if not crashed.is_set():
-            uvicorn.run("hf_studio.main:app", host="127.0.0.1", port=API_PORT)
+        if reuse_api:
+            # La API no es nuestra: se espera a la UI. Si cae, su vigilante manda el SIGINT que corta el sleep
+            # (esperar aquí al proceso dejaría ese SIGINT llegando cuando ya estamos saliendo).
+            while not crashed.is_set():
+                time.sleep(0.5)
+        elif not crashed.is_set():
+            uvicorn.run("hf_studio.main:app", host="127.0.0.1", port=api_port)
     except KeyboardInterrupt:
         pass
     finally:

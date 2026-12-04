@@ -1,7 +1,9 @@
 """`hf-studio start`: la UI caída detiene todo y el cierre limpia su grupo de procesos."""
 
+import http.server
 import os
 import signal
+import socket
 import subprocess
 import sys
 import threading
@@ -88,15 +90,163 @@ def test_windows_job_closes_children_even_after_the_parent_exited(tmp_path, monk
 
 
 def test_start_fails_cleanly_when_the_ui_cannot_start(monkeypatch, capsys):
-    def broken(pnpm):
+    def broken(pnpm, port, api_url):
         raise OSError("could not resume the web UI process 42")
 
     monkeypatch.setattr(launcher, "UI", broken)
+    monkeypatch.setattr(launcher, "is_studio_api", lambda port: False)
+    monkeypatch.setattr(launcher, "running_ui", lambda: None)
+    monkeypatch.setattr(launcher, "free_port", lambda port, taken=(): port)
     monkeypatch.setattr(launcher, "check_ffmpeg", lambda: None)
     monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
     monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0}))
     assert launcher.start(api_only=False, setup_ok=lambda: 0) == 1
     assert "could not resume" in capsys.readouterr().err
+
+
+def test_a_port_held_by_another_program_moves_to_the_next_free_one():
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        assert not launcher.port_free(port)
+        moved = launcher.free_port(port)
+        assert moved is not None and moved > port and launcher.port_free(moved)
+        # La UI no toma el puerto que ya eligió la API.
+        assert launcher.free_port(moved, taken=(moved,)) not in (None, moved)
+
+
+def test_another_server_on_the_api_port_is_not_mistaken_for_hf_studio():
+    class Other(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"ok": true}')
+
+        def log_message(self, *args):
+            pass
+
+    with http.server.HTTPServer(("127.0.0.1", 0), Other) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        try:
+            assert not launcher.is_studio_api(server.server_address[1])
+        finally:
+            server.shutdown()
+
+
+def test_start_moves_both_servers_when_their_ports_are_taken(monkeypatch, capsys):
+    started = {}
+
+    class FakeUI:
+        def __init__(self, pnpm, port, api_url):
+            started.update(ui_port=port, api_url=api_url)
+
+        def watch(self, crashed):
+            pass
+
+        def stop(self):
+            pass
+
+    monkeypatch.setattr(launcher, "UI", FakeUI)
+    monkeypatch.setattr(launcher, "check_ffmpeg", lambda: None)
+    monkeypatch.setattr(launcher, "is_studio_api", lambda port: False)
+    monkeypatch.setattr(launcher, "running_ui", lambda: None)
+    monkeypatch.setattr(launcher, "free_port", lambda port, taken=(): port + 1)
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0}))
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", lambda app, host, port: started.update(api_port=port))
+    assert launcher.start(api_only=False, setup_ok=lambda: 0) == 0
+    assert started == {"ui_port": 3001, "api_url": "http://127.0.0.1:8788", "api_port": 8788}
+    out = capsys.readouterr().out
+    assert "Port 3000 is used by another program" in out and "http://localhost:3001" in out
+
+
+def test_an_api_only_start_does_not_launch_a_second_api(monkeypatch, capsys):
+    monkeypatch.setattr(launcher, "check_ffmpeg", lambda: None)
+    monkeypatch.setattr(launcher, "is_studio_api", lambda port: True)
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **k: pytest.fail("started a second API"))
+    assert launcher.start(api_only=True, setup_ok=lambda: 0) == 0
+    assert "already running" in capsys.readouterr().out
+
+
+def test_a_running_api_is_reused_and_only_the_ui_starts(monkeypatch, capsys):
+    started = {}
+
+    class FakeUI:
+        def __init__(self, pnpm, port, api_url):
+            started.update(ui_port=port, api_url=api_url)
+
+        def watch(self, crashed):
+            pass
+
+        def stop(self):
+            started["stopped"] = True
+
+    monkeypatch.setattr(launcher, "UI", FakeUI)
+    monkeypatch.setattr(launcher, "check_ffmpeg", lambda: None)
+    monkeypatch.setattr(launcher, "is_studio_api", lambda port: True)
+    monkeypatch.setattr(launcher, "running_ui", lambda: None)
+    monkeypatch.setattr(launcher, "free_port", lambda port, taken=(): port + 1)
+
+    def ctrl_c(seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(launcher.time, "sleep", ctrl_c)
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0}))
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", lambda *a, **k: pytest.fail("started a second API"))
+    assert launcher.start(api_only=False, setup_ok=lambda: 0) == 0
+    assert started == {"ui_port": 3001, "api_url": "http://127.0.0.1:8787", "stopped": True}
+    assert "starting only the web UI" in capsys.readouterr().out
+
+
+def test_a_running_ui_is_read_from_the_next_dev_lock(monkeypatch, tmp_path):
+    monkeypatch.setattr(launcher.setup, "ROOT", tmp_path)
+    assert launcher.running_ui() is None  # sin lock
+    lock = tmp_path / "web" / ".next" / "dev" / "lock"
+    lock.parent.mkdir(parents=True)
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        lock.write_text(f'{{"pid": 1, "port": {port}, "appUrl": "http://localhost:{port}"}}')
+        assert launcher.running_ui() == f"http://localhost:{port}"
+    assert launcher.running_ui() is None  # lock viejo: nadie escucha en ese puerto
+    lock.write_text("not json")
+    assert launcher.running_ui() is None
+
+
+def test_nothing_starts_when_api_and_ui_are_already_running(monkeypatch, capsys):
+    monkeypatch.setattr(launcher, "check_ffmpeg", lambda: None)
+    monkeypatch.setattr(launcher, "is_studio_api", lambda port: True)
+    monkeypatch.setattr(launcher, "running_ui", lambda: "http://localhost:3207")
+    monkeypatch.setattr(launcher, "UI", lambda *a: pytest.fail("started a second UI"))
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0}))
+    assert launcher.start(api_only=False, setup_ok=lambda: 0) == 0
+    assert "already running: http://localhost:3207" in capsys.readouterr().out
+
+
+def test_a_running_ui_without_api_starts_only_the_api(monkeypatch, capsys):
+    ran = []
+    monkeypatch.setattr(launcher, "check_ffmpeg", lambda: None)
+    monkeypatch.setattr(launcher, "is_studio_api", lambda port: False)
+    monkeypatch.setattr(launcher, "running_ui", lambda: "http://localhost:3207")
+    monkeypatch.setattr(launcher, "free_port", lambda port, taken=(): port)
+    monkeypatch.setattr(launcher, "UI", lambda *a: pytest.fail("started a second UI"))
+    monkeypatch.setattr(launcher.shutil, "which", lambda name: "/usr/bin/" + name)
+    monkeypatch.setattr(launcher.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": 0}))
+    import uvicorn
+
+    monkeypatch.setattr(uvicorn, "run", lambda app, host, port: ran.append(port))
+    assert launcher.start(api_only=False, setup_ok=lambda: 0) == 0
+    assert ran == [8787] and "starting only the API" in capsys.readouterr().out
 
 
 @pytest.mark.skipif(os.name != "nt", reason="Job Object de Windows")
