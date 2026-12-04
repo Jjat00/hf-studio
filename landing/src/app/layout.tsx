@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import { I18nProvider } from "@/components/i18n";
 import { REPO } from "@/lib/dict";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"], axes: ["opsz"] });
-const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "700"] });
+const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], weight: ["400", "500"] });
 
-const title = "HF Studio · Tu estudio de IA para video, imagen y audio, open source";
+const title = "HF Studio · Todos los modelos de IA al precio más bajo, open source";
 const description =
   "Estudio de IA open source: 261 modelos de video e imagen (Nano Banana, GPT Image, Veo 3.1, Seedance, Kling…) por el proveedor más barato (Higgsfield, APIMart o KIE), voz, música y efectos con ElevenLabs, y un servidor MCP para Claude Code y Codex. Ves la cotización en USD antes de generar y pagas solo lo que usas.";
 
@@ -37,11 +37,11 @@ const jsonLd = {
   softwareHelp: `${REPO}/blob/main/AGENTS.md`,
 };
 
-export const viewport: Viewport = { themeColor: "#0b0b0b" };
+export const viewport: Viewport = { themeColor: "#0a0a0b" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="es" className={`${inter.variable} ${grotesk.variable}`}>
+    <html lang="es" className={`${inter.variable} ${mono.variable}`}>
       <body style={{ fontOpticalSizing: "auto" }}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
         <I18nProvider>{children}</I18nProvider>

@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Tokens medidos en higgsfield.ai (2026-09): superficies «cool», lima #d1fe17, rosa #ff005b,
-   Inter para UI y Space Grotesk 700 en mayúsculas para titulares. */
+/* Superficies oscuras y lima #d1fe17; Inter apretada para titulares y JetBrains Mono para cifras,
+   precios y comandos (dirección tomada de letsfliq.com, 2026-12). */
 @theme {
-  --color-page: #0b0b0b;
+  --color-page: #0a0a0b;
   --color-surface-1: #131416;
   --color-surface-2: #18191c;
   --color-surface-3: #1c1e21;
@@ -33,7 +33,7 @@
   --color-warning: #ffef33;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
 
   --radius-card: 20px;
   --radius-panel: 24px;
@@ -67,13 +67,11 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Titular de marca: Space Grotesk 700, mayúsculas, interletrado -2 %. */
+/* Titular: Inter 650 con interletrado muy cerrado. */
 .headline {
-  font-family: var(--font-display);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
 }
 
 .hide-scrollbar {
