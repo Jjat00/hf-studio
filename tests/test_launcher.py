@@ -269,16 +269,40 @@ def test_a_ui_that_cannot_be_resumed_is_killed(monkeypatch):
     assert procs[0].poll() is not None  # no quedó suspendido
 
 
-def test_setup_starts_anyway_when_higgsfield_is_unreachable(monkeypatch, tmp_path):
+def _fake_checks(monkeypatch, results: dict[str, bool | None]):
+    """`_check_provider` de mentira: {variable: valid}; las variables con valor se ponen en el entorno."""
+    from hf_studio.providers.base import KeyCheck
+
+    for name in ("HF_API_KEY", "HF_API_KEY_ID", "HF_API_KEY_SECRET", "APIMART_API_KEY", "KIE_API_KEY",
+                 "ELEVENLABS_API_KEY"):  # fmt: skip
+        monkeypatch.setenv(name, "")
+    for name in results:
+        monkeypatch.setenv(name, "some-key")
+
+    async def check(cls, key=None):
+        return KeyCheck(results.get(cls.env_var), message="checked")
+
+    monkeypatch.setattr(cli, "_check_provider", check)
+    cli.get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(
+    ("results", "code"),
+    [
+        ({"HF_API_KEY": None}, 0),  # Higgsfield no responde: arranca igual
+        ({"KIE_API_KEY": True}, 0),  # solo KIE: basta
+        ({"APIMART_API_KEY": True, "HF_API_KEY": False}, 0),  # una rechazada, otra buena: arranca sin ella
+        ({"ELEVENLABS_API_KEY": None}, 0),  # solo audio
+        ({"HF_API_KEY": False}, 1),  # la única clave fue rechazada
+        ({}, 1),  # ninguna clave
+    ],
+)
+def test_setup_needs_one_working_key_from_any_provider(monkeypatch, tmp_path, results, code):
     from hf_studio import setup
 
     monkeypatch.setattr(setup, "ROOT", tmp_path)
     monkeypatch.setattr(setup, "ensure_env", lambda interactive, validate: True)
-
-    async def unreachable(key=None):
-        return cli.UNREACHABLE
-
-    monkeypatch.setattr(cli, "_check_credentials", unreachable)
+    _fake_checks(monkeypatch, results)
     done = []
 
     async def fake_session(fn):
@@ -286,38 +310,43 @@ def test_setup_starts_anyway_when_higgsfield_is_unreachable(monkeypatch, tmp_pat
 
     monkeypatch.setattr(cli, "_with_session", fake_session)
     monkeypatch.chdir(tmp_path)
-    assert cli._setup(interactive=False) == 0 and done == [setup.ensure_ui_key]
-
-    async def invalid(key=None):
-        return 1
-
-    monkeypatch.setattr(cli, "_check_credentials", invalid)
-    assert cli._setup(interactive=False) == 1
+    try:
+        assert cli._setup(interactive=False) == code
+        assert done == ([setup.ensure_ui_key] if code == 0 else [])
+    finally:
+        cli.get_settings.cache_clear()
 
 
 def test_a_rejected_saved_key_is_asked_again_in_a_terminal(monkeypatch, tmp_path):
     from hf_studio import setup
+    from hf_studio.providers.base import KeyCheck
 
     monkeypatch.setattr(setup, "ROOT", tmp_path)
     monkeypatch.setattr(setup, "ENV", tmp_path / ".env")
-    (tmp_path / ".env").write_text("HF_API_KEY=wrong:key\n")
-    monkeypatch.delenv("HF_API_KEY", raising=False)
+    (tmp_path / ".env").write_text("KIE_API_KEY=wrong-key\n")
+    for name in ("HF_API_KEY", "HF_API_KEY_ID", "HF_API_KEY_SECRET", "APIMART_API_KEY", "KIE_API_KEY",
+                 "ELEVENLABS_API_KEY"):  # fmt: skip
+        monkeypatch.delenv(name, raising=False)
     monkeypatch.setattr(setup, "ensure_env", lambda interactive, validate: True)
 
-    async def check(key=None):
-        current = key or setup.read_env(tmp_path / ".env")["HF_API_KEY"]
-        return 0 if current == "good:key" else 1
+    async def check(cls, key=None):
+        current = key or setup.read_env(tmp_path / ".env").get(cls.env_var)
+        return KeyCheck(current == "good-key")
 
-    monkeypatch.setattr(cli, "_check_credentials", check)
-    monkeypatch.setattr(setup, "masked_input", lambda prompt: "good:key")
+    monkeypatch.setattr(cli, "_check_provider", check)
+    monkeypatch.setattr(setup, "masked_input", lambda prompt: "good-key")
 
     async def fake_session(fn):
         return None
 
     monkeypatch.setattr(cli, "_with_session", fake_session)
     monkeypatch.chdir(tmp_path)
-    assert cli._setup(interactive=True) == 0
-    assert setup.read_env(tmp_path / ".env")["HF_API_KEY"] == "good:key"
+    cli.get_settings.cache_clear()
+    try:
+        assert cli._setup(interactive=True) == 0
+    finally:
+        cli.get_settings.cache_clear()
+    assert setup.read_env(tmp_path / ".env")["KIE_API_KEY"] == "good-key"
 
 
 def _fake_ffmpeg(folder, filters: str):
@@ -445,3 +474,23 @@ def test_cloud_closes_the_ui_in_order_on_sigterm(monkeypatch, tmp_path):
     assert launcher.cloud(lambda: "hfs_ui") == 0
     assert calls == ["terminate"]
     assert signal.getsignal(signal.SIGTERM) is before
+
+
+@pytest.mark.parametrize(
+    ("results", "ready"), [({"KIE_API_KEY": True}, True), ({"HF_API_KEY": False}, False)]
+)
+def test_cloud_starts_with_any_working_key(monkeypatch, tmp_path, results, ready):
+    from hf_studio import setup
+
+    _fake_checks(monkeypatch, results)
+    monkeypatch.chdir(tmp_path)
+
+    async def fake_session(fn):
+        return "hfs_ui"
+
+    monkeypatch.setattr(cli, "_with_session", fake_session)
+    try:
+        assert (cli._cloud_prepare() == "hfs_ui") is ready
+    finally:
+        cli.get_settings.cache_clear()
+    assert setup.NO_KEYS  # el mensaje que ve quien no puso ninguna

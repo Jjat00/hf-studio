@@ -34,7 +34,9 @@ cotización), la generación queda en awaiting_approval: dile al usuario el nuev
 OK, approve_fallback (o cancel_generation). reserve_usd en una opción es lo que el proveedor retiene al
 empezar (devuelve la diferencia al terminar): menciónaselo al usuario.
 provider="kie" (u otro) en estimate_cost y generate fuerza uno. providers_status muestra claves, saldos y
-los enlaces para crear cuenta o recargar.
+los enlaces para crear cuenta o recargar. Ninguna clave es obligatoria: basta con una de cualquier proveedor;
+sin la de un proveedor, sus modelos no se ofrecen. upload_media aloja el archivo gratis en el primero con
+clave de Higgsfield, APIMart o KIE (KIE lo borra a las 24 h: súbelo de nuevo si pasa más tiempo).
 Modelos de tienda: el catálogo también trae modelos que Higgsfield no tiene y solo venden APIMart y KIE
 (Nano Banana, GPT Image, Veo 3.1, Seedream, Flux, Midjourney, Vidu…); find_models los marca con store=true.
 Necesitan la clave de APIMart o de KIE y se usan igual (estimate_cost, generate).
@@ -292,7 +294,8 @@ def _local_path(path: str) -> Path:
 )
 def upload_media(path: str) -> dict:
     """Sube una imagen (jpg/png/webp/gif), video mp4 o audio wav local y devuelve una URL pública
-    para usar en campos *_url / *_urls del modelo. Acepta rutas de Windows (C:\\...) si el MCP corre en WSL."""
+    para usar en campos *_url / *_urls del modelo (gratis, en Higgsfield, APIMart o KIE según las claves que
+    haya). Acepta rutas de Windows (C:\\...) si el MCP corre en WSL."""
     file = _local_path(path)
     if not file.is_file():
         raise ToolError(f"No existe el archivo {file}")

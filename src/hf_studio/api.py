@@ -78,6 +78,7 @@ from .elements import (
     check_image,
     check_name,
     element_out,
+    hosted_image,
     new_element_id,
 )
 from .elements import check_available as check_element_ids
@@ -125,6 +126,7 @@ from .katana_plan import build_content as katana_content
 from .katana_plan import max_cost_usd as katana_plan_max
 from .media import _head, cached_source, is_media_container, local_duration, matches_type
 from .media import download as download_media
+from .media_host import MediaHost
 from .presets import BUILTIN, render, resolve_values, variables_in
 from .pricing import fill_placeholders, total
 from .providers import ProviderError
@@ -594,8 +596,10 @@ def create_app(
         await init_db(engine)
         app.state.sessions = make_sessionmaker(engine)
         app.state.providers = provider_registry.build(settings, transport)
-        # Higgsfield también guarda los medios de entrada y cotiza su catálogo.
+        # Higgsfield cotiza su catálogo y lista sus estilos; los archivos de entrada los aloja cualquier
+        # proveedor con clave que sepa hacerlo (media_host.py).
         app.state.hf = app.state.providers[provider_registry.DEFAULT_PROVIDER]
+        app.state.media = MediaHost(app.state.providers)
         app.state.styles = StyleCatalog(app.state.hf)
         # El worker conoce además el proveedor interno de las herramientas locales (no se lista como proveedor).
         app.state.local_tools = LocalTools(settings, transport, plain=app.state.hf.plain)
@@ -638,7 +642,7 @@ def create_app(
         async def element_resolver(ids: list[str]) -> dict[str, dict]:
             # Desde la base en cada plan, recotización o aprobación: URLs vigentes, nunca un snapshot viejo.
             async with app.state.sessions() as s:
-                return await resolve_elements(s, ids, settings.storage_dir, app.state.hf.upload)
+                return await resolve_elements(s, ids, settings.storage_dir, app.state.media.upload)
 
         async def draft_resolver(generation_id: object) -> dict | None:
             # El borrador de Seedance 2.5 que pide un final: proveedor, id de tarea y lo que cobra el final.
@@ -678,8 +682,12 @@ def create_app(
                         finished_at=utcnow(), version=Job.version + 1)
             )  # fmt: skip
             await s.commit()
-        if not settings.hf_configured:
-            log.warning("Falta HF_API_KEY (o HF_API_KEY_ID + HF_API_KEY_SECRET): los envíos fallarán")
+        if not provider_registry.configured(settings) and not settings.elevenlabs_api_key.get_secret_value():
+            log.warning(
+                "No hay clave de ningún proveedor (Higgsfield, APIMart, KIE o ElevenLabs): no se podrá generar"
+            )
+        elif not app.state.media.configured:
+            log.warning("Sin clave de Higgsfield, APIMart ni KIE: no se podrán subir archivos de entrada")
         app.state.space_runner = SpaceRunner(app.state.sessions, space_hooks())
         if settings.worker_enabled:
             app.state.worker.start()
@@ -1181,13 +1189,14 @@ def create_app(
             # Solo el contenido que dice ser: un manifiesto DASH/HLS como «video/mp4» haría que ffmpeg
             # abriera las URLs de dentro (SSRF, revisión 28).
             raise ServiceError(415, "content_mismatch", f"The file content is not a valid {content_type}")
-        url = await request.app.state.hf.upload(bytes(data), content_type)
+        url = await request.app.state.media.upload(bytes(data), content_type)
         record = Upload(
             owner_id=owner.id,
             filename=file.filename or "archivo",
             content_type=content_type,
             size=len(data),
             url=url,
+            fresh_until=utcnow() + url.reuse_for,
         )
         session.add(record)
         await session.commit()
@@ -1876,7 +1885,8 @@ def create_app(
             raise ServiceError(404, "not_found", "Archivo no encontrado")
         return FileResponse(path, media_type=entry.get("content_type"), filename=name)
 
-    REUSE_FRESH = timedelta(days=5)  # las URLs de Higgsfield duran ~7 días; se vuelve a subir pasados 5
+    # Subidas sin `fresh_until` (anteriores a media_host.py, todas en Higgsfield, que las guarda ~7 días).
+    REUSE_FRESH = timedelta(days=5)
     # Candados por (dueño, salida); se sueltan solos cuando ninguna petición los usa (revisión 48).
     reuse_locks: weakref.WeakValueDictionary[tuple[str, str], asyncio.Lock] = weakref.WeakValueDictionary()
 
@@ -1892,8 +1902,8 @@ def create_app(
         ] = None,
     ) -> dict:
         """URL pública y vigente de una salida propia, para usarla como entrada de otra generación (fotograma
-        inicial, referencia, video a editar…). Sube la copia local a Higgsfield (gratis) y la registra como
-        subida propia; si ya se subió hace menos de 5 días, devuelve esa misma URL."""
+        inicial, referencia, video a editar…). Sube la copia local (gratis, al proveedor que aloje archivos) y
+        la registra como subida propia; mientras esa URL siga vigente, devuelve la misma."""
         return await fresh_output(session, owner, job_id, index, as_)
 
     wav_locks: weakref.WeakValueDictionary[Path, asyncio.Lock] = weakref.WeakValueDictionary()
@@ -2033,7 +2043,7 @@ def create_app(
                 .where(Upload.owner_id == owner_id, Upload.source == source)
                 .execution_options(populate_existing=True)
             )
-            if row is None or row.created_at < utcnow() - REUSE_FRESH:
+            if row is None or (row.fresh_until or row.created_at + REUSE_FRESH) <= utcnow():
                 data = path.read_bytes()
                 if len(data) > settings.max_upload_bytes:
                     raise ServiceError(
@@ -2041,14 +2051,15 @@ def create_app(
                     )
                 if not matches_type(data[:16], content_type):
                     raise ServiceError(415, "content_mismatch", f"The output is not a valid {content_type}")
-                url = await app.state.hf.upload(data, content_type)
+                url = await app.state.media.upload(data, content_type)
                 if row is not None:
                     # La copia anterior pasa a historial (sin `source`): su URL sigue siendo un medio propio
                     # mientras funcione (revisión 48). La vigente es una fila nueva.
                     row.source = None
                     await session.flush()
                 row = Upload(owner_id=owner_id, filename=path.name, content_type=content_type,
-                             size=len(data), url=url, source=source)  # fmt: skip
+                             size=len(data), url=url, source=source,
+                             fresh_until=utcnow() + url.reuse_for)  # fmt: skip
                 session.add(row)
                 try:
                     await session.commit()
@@ -2142,9 +2153,7 @@ def create_app(
             for i, (data, kind) in enumerate(images):
                 file = f"{i}{'.png' if kind == 'image/png' else '.jpg'}"
                 (target / file).write_bytes(data)
-                stored.append(
-                    {"file": file, "content_type": kind, "url": await request.app.state.hf.upload(data, kind)}
-                )
+                stored.append(hosted_image(file, kind, await request.app.state.media.upload(data, kind)))
             element = Element(id=element_id, name=name, description=description, images=stored,
                               category=category, created_by=owner.id)  # fmt: skip
             session.add(element)
@@ -2192,7 +2201,7 @@ def create_app(
         """URLs públicas y vigentes de sus imágenes, para pasarlas como referencias a cualquier modelo (las
         vuelve a subir si caducan pronto; subir no cobra)."""
         element = await get_element_or_404(session, element_id)
-        urls = await fresh_element_urls(element, settings.storage_dir, request.app.state.hf.upload)
+        urls = await fresh_element_urls(element, settings.storage_dir, request.app.state.media.upload)
         await session.commit()
         return {"id": element.id, "mention": f"@{element.name}", "description": element.description,
                 "image_urls": urls}  # fmt: skip
@@ -3498,8 +3507,10 @@ def create_app(
                 out = []
                 for e in rows:
                     try:
-                        urls = await fresh_element_urls(e, settings.storage_dir, request.app.state.hf.upload)
-                    except (OSError, ProviderError):
+                        urls = await fresh_element_urls(
+                            e, settings.storage_dir, request.app.state.media.upload
+                        )
+                    except (OSError, ProviderError, ServiceError):
                         urls = []  # sin copia local o sin subida: el agente aún puede citarlo en Kling
                     out.append({"id": e.id, "name": e.name, "mention": f"@{e.name}",
                                 "category": e.category or "other", "description": e.description,
@@ -4938,9 +4949,16 @@ def create_app(
     async def store_upload(
         session: AsyncSession, owner: ApiClient, data: bytes, content_type: str, filename: str
     ) -> str:
-        url = await app.state.hf.upload(data, content_type)
+        url = await app.state.media.upload(data, content_type)
         session.add(
-            Upload(owner_id=owner.id, filename=filename, content_type=content_type, size=len(data), url=url)
+            Upload(
+                owner_id=owner.id,
+                filename=filename,
+                content_type=content_type,
+                size=len(data),
+                url=url,
+                fresh_until=utcnow() + url.reuse_for,
+            )
         )
         return url
 

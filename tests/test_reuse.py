@@ -40,7 +40,7 @@ async def test_an_output_becomes_a_fresh_trusted_input(env):  # noqa: F811
     again = (await http.post(f"/v1/generations/{job_id}/outputs/0/use")).json()
     assert again["url"] == first["url"] and len(fakes.uploads) == 1  # reciente: misma URL, sin resubir
     async with app.state.sessions() as s:
-        await s.execute(update(Upload).values(created_at=utcnow() - timedelta(days=6)))
+        await s.execute(update(Upload).values(created_at=utcnow() - timedelta(days=6), fresh_until=utcnow()))
         await s.commit()
     renewed = (await http.post(f"/v1/generations/{job_id}/outputs/0/use")).json()
     assert renewed["url"] == "https://cdn.test/up-1.png"
@@ -89,7 +89,7 @@ async def test_renewing_keeps_the_previous_url_trusted(env):  # noqa: F811
     job_id = await finished_image(app)
     old = (await http.post(f"/v1/generations/{job_id}/outputs/0/use")).json()["url"]
     async with app.state.sessions() as s:
-        await s.execute(update(Upload).values(created_at=utcnow() - timedelta(days=6)))
+        await s.execute(update(Upload).values(created_at=utcnow() - timedelta(days=6), fresh_until=utcnow()))
         await s.commit()
     new = (await http.post(f"/v1/generations/{job_id}/outputs/0/use")).json()["url"]
     assert new != old

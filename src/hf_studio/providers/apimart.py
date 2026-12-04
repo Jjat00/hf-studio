@@ -7,7 +7,9 @@ API rechaza toda petición, incluida la de saldo, con 402 y el saldo en el texto
 
 from __future__ import annotations
 
+import mimetypes
 import re
+from datetime import timedelta
 from typing import Any
 
 import httpx
@@ -32,6 +34,16 @@ STATUS = {
 }
 MODERATION = re.compile(r"nsfw|moderat|sensitive|safety|content.?policy|violat", re.IGNORECASE)
 BALANCE_IN_TEXT = re.compile(r"current:\s*([0-9.]+)\s*USD", re.IGNORECASE)
+MB = 1024 * 1024
+# Subidas (https://docs.apimart.ai/en/api-reference/uploads/images, /videos y /audios, a 2026-12): un endpoint
+# por tipo, `retention_days=3` gratis dentro de un cupo compartido (más allá solo cobra si el usuario activó
+# las subidas de pago en su consola; si no, 429). Límites por defecto: imagen 30 MB, video 50, audio 15.
+UPLOAD_PATHS = {"image": "/v1/uploads/images", "video": "/v1/uploads/videos", "audio": "/v1/uploads/audios"}
+UPLOAD_LIMITS = {
+    **dict.fromkeys(("image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"), 30 * MB),
+    "video/mp4": 50 * MB,
+    **dict.fromkeys(("audio/wav", "audio/x-wav"), 15 * MB),
+}
 
 
 class APIMartProvider(Provider):
@@ -43,11 +55,13 @@ class APIMartProvider(Provider):
     key_url = "https://apimart.ai/keys"
     billing_url = "https://apimart.ai/billing"
     docs_url = "https://docs.apimart.ai/en"
-    blurb = "Optional: usually the cheapest for Seedance and Wan. Failed tasks are refunded."
+    blurb = "Usually the cheapest for Seedance and Wan, plus models Higgsfield does not sell. Failed tasks are refunded."
     has_price_table = True
     min_balance_usd = 0.05  # «insufficient balance (current 0.0339, required 0.05)» con una tarea de 0,03
     price_format = 2  # 2026-10-16: también los modelos de imagen
     pricing_url = "https://apimart.ai/api/pricing/models/all"
+    upload_limits = UPLOAD_LIMITS
+    upload_reuse = timedelta(days=2)  # retention_days=3
 
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         super().__init__(settings, transport)
@@ -101,6 +115,32 @@ class APIMartProvider(Provider):
         if error.kind == "auth":
             return KeyCheck(False, message="Invalid key")
         return KeyCheck(None, message=error.message)
+
+    async def upload(self, data: bytes, content_type: str) -> str:
+        sent = "audio/wav" if content_type == "audio/x-wav" else content_type
+        name = "input" + (mimetypes.guess_extension(sent) or "")
+        try:
+            response = await self._api.post(
+                UPLOAD_PATHS[sent.split("/")[0]],
+                params={"retention_days": 3},
+                files={"file": (name, data, sent)},
+                timeout=httpx.Timeout(120.0, connect=10.0),
+            )
+        except httpx.TransportError as exc:
+            raise ProviderError(
+                "network", f"Network error while uploading: {exc}", provider=self.name
+            ) from exc
+        if not response.is_success:
+            raise self._error(response)
+        try:
+            url = response.json().get("url")
+        except (ValueError, AttributeError):
+            url = None
+        if not isinstance(url, str) or not url.startswith("https://"):
+            raise ProviderError(
+                "server", f"APIMart upload without a URL: {response.text[:200]}", provider=self.name
+            )
+        return url
 
     async def submit_job(
         self, model: str, arguments: dict[str, Any], webhook_url: str | None = None

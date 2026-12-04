@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, ClassVar
 
@@ -38,6 +39,17 @@ TERMINAL_STATUSES = ("completed", "failed", "nsfw", "canceled")
 #   network       no se pudo conectar (la petición no salió)
 #   ambiguous     la petición pudo llegar pero no hubo respuesta: NUNCA se reintenta ni se salta
 #   too_late      la tarea ya empezó y no se puede cancelar
+# Tipos que HF Studio acepta como archivo de entrada (y que los proveedores que alojan archivos reciben).
+UPLOAD_CONTENT_TYPES = {
+    "image/jpeg",
+    "image/jpg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "audio/wav",
+    "audio/x-wav",
+    "video/mp4",
+}
 RETRYABLE = frozenset({"concurrency", "unavailable", "server", "network"})
 # Fallos de envío que garantizan que no se creó tarea ni hubo cobro: se puede probar otro proveedor.
 FALLBACK_SAFE = frozenset(
@@ -111,7 +123,8 @@ class Provider(ABC):
     key_url: ClassVar[str]
     billing_url: ClassVar[str | None] = None
     docs_url: ClassVar[str | None] = None
-    # Obligatorio: sin él HF Studio no arranca (Higgsfield guarda los medios de entrada).
+    # Ningún proveedor es obligatorio: HF Studio arranca con la clave de cualquiera. Se mantiene en `info()`
+    # para los clientes que aún lo leen.
     required: ClassVar[bool] = False
     # Línea breve para setup: para qué sirve y si cobra.
     blurb: ClassVar[str] = ""
@@ -123,6 +136,10 @@ class Provider(ABC):
     # Versión del formato de `fetch_prices`: subirla cuando cambie lo que se lee de la tabla, para que una
     # tabla guardada con el formato anterior se descargue de nuevo en vez de esperar a que caduque.
     price_format: ClassVar[int] = 1
+    # Alojamiento gratis de archivos de entrada (ver media_host.py): tamaño máximo por tipo de contenido que
+    # acepta `upload`, y cuánto se reutiliza una URL subida antes de volver a subir (algo menos de lo que dura).
+    upload_limits: ClassVar[dict[str, int]] = {}
+    upload_reuse: ClassVar[timedelta] = timedelta(0)
 
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         self.settings = settings
@@ -182,6 +199,14 @@ class Provider(ABC):
     async def fetch_prices(self) -> dict[str, float]:
         """Tabla pública de precios en USD, `{clave: usd}`; las claves las definen sus `Route.price`."""
         return {}
+
+    def can_host(self, content_type: str, size: int) -> bool:
+        limit = self.upload_limits.get(content_type)
+        return self.configured and limit is not None and size <= limit
+
+    async def upload(self, data: bytes, content_type: str) -> str:
+        """Sube un archivo de entrada y devuelve su URL pública (solo si `upload_limits` lo acepta)."""
+        raise ProviderError("unsupported", f"{self.title} does not host input files", provider=self.name)
 
     async def cancel_job(self, request_id: str, cancel_url: str | None = None) -> None:
         raise ProviderError("unsupported", f"{self.title} does not support canceling", provider=self.name)

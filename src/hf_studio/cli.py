@@ -100,47 +100,50 @@ async def _keep_source_audio(session, job_id: str) -> int:
     return 0 if all(s == MUXED for s in states) else 1
 
 
-UNREACHABLE = 2  # Higgsfield no respondió (red o 5xx): no dice nada de la clave
+async def _check_keys(quiet: bool = False) -> tuple[list, list, bool]:
+    """Comprueba sin gastar las claves configuradas de los proveedores de imagen y video.
+
+    Devuelve (válidas o sin comprobar, rechazadas, hay clave de ElevenLabs). Imprime una línea por clave
+    rechazada o que no se pudo comprobar (salvo `quiet`)."""
+    from .providers.registry import PROVIDERS
+
+    settings = get_settings()
+    configured = [cls for cls in PROVIDERS.values() if cls.key_from(settings)]
+    checks = await asyncio.gather(*(_check_provider(cls) for cls in configured))
+    usable, rejected = [], []
+    for cls, check in zip(configured, checks, strict=True):
+        if check.valid is False:
+            rejected.append(cls)
+            if not quiet:
+                print(f"The {cls.title} key ({cls.env_var}) was rejected: {check.message}", file=sys.stderr)
+            continue
+        usable.append(cls)
+        if check.valid is None and not quiet:
+            print(f"Could not check the {cls.title} key ({check.message}); using it anyway.", file=sys.stderr)
+    return usable, rejected, bool(settings.elevenlabs_api_key.get_secret_value().strip())
 
 
-async def _check_credentials(key: str | None = None) -> int:
-    """0 si la clave es válida, 1 si falta o es inválida, UNREACHABLE si no se pudo comprobar.
+def _keys_usable(usable: list, rejected: list, eleven: bool) -> bool:
+    """Basta una clave que funcione, de cualquier proveedor. Las rechazadas quedan desactivadas."""
+    if not usable and not eleven:
+        from . import setup
 
-    Sin `key` comprueba la configurada (.env o entorno)."""
-    import httpx
-
-    from .config import Settings
-    from .higgsfield import HiggsfieldClient, HiggsfieldError
-
-    settings = get_settings() if key is None else Settings(hf_api_key=key)
-    if not settings.hf_configured:
-        print("Missing HF_API_KEY in .env", file=sys.stderr)
-        return 1
-    client = HiggsfieldClient(settings)
-    try:
-        ok = await client.check_credentials()
-    except httpx.TransportError as exc:
-        print(f"Could not reach Higgsfield ({exc!r}); the key was not checked.", file=sys.stderr)
-        return UNREACHABLE
-    except HiggsfieldError as exc:
-        print(f"Unexpected answer from Higgsfield ({exc.status}): {exc.message}", file=sys.stderr)
-        return UNREACHABLE if exc.status >= 500 else 1
-    finally:
-        await client.aclose()
-    if key is not None:
-        return 0 if ok else 1  # quien pregunta (ask_hf_key) explica el resultado
-    if ok:
-        print("Valid Higgsfield key (checked without spending credits).")
-        return 0
-    print("Invalid Higgsfield key (401). HF_API_KEY must be `KEY_ID:KEY_SECRET`.", file=sys.stderr)
-    return 1
+        print("Every provider key was rejected." if rejected else setup.NO_KEYS, file=sys.stderr)
+        return False
+    for cls in rejected:
+        print(f"Starting without {cls.title} until its key is fixed.", file=sys.stderr)
+    return True
 
 
 async def _check_provider(cls, key: str | None = None):
     """KeyCheck de un proveedor con la clave configurada o con `key`."""
     from .config import Settings
 
-    settings = get_settings() if key is None else Settings(provider_keys={cls.env_var: key}, hf_api_key=key)
+    settings = (
+        get_settings()
+        if key is None
+        else Settings(provider_keys={cls.env_var: key}, hf_api_key=key if cls.env_var == "HF_API_KEY" else "")
+    )
     provider = cls(settings)
     try:
         return await provider.check_key()
@@ -174,7 +177,7 @@ def _providers(open_name: str | None, add_name: str | None) -> int:
     settings = get_settings()
     for cls in PROVIDERS.values():
         if not cls.key_from(settings):
-            state = "required, missing" if cls.required else "not configured"
+            state = "not configured"
         else:
             check = asyncio.run(_check_provider(cls))
             if check.valid is False:
@@ -187,45 +190,44 @@ def _providers(open_name: str | None, add_name: str | None) -> int:
                 state = f"ok{balance}{note}"
         print(f"{cls.title:12} {cls.env_var:18} {state}")
         print(f"{'':12} key: {cls.key_url}   billing: {cls.billing_url or cls.signup_url}")
-    print("\nAdd one: hf-studio providers --add NAME   Open its key page: hf-studio providers --open NAME")
+    print("\nOne key from any provider is enough; each one you add can make generations cheaper.")
+    print("Add one: hf-studio providers --add NAME   Open its key page: hf-studio providers --open NAME")
     return 0
 
 
+def _validate_key(cls, key: str) -> bool | None:
+    return asyncio.run(_check_provider(cls, key)).valid
+
+
 def _setup(interactive: bool) -> int:
-    """Prepara `.env` (pidiendo y validando la clave en una terminal) y la clave de la UI."""
+    """Prepara `.env` (pidiendo y validando las claves en una terminal) y la clave de la UI. Basta con una
+    clave de cualquier proveedor."""
     from . import setup
 
     os.chdir(setup.ROOT)  # .env y la base SQLite son relativos a la raíz del repo
-
-    def validate(key: str) -> int:
-        return asyncio.run(_check_credentials(key))
-
-    if not setup.ensure_env(interactive, validate):
-        print(f"Missing HF_API_KEY in .env. Get one at {setup.HF_KEY_HELP}", file=sys.stderr)
+    if not setup.ensure_env(interactive, _validate_key):
+        print(setup.NO_KEYS, file=sys.stderr)
         return 1
     get_settings.cache_clear()
-    checked = asyncio.run(_check_credentials())
-    if checked == 1 and interactive and setup.replace_hf_key(validate):
-        get_settings.cache_clear()
-        checked = asyncio.run(_check_credentials())
-    if checked == 1:
+    usable, rejected, eleven = asyncio.run(_check_keys())
+    if rejected and interactive:
+        replaced = [cls for cls in rejected if setup.replace_rejected_key(cls, _validate_key)]  # pide todas
+        if replaced:
+            get_settings.cache_clear()
+            usable, rejected, eleven = asyncio.run(_check_keys(quiet=True))
+    if not _keys_usable(usable, rejected, eleven):
         return 1
-    if checked == UNREACHABLE:  # sin red o Higgsfield caído: la biblioteca local sigue sirviendo
-        print("Starting anyway; generating will fail until Higgsfield is reachable.", file=sys.stderr)
     asyncio.run(_with_session(setup.ensure_ui_key))
     return 0
 
 
 def _cloud_prepare() -> str | None:
-    """Para `hf-studio cloud`: valida la clave de Higgsfield del entorno y rota la clave de la UI."""
+    """Para `hf-studio cloud`: comprueba las claves del entorno (basta una) y rota la clave de la UI."""
     from . import setup
 
     get_settings.cache_clear()
-    checked = asyncio.run(_check_credentials())
-    if checked == 1:
+    if not _keys_usable(*asyncio.run(_check_keys())):
         return None
-    if checked == UNREACHABLE:
-        print("Starting anyway; generating will fail until Higgsfield is reachable.", file=sys.stderr)
     return asyncio.run(_with_session(lambda s: setup.rotate_key(s, setup.UI_CLIENT, sees_all=True)))
 
 
@@ -266,7 +268,7 @@ def main() -> int:
     )
     setup_cmd = sub.add_parser("setup", help="First run: creates .env (asks for missing keys) and the UI key")
     setup_cmd.add_argument(
-        "--no-input", action="store_true", help="Never prompt; fail if HF_API_KEY is missing"
+        "--no-input", action="store_true", help="Never prompt; fail if there is no provider key at all"
     )
     connect = sub.add_parser("connect", help="Register the MCP server in an agent with its own key")
     connect.add_argument("client", choices=["claude-code", "codex", "claude-desktop", "json"])
@@ -300,7 +302,7 @@ def main() -> int:
     sub.add_parser(
         "keep-source-audio", help="Pone a una generación ya hecha el audio de su video de origen (ffmpeg)"
     ).add_argument("job_id")
-    sub.add_parser("check-credentials", help="Verifica la clave de Higgsfield sin gastar créditos")
+    sub.add_parser("check-credentials", help="Verifica las claves de los proveedores sin gastar créditos")
     sub.add_parser("sync-catalog", help="Regenera catalog.json desde docs.higgsfield.ai")
     sub.add_parser("mcp", help="Servidor MCP por stdio para Claude Code / Codex")
     args = parser.parse_args()
@@ -340,7 +342,10 @@ def main() -> int:
     if args.cmd == "keep-source-audio":
         return asyncio.run(_with_session(lambda s: _keep_source_audio(s, args.job_id)))
     if args.cmd == "check-credentials":
-        return 0 if asyncio.run(_check_credentials()) == 0 else 1
+        usable, rejected, eleven = asyncio.run(_check_keys())
+        for cls in usable:
+            print(f"{cls.title}: key accepted or not checkable (no credits spent).")
+        return 0 if _keys_usable(usable, rejected, eleven) else 1
     if args.cmd == "sync-catalog":
         from .catalog_sync import main as sync
 

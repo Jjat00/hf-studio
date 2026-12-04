@@ -54,7 +54,7 @@ def test_set_env_replaces_active_or_commented_lines_and_appends_new_ones(tmp_pat
 
 
 def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):
-    answers = iter(["id:secret", "", "am-key", ""])  # Higgsfield sí, ElevenLabs no, APIMart sí, KIE no
+    answers = iter(["id:secret", "am-key", "", ""])  # Higgsfield sí, APIMart sí, KIE no, ElevenLabs no
     monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: next(answers))
     assert setup.ensure_env(interactive=True)
     values = setup.read_env(repo / ".env")
@@ -62,11 +62,36 @@ def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):
     assert values["APIMART_API_KEY"] == "am-key" and "KIE_API_KEY" not in values
 
 
+@pytest.mark.parametrize(
+    ("answers", "saved"),
+    [
+        (["", "", "kie-key", ""], "KIE_API_KEY"),
+        (["", "am-key", "", ""], "APIMART_API_KEY"),
+        (["", "", "", "el-key"], "ELEVENLABS_API_KEY"),
+    ],
+)
+def test_any_single_key_is_enough(repo, monkeypatch, answers, saved):
+    feed = iter(answers)
+    monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: next(feed))
+    assert setup.ensure_env(interactive=True)
+    values = setup.read_env(repo / ".env")
+    assert values[saved] and values["HF_API_KEY"] == ""
+
+
+def test_skipping_every_key_asks_once_more_and_then_fails(repo, monkeypatch):
+    asked = []
+    monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: asked.append(prompt) or "")
+    assert not setup.ensure_env(interactive=True)
+    assert asked == ["HF_API_KEY: ", "APIMART_API_KEY: ", "KIE_API_KEY: ", "ELEVENLABS_API_KEY: "] * 2
+
+
 def test_without_a_terminal_it_never_prompts(repo, monkeypatch):
     monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: pytest.fail("prompted"))
     assert not setup.ensure_env(interactive=False)
     (repo / ".env").write_text("HF_API_KEY=id:secret\n")
     assert setup.ensure_env(interactive=False)
+    (repo / ".env").write_text("HF_API_KEY=\nKIE_API_KEY=kie-key\n")
+    assert setup.ensure_env(interactive=False)  # no hace falta la de Higgsfield
 
 
 async def test_ui_key_is_created_once_and_sees_everything(repo, session):
@@ -221,17 +246,17 @@ def test_the_key_can_come_from_the_environment(repo, monkeypatch):
     assert setup.ensure_env(interactive=False)
 
 
-def test_elevenlabs_is_offered_on_the_first_run_only(repo, monkeypatch):
+def test_missing_keys_are_offered_on_the_first_run_only(repo, monkeypatch):
     asked = []
     monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: asked.append(prompt) or "")
-    (repo / ".env").write_text("HF_API_KEY=id:secret\nELEVENLABS_API_KEY=\n")
+    (repo / ".env").write_text("KIE_API_KEY=kie-key\nELEVENLABS_API_KEY=\n")
     assert (
         setup.ensure_env(interactive=True) and asked == []
-    )  # .env ya existía: no se pregunta en cada arranque
+    )  # .env ya existía con una clave: no se pregunta en cada arranque
     (repo / ".env").unlink()
     monkeypatch.setenv("HF_API_KEY", "id:secret")
     assert setup.ensure_env(interactive=True)
-    assert asked == ["ELEVENLABS_API_KEY: ", "APIMART_API_KEY: ", "KIE_API_KEY: "]
+    assert asked == ["APIMART_API_KEY: ", "KIE_API_KEY: ", "ELEVENLABS_API_KEY: "]
 
 
 def test_launching_the_agent_cli_can_fail_without_a_traceback(monkeypatch):
@@ -277,18 +302,22 @@ def test_preview_never_shows_the_whole_key():
     assert setup.preview("short") == "***** (5 characters)"
 
 
-def test_a_rejected_key_is_asked_again(monkeypatch, capsys):
+def test_a_rejected_key_is_asked_again(repo, monkeypatch, capsys):
+    from hf_studio.providers.registry import PROVIDERS
+
+    setup.ensure_env_file()
     answers = iter(["id:twice-pasted", "id:secret"])
     monkeypatch.setattr(setup, "masked_input", lambda prompt: next(answers))
-    key = setup.ask_hf_key(lambda k: 0 if k == "id:secret" else 1)
+    assert setup.ask_provider_key(PROVIDERS["higgsfield"], lambda cls, k: k == "id:secret")
     out = capsys.readouterr().out
-    assert key == "id:secret" and "rejected" in out and "Valid key" in out
+    assert setup.read_env(repo / ".env")["HF_API_KEY"] == "id:secret"
+    assert "rejected" in out and "Valid key" in out
 
 
 def test_giving_up_saves_nothing(repo, monkeypatch):
-    answers = iter(["bad:1", ""])
+    answers = iter(["bad:1", "", "", "", "", "", "", "", ""])
     monkeypatch.setattr(setup, "masked_input", lambda prompt: next(answers))
-    assert not setup.ensure_env(interactive=True, validate=lambda k: 1)
+    assert not setup.ensure_env(interactive=True, validate=lambda cls, k: False)
     assert setup.read_env(repo / ".env")["HF_API_KEY"] == ""
 
 

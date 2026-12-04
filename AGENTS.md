@@ -10,12 +10,16 @@ owner's credits.
 
 1. Prerequisites: `uv`, and for the UI also Node.js 20+ and `pnpm`. `ffmpeg` is needed for the audio features
    (on macOS `brew install ffmpeg-full`: the plain formula lacks the `rubberband` filter).
-2. The only required secret is the Higgsfield key (`HF_API_KEY`, format `KEY_ID:KEY_SECRET`, from
-   https://console.higgsfield.ai). `ELEVENLABS_API_KEY` is optional and only enables audio.
-   `APIMART_API_KEY` and `KIE_API_KEY` are optional and make videos cheaper (`uv run hf-studio providers` shows them). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in Spaces. **Ask the user for the
-   keys; never invent, print or commit them.** They go in `.env` (created from `.env.example`, git-ignored).
-3. Run `uv run hf-studio setup --no-input` once `.env` has the key. It validates the key without spending credits and
-   writes the UI key to `web/.env.local`. A human can just run `./dev.sh` (Windows: `.\dev`), which asks for the
+2. No key is required on its own: HF Studio needs **at least one, from any provider**. `HF_API_KEY` (Higgsfield,
+   format `KEY_ID:KEY_SECRET`, from https://console.higgsfield.ai), `APIMART_API_KEY` or `KIE_API_KEY` generate
+   images and video (with several, each generation goes to the cheapest; `uv run hf-studio providers` shows them);
+   `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart or KIE
+   that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
+   Spaces. **Ask the user which keys they have; never invent, print or commit them.** They go in `.env` (created
+   from `.env.example`, git-ignored).
+3. Run `uv run hf-studio setup --no-input` once `.env` has at least one key. It validates the keys without spending
+   credits (a rejected key is reported and left out; it fails only if none works) and writes the UI key to
+   `web/.env.local`. A human can just run `./dev.sh` (Windows: `.\dev`), which asks for the
    keys interactively.
 4. Start it with `uv run hf-studio start` (API on `127.0.0.1:8787` and UI on `http://localhost:3000`) or
    `uv run hf-studio start --api-only` (API only, enough for MCP). Same command on Windows, macOS and Linux;

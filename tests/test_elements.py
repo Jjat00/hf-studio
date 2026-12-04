@@ -14,6 +14,14 @@ PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 JPG = b"\xff\xd8\xff\xe0" + b"\x00" * 64
 
 
+async def age_elements(s) -> None:
+    """Deja vencidas las URLs de todos los elementos (las renueva el siguiente uso)."""
+    past = (utcnow() - timedelta(days=1)).isoformat()
+    for element in await s.scalars(select(Element)):
+        element.images = [{**i, "fresh_until": past} for i in element.images]
+        element.uploaded_at = utcnow() - timedelta(days=6)
+
+
 async def purge_after_grace(app) -> None:
     """Simula que pasó el margen de purga y corre el mantenimiento del worker."""
     async with app.state.sessions() as s:
@@ -90,7 +98,7 @@ async def test_old_urls_are_uploaded_again_before_use(env):  # noqa: F811
     async with app.state.sessions() as s:
         first = await resolve(s, [el["id"], "123456"], app.state.settings.storage_dir, app.state.hf.upload)
         assert list(first) == [el["id"]] and len(fakes.uploads) == 2  # recientes: no se vuelven a subir
-        await s.execute(update(Element).values(uploaded_at=utcnow() - timedelta(days=6)))
+        await age_elements(s)
         await s.commit()
         again = await resolve(s, [el["id"]], app.state.settings.storage_dir, app.state.hf.upload)
     assert len(fakes.uploads) == 4 and again[el["id"]]["image_urls"] != first[el["id"]]["image_urls"]
@@ -166,7 +174,7 @@ async def test_a_queued_job_sends_the_renewed_urls(env):  # noqa: F811
     job = (await http.post("/v1/generations", json={"model": I2V, "input": kling(el["id"]), "provider": "apimart",
                                                     "max_usd": 5})).json()  # fmt: skip
     async with app.state.sessions() as s:
-        await s.execute(update(Element).values(uploaded_at=utcnow() - timedelta(days=6)))
+        await age_elements(s)
         await s.commit()
     await tick(app)
     assert fakes.sent["apimart"][0]["element_list"][0]["element_input_urls"] == [
@@ -260,7 +268,7 @@ async def test_a_deletion_during_the_quote_never_leaves_an_orphan_job(env):  # n
     app, http, _ = env
     el = (await create(http)).json()
     async with app.state.sessions() as s:
-        await s.execute(update(Element).values(uploaded_at=utcnow() - timedelta(days=6)))
+        await age_elements(s)
         await s.commit()
     original = app.state.hf.upload
 
@@ -284,7 +292,7 @@ async def test_a_failed_image_refresh_retries_instead_of_getting_stuck(env):  # 
     job = (await http.post("/v1/generations", json={"model": I2V, "input": kling(el["id"]), "provider": "apimart",
                                                     "max_usd": 5})).json()  # fmt: skip
     async with app.state.sessions() as s:
-        await s.execute(update(Element).values(uploaded_at=utcnow() - timedelta(days=6)))
+        await age_elements(s)
         await s.commit()
     fakes.upload_down = True
     await tick(app)
@@ -319,7 +327,7 @@ async def test_canceling_while_preparing_drops_the_retry_notice(env):  # noqa: F
     job = (await http.post("/v1/generations", json={"model": I2V, "input": kling(el["id"]), "provider": "apimart",
                                                     "max_usd": 5})).json()  # fmt: skip
     async with app.state.sessions() as s:
-        await s.execute(update(Element).values(uploaded_at=utcnow() - timedelta(days=6)))
+        await age_elements(s)
         await s.commit()
     fakes.upload_down = True
     await tick(app)

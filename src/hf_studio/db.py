@@ -78,6 +78,9 @@ class Upload(Base):
     # Solo el servidor lo escribe: `generation:<job>:<índice>` si es la copia de una salida propia (None en
     # las subidas normales; el nombre de archivo lo elige el cliente y no sirve como prueba).
     source: Mapped[str | None] = mapped_column(String(80))
+    # Hasta cuándo se reutiliza la URL antes de volver a subir (depende del proveedor que la aloja, ver
+    # media_host.py). None en filas antiguas: eran de Higgsfield, se renuevan a los 5 días.
+    fresh_until: Mapped[datetime | None] = mapped_column(DateTime)
 
 
 class Job(Base):
@@ -516,7 +519,7 @@ ADDED_COLUMNS = {
         "auto_budget_usd": "FLOAT",
         "auto_spent_usd": "FLOAT NOT NULL DEFAULT 0",
     },
-    "uploads": {"source": "VARCHAR(80)"},
+    "uploads": {"source": "VARCHAR(80)", "fresh_until": "DATETIME"},
     "space_runs": {"idempotency_key": "VARCHAR(200)", "request_hash": "VARCHAR(64)"},
     "spaces": {"flow": "JSON"},
     "skills": {"files": "JSON", "card": "JSON", "showcase": "JSON"},
@@ -614,7 +617,7 @@ class Element(Base):
     """Elemento de referencia (personaje, lugar, prop): un nombre que se cita con `@nombre`, una descripción y
     de 1 a 4 imágenes. En Kling 3.0 (APIMart y KIE) va por su id en `elements` y necesita 2 o más; en el resto
     de modelos sus imágenes entran como referencias. Las imágenes viven en local
-    (`storage_dir/elements/<id>/`); `images[].url` es su copia en Higgsfield, que caduca a los ~7 días y se
+    (`storage_dir/elements/<id>/`); `images[].url` es su copia en el proveedor que la aloja (con `fresh_until`), que caduca y se
     renueva antes de usarla (`elements.fresh_urls`). Se comparten entre todos los clientes de la instalación."""
 
     __tablename__ = "elements"

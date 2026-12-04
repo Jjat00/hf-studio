@@ -56,6 +56,20 @@ def copy_private(source: Path, target: Path) -> None:
 
 
 HF_KEY_HELP = "https://console.higgsfield.ai -> API keys. Paste it whole (format KEY_ID:KEY_SECRET)."
+ELEVENLABS_VAR = "ELEVENLABS_API_KEY"
+ELEVENLABS_KEY_URL = "https://elevenlabs.io/app/settings/api-keys"
+# Ninguna clave es obligatoria por sí sola: HF Studio necesita al menos una, de cualquier proveedor.
+KEYS_INTRO = (
+    "HF Studio needs at least one API key, from any provider; none of them is required on its own."
+    " Higgsfield, APIMart and KIE generate images and video (each one goes to the cheapest provider with a key);"
+    " ElevenLabs generates voice, sound effects and music. Add as many as you like and press Enter to skip any."
+    " Characters show as * while you paste or type."
+)
+NO_KEYS = (
+    "No API key found. HF Studio needs at least one, from any provider: HF_API_KEY (Higgsfield),"
+    " APIMART_API_KEY (APIMart), KIE_API_KEY (KIE) or ELEVENLABS_API_KEY (ElevenLabs, audio only)."
+    " Put it in .env or run `uv run hf-studio providers --add NAME`."
+)
 
 
 def masked_input(prompt: str) -> str:
@@ -146,30 +160,6 @@ def preview(key: str) -> str:
     return f"{shown} ({len(key)} characters)"
 
 
-def ask_hf_key(validate, attempts: int = 3) -> str:
-    """Pide la clave de Higgsfield hasta que Higgsfield la acepte. `validate(key)` devuelve 0 si es válida,
-    1 si la rechaza u otro valor si no se pudo comprobar (se acepta con aviso). Devuelve "" si se rinde."""
-    for attempt in range(attempts):
-        key = clean_key(masked_input("HF_API_KEY: "))
-        if not key:
-            return ""
-        print(f"  Got {preview(key)}. Checking it with Higgsfield (no credits spent)...")
-        result = validate(key)
-        if result == 0:
-            print("  Valid key.")
-            return key
-        if result != 1:
-            print("  Could not reach Higgsfield to check it; saving it anyway.")
-            return key
-        left = attempts - attempt - 1
-        print(
-            "  Higgsfield rejected this key (401). Copy it again from "
-            + HF_KEY_HELP
-            + (f" Try again ({left} left, Enter to cancel):" if left else "")
-        )
-    return ""
-
-
 def ensure_env_file() -> bool:
     """Crea `.env` desde el ejemplo si no existe. True si lo creó."""
     if ENV.is_file():
@@ -195,89 +185,92 @@ def _provider_vars() -> set[str]:
     return {cls.env_var for cls in PROVIDERS.values()}
 
 
-def has_hf_key() -> bool:
+def has_key(cls) -> bool:
+    """True si el proveedor tiene clave en `.env` o en el entorno (Higgsfield también con ID + SECRET)."""
     values = env_values()
-    return bool(values.get("HF_API_KEY") or (values.get("HF_API_KEY_ID") and values.get("HF_API_KEY_SECRET")))
+    if values.get(cls.env_var):
+        return True
+    return cls.env_var == "HF_API_KEY" and bool(
+        values.get("HF_API_KEY_ID") and values.get("HF_API_KEY_SECRET")
+    )
 
 
-def ensure_env(interactive: bool, validate=lambda key: 0) -> bool:
-    """Crea `.env` desde el ejemplo y, en una terminal, pide las claves la primera vez.
-
-    Devuelve True si hay clave de Higgsfield en `.env` o en el entorno. ElevenLabs (opcional) solo se pide al
-    crear `.env` o cuando falta Higgsfield, para no preguntar en cada arranque a quien no la quiere."""
-    created = ensure_env_file()
-    has_hf = has_hf_key()
-    if not interactive or (has_hf and not created):
-        return has_hf
-    if not has_hf:
-        print(f"\nHiggsfield API key (required): {HF_KEY_HELP}")
-        print("Characters show as * while you paste or type; press Enter when done.")
-        key = ask_hf_key(validate)
-        if key:
-            set_env(ENV, "HF_API_KEY", key)
-            has_hf = True
-    if has_hf and not env_values().get("ELEVENLABS_API_KEY"):
-        print(
-            "\nElevenLabs API key (optional, only for voice, sound effects and music):"
-            " https://elevenlabs.io/app/settings/api-keys. Press Enter to skip;"
-            " you can add ELEVENLABS_API_KEY to .env later."
-        )
-        eleven = clean_key(masked_input("ELEVENLABS_API_KEY: "))
-        if eleven:
-            print(f"  Got {preview(eleven)}.")
-            set_env(ENV, "ELEVENLABS_API_KEY", eleven)
-    if has_hf:
-        ask_optional_providers()
-    return has_hf
-
-
-def ask_optional_providers(validate=None) -> None:
-    """Ofrece los proveedores opcionales sin clave (APIMart, KIE…), con el enlace de registro y el de la
-    clave. Con más proveedores, cada video sale por el más barato y hay respaldo si uno falla."""
+def configured_keys() -> list[str]:
+    """Variables de las claves que hay (proveedores de imagen y video, y ElevenLabs)."""
     from .providers.registry import PROVIDERS
 
-    missing = [cls for cls in PROVIDERS.values() if not cls.required and not env_values().get(cls.env_var)]
-    if not missing:
-        return
-    print(
-        "\nOptional providers: each one you add can make videos cheaper (HF Studio sends every video to the"
-        " cheapest provider with a key) and backs up the others. Press Enter to skip any of them;"
-        " later: `hf-studio providers --add NAME`."
-    )
-    for cls in missing:
-        ask_provider_key(cls, validate)
+    names = [cls.env_var for cls in PROVIDERS.values() if has_key(cls)]
+    return names + ([ELEVENLABS_VAR] if env_values().get(ELEVENLABS_VAR) else [])
 
 
-def ask_provider_key(cls, validate=None) -> bool:
-    """Pide y guarda la clave de un proveedor. `validate(cls, key)` devuelve True, False o None (no se pudo
-    comprobar, se guarda igual)."""
+def ensure_env(interactive: bool, validate=None) -> bool:
+    """Crea `.env` desde el ejemplo y, en una terminal, pide las claves la primera vez o si no hay ninguna.
+
+    Devuelve True si hay al menos una clave (de cualquier proveedor) en `.env` o en el entorno. Con alguna
+    clave ya puesta solo se pregunta al crear `.env`, para no preguntar en cada arranque."""
+    created = ensure_env_file()
+    if not interactive or (configured_keys() and not created):
+        return bool(configured_keys())
+    print(f"\n{KEYS_INTRO}")
+    ask_missing_keys(validate)
+    if not configured_keys():
+        print("\nYou skipped every key. Paste at least one of them (any provider works):")
+        ask_missing_keys(validate)
+    return bool(configured_keys())
+
+
+def ask_missing_keys(validate=None) -> None:
+    """Ofrece cada proveedor sin clave (Higgsfield, APIMart, KIE y ElevenLabs), con sus enlaces."""
+    from .providers.registry import PROVIDERS
+
+    for cls in PROVIDERS.values():
+        if not has_key(cls):
+            ask_provider_key(cls, validate)
+    if not env_values().get(ELEVENLABS_VAR):
+        print(
+            "\nElevenLabs: voice, sound effects and music (no images or video)."
+            f"\n  Create the key: {ELEVENLABS_KEY_URL}"
+        )
+        eleven = clean_key(masked_input(f"{ELEVENLABS_VAR}: "))
+        if eleven:
+            print(f"  Got {preview(eleven)}.")
+            set_env(ENV, ELEVENLABS_VAR, eleven)
+
+
+def ask_provider_key(cls, validate=None, attempts: int = 3) -> bool:
+    """Pide y guarda la clave de un proveedor; si la rechaza, la vuelve a pedir (Enter cancela).
+    `validate(cls, key)` devuelve True, False o None (no se pudo comprobar, se guarda igual)."""
     print(f"\n{cls.title}: {cls.blurb}\n  Sign up: {cls.signup_url}\n  Create the key: {cls.key_url}")
-    key = clean_key(masked_input(f"{cls.env_var}: "))
-    if not key:
-        return False
-    print(f"  Got {preview(key)}.")
-    if validate is not None:
-        valid = validate(cls, key)
-        if valid is False:
-            print(f"  {cls.title} rejected this key; not saved.")
+    if cls.env_var == "HF_API_KEY":
+        print(f"  {HF_KEY_HELP}")
+    for attempt in range(attempts):
+        key = clean_key(masked_input(f"{cls.env_var}: "))
+        if not key:
             return False
+        print(f"  Got {preview(key)}. Checking it with {cls.title} (no credits spent)...")
+        valid = True if validate is None else validate(cls, key)
         if valid is None:
             print(f"  Could not check it with {cls.title}; saving it anyway.")
-    set_env(ENV, cls.env_var, key)
-    return True
+        if valid is not False:
+            if valid:
+                print("  Valid key.")
+            set_env(ENV, cls.env_var, key)
+            return True
+        left = attempts - attempt - 1
+        print(
+            f"  {cls.title} rejected this key; not saved."
+            + (f" Try again ({left} left, Enter to skip):" if left else "")
+        )
+    return False
 
 
-def replace_hf_key(validate) -> bool:
-    """La clave guardada fue rechazada: pide otra y la guarda si Higgsfield la acepta."""
-    if os.environ.get("HF_API_KEY"):
-        print("HF_API_KEY is set in your environment and overrides .env; fix it there.", file=sys.stderr)
+def replace_rejected_key(cls, validate) -> bool:
+    """La clave guardada de `cls` fue rechazada: pide otra y la guarda si el proveedor la acepta."""
+    if os.environ.get(cls.env_var):
+        print(f"{cls.env_var} is set in your environment and overrides .env; fix it there.", file=sys.stderr)
         return False
-    print(f"\nThe Higgsfield key in .env was rejected (401). Paste the right one: {HF_KEY_HELP}")
-    print("Characters show as * while you paste or type; press Enter when done (Enter alone cancels).")
-    key = ask_hf_key(validate)
-    if key:
-        set_env(ENV, "HF_API_KEY", key)
-    return bool(key)
+    print(f"\nThe {cls.title} key in .env was rejected. Paste the right one (Enter alone skips it):")
+    return ask_provider_key(cls, validate)
 
 
 async def rotate_key(session, name: str, sees_all: bool | None = None) -> str:

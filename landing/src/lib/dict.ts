@@ -18,7 +18,7 @@ const es = {
     agentTitle: "O pégale esto a tu agente",
     agentHint: "Claude Code, Codex, Cursor… lo instala, te pide las claves y se conecta.",
     agentPrompt:
-      "Quiero usar HF Studio, un estudio de IA open source para generar video, imagen y audio. Lee {llms} y sigue sus pasos para instalarlo en mi computador y conectarlo contigo por MCP. Revisa primero qué me falta (uv, Node.js, ffmpeg) y ayúdame a instalarlo. Luego pídeme las claves de los proveedores y dime dónde sacar cada una: Higgsfield es la única obligatoria; APIMart y KIE son opcionales y abaratan las generaciones, porque HF Studio cotiza en todos y genera en el más barato que tenga saldo; ElevenLabs activa la voz, la música y los efectos. Nunca muestres las claves ni las subas a git. Al terminar, dime qué puedo pedirte y, antes de generar cualquier cosa, dime cuánto cuesta y espera mi OK.",
+      "Quiero usar HF Studio, un estudio de IA open source para generar video, imagen y audio. Lee {llms} y sigue sus pasos para instalarlo en mi computador y conectarlo contigo por MCP. Revisa primero qué me falta (uv, Node.js, ffmpeg) y ayúdame a instalarlo. Luego pídeme las claves de los proveedores y dime dónde sacar cada una: ninguna es obligatoria por sí sola, basta con una de cualquier proveedor: Higgsfield, APIMart o KIE generan imagen y video (con varias, HF Studio cotiza en todas y genera en la más barata que tenga saldo) y ElevenLabs activa la voz, la música y los efectos. Nunca muestres las claves ni las subas a git. Al terminar, dime qué puedo pedirte y, antes de generar cualquier cosa, dime cuánto cuesta y espera mi OK.",
   },
   stats: [
     { value: "261", label: "modelos de video e imagen" },
@@ -104,7 +104,7 @@ const es = {
       { title: "Nunca un sustituto", desc: "Si un proveedor no puede reproducir un ajuste (una semilla, un bitrate, un formato), queda fuera en vez de cambiar tu pedido." },
       { title: "Respaldo sin cobros dobles", desc: "Si el más barato falla sin cobrar, prueba el siguiente solo si no cuesta más de lo que aprobaste. Si cuesta más, te pregunta." },
       { title: "Precio comprobado antes de enviar", desc: "Recotiza antes de generar (APIMart y KIE siempre; Higgsfield si la cotización tiene más de 15 min). Si supera lo aprobado, espera tu OK." },
-      { title: "Añadir una clave, dos comandos", desc: "hf-studio providers --open apimart abre la página de la clave; --add apimart la pide, la valida gratis y la guarda. Higgsfield es la única obligatoria." },
+      { title: "Añadir una clave, dos comandos", desc: "hf-studio providers --open apimart abre la página de la clave; --add apimart la pide, la valida gratis y la guarda. Ninguna es obligatoria: basta una de cualquier proveedor." },
       { title: "Canales no oficiales, señalados", desc: "Si un proveedor vende el mismo modelo por un canal no oficial más barato (Grok Imagine 1.5 en APIMart sale unas 6 veces más barato), aparece como otra opción, marcada." },
       { title: "El costo en USD, no en créditos", desc: "La cotización en dólares (exacta o aproximada, según el proveedor) antes de generar y guardada en el historial, con el proveedor y el modelo exacto que la hizo." },
     ],
@@ -214,7 +214,7 @@ const es = {
   start: {
     kicker: "Empieza en un minuto",
     title: "Instálalo en tu máquina",
-    body: "Clona el repo y ejecuta el script: te pide la clave de Higgsfield (y, si quieres, las de ElevenLabs, APIMart y KIE), la valida sin gastar créditos y abre el estudio en localhost:3000.",
+    body: "Clona el repo y ejecuta el script: te pide tus claves (Higgsfield, APIMart, KIE o ElevenLabs: basta una, la que tengas), las valida sin gastar créditos y abre el estudio en localhost:3000.",
     reqs: ["Python 3.12 y uv", "Node.js 20 y pnpm", "ffmpeg para el audio", "Clave de la API de Higgsfield", "Opcional: claves de APIMart y KIE"],
     note: "Sin suscripción: usa las APIs de Higgsfield, APIMart y KIE, así que pagas solo lo que generas, y al precio más bajo.",
     agent: "O dile a tu agente que lo instale por ti",
@@ -247,7 +247,7 @@ const en: Dict = {
     agentTitle: "Or paste this into your agent",
     agentHint: "Claude Code, Codex, Cursor… it installs it, asks for your keys and connects itself.",
     agentPrompt:
-      "I want to use HF Studio, an open-source AI studio for video, image and audio. Read {llms} and follow its steps to install it on my computer and connect it to you over MCP. First check what I'm missing (uv, Node.js, ffmpeg) and help me install it. Then ask me for the provider keys and tell me where to get each one: Higgsfield is the only required one; APIMart and KIE are optional and make generations cheaper, because HF Studio quotes all of them and generates on the cheapest one that has balance; ElevenLabs enables voice, music and sound effects. Never print the keys or commit them. When you're done, tell me what I can ask you for, and before generating anything, tell me the price and wait for my OK.",
+      "I want to use HF Studio, an open-source AI studio for video, image and audio. Read {llms} and follow its steps to install it on my computer and connect it to you over MCP. First check what I'm missing (uv, Node.js, ffmpeg) and help me install it. Then ask me for the provider keys and tell me where to get each one: none is required on its own, one from any provider is enough: Higgsfield, APIMart or KIE generate image and video (with several, HF Studio quotes all of them and generates on the cheapest one that has balance) and ElevenLabs enables voice, music and sound effects. Never print the keys or commit them. When you're done, tell me what I can ask you for, and before generating anything, tell me the price and wait for my OK.",
   },
   stats: [
     { value: "261", label: "video and image models" },
@@ -333,7 +333,7 @@ const en: Dict = {
       { title: "Never a substitute", desc: "If a provider cannot reproduce a setting (a seed, a bitrate, a format), it is left out instead of changing your request." },
       { title: "Fallback without double charges", desc: "If the cheapest fails without charging, the next one runs only if it costs no more than you approved. If it costs more, it asks you." },
       { title: "Price checked before sending", desc: "It re-quotes before generating (APIMart and KIE always; Higgsfield if the quote is over 15 min old). If it goes over what you approved, it waits for your OK." },
-      { title: "Add a key in two commands", desc: "hf-studio providers --open apimart opens the key page; --add apimart asks for the key, checks it for free and saves it. Higgsfield is the only required one." },
+      { title: "Add a key in two commands", desc: "hf-studio providers --open apimart opens the key page; --add apimart asks for the key, checks it for free and saves it. None is required: one from any provider is enough." },
       { title: "Unofficial channels, labeled", desc: "When a provider sells the same model through a cheaper unofficial channel (Grok Imagine 1.5 on APIMart is about 6× cheaper), it shows up as one more option, clearly marked." },
       { title: "Cost in USD, not in credits", desc: "The quote in dollars (exact or approximate, depending on the provider) before you generate, kept in the history with the provider and the exact model that made it." },
     ],
@@ -443,7 +443,7 @@ const en: Dict = {
   start: {
     kicker: "Up and running in a minute",
     title: "Install it on your machine",
-    body: "Clone the repo and run the script: it asks for your Higgsfield key (and, optionally, ElevenLabs, APIMart and KIE), validates it without spending credits and opens the studio at localhost:3000.",
+    body: "Clone the repo and run the script: it asks for your keys (Higgsfield, APIMart, KIE or ElevenLabs: one is enough, whichever you have), validates them without spending credits and opens the studio at localhost:3000.",
     reqs: ["Python 3.12 and uv", "Node.js 20 and pnpm", "ffmpeg for audio", "A Higgsfield API key", "Optional: APIMart and KIE keys"],
     note: "No subscription: it uses the Higgsfield, APIMart and KIE APIs, so you only pay for what you generate, at the lowest price.",
     agent: "Or let your agent install it for you",

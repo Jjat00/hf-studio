@@ -36,7 +36,7 @@ def test_registry_declares_links_and_keys():
     assert list(PROVIDERS) == ["higgsfield", "apimart", "kie"]
     for cls in PROVIDERS.values():
         assert cls.env_var and cls.key_url.startswith("https://") and cls.signup_url.startswith("https://")
-    assert [name for name, cls in PROVIDERS.items() if cls.required] == ["higgsfield"]
+    assert not any(cls.required for cls in PROVIDERS.values())  # basta la clave de cualquiera
     assert configured(settings()) == ["higgsfield"]
     assert configured(settings(**KEYS)) == ["higgsfield", "apimart", "kie"]
 
@@ -262,7 +262,7 @@ async def test_providers_route_lists_links_and_balance(tmp_path):
             assert (await http.get("/health")).json()["providers_configured"] == ["higgsfield", "kie"]
             items = {p["name"]: p for p in (await http.get("/v1/providers")).json()["providers"]}
     assert items["kie"]["valid"] is True and items["kie"]["balance_usd"] == 1.0
-    assert items["higgsfield"]["valid"] is True and items["higgsfield"]["required"] is True
+    assert items["higgsfield"]["valid"] is True and items["higgsfield"]["required"] is False
     assert items["apimart"]["configured"] is False and "valid" not in items["apimart"]
     assert items["apimart"]["key_url"] == "https://apimart.ai/keys"
 

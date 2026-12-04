@@ -37,13 +37,18 @@ so it always has a price to show you before it generates.
 ## Cheaper with more providers
 
 The same model is often sold by several providers at very different prices. HF Studio can send each generation to
-the cheapest provider that offers **the exact same model and settings**:
+the cheapest provider that offers **the exact same model and settings**.
+
+**No key is required on its own: you need at least one, from any provider.** With only APIMart or only KIE you get
+their models, and HF Studio hosts your input files there instead of on Higgsfield (APIMart keeps them 3 days, free
+within its allowance; KIE keeps them 24 hours). With only ElevenLabs you get the audio features. Add more keys
+whenever you like: each one can make generations cheaper.
 
 | Provider | Key | What it adds |
 | --- | --- | --- |
-| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY`, required | Every catalog model, and it stores your input files (uploading is free) |
-| [APIMart](https://apimart.ai) | `APIMART_API_KEY`, optional | Usually the cheapest for Seedance, Wan and Kling Omni/O3; also Grok Image 2.0, and store-only models such as Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu and SkyReels |
-| [KIE](https://kie.ai) | `KIE_API_KEY`, optional | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1, Seedream, Ideogram 3, Runway and talking avatars |
+| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Every catalog model, including its own (Soul…), and it hosts your input files for free |
+| [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Usually the cheapest for Seedance, Wan and Kling Omni/O3; also Grok Image 2.0, and store-only models such as Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu and SkyReels |
+| [KIE](https://kie.ai) | `KIE_API_KEY` | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1, Seedream, Ideogram 3, Runway and talking avatars |
 
 - **Models Higgsfield does not have.** With an APIMart or KIE key, the catalog also offers 170 models that only those
   stores sell (75 image, 81 video), marked "APIMart / KIE" in the UI and `store: true` in the API: Nano Banana 1, 2,
@@ -195,9 +200,9 @@ cd hf-studio
 
 Both are shortcuts for `uv run hf-studio start`, which works the same on Windows, macOS and Linux.
 
-The first run asks for your Higgsfield key (and, optionally, your ElevenLabs key), validates it without spending
-credits, creates `.env` and the UI key, installs the dependencies and starts everything. To add the ElevenLabs key
-later, put it in `ELEVENLABS_API_KEY` in `.env` and restart.
+The first run asks for your API keys (Higgsfield, APIMart, KIE and ElevenLabs; press Enter to skip any, but give at
+least one), validates them without spending credits, creates `.env` and the UI key, installs the dependencies and
+starts everything. To add a key later, run `uv run hf-studio providers --add NAME` or put it in `.env` and restart.
 
 - Web UI: http://localhost:3000
 - API and interactive docs: http://127.0.0.1:8787/docs
@@ -230,7 +235,7 @@ Setting it up with an AI agent? Point it to [AGENTS.md](AGENTS.md).
 | `hf-studio see-all NAME [--off]` | Lets a client see and manage everyone's generations (meant for the UI) |
 | `hf-studio keep-source-audio ID` | Puts the source video's audio on an existing edit |
 | `hf-studio providers [--add NAME \| --open NAME]` | Providers' status and balance; adds a key or opens the page to create it |
-| `hf-studio check-credentials` | Validates the Higgsfield key without spending |
+| `hf-studio check-credentials` | Validates every provider key without spending |
 | `hf-studio sync-catalog` | Regenerates `catalog.json` from docs.higgsfield.ai |
 
 ### Deploy it to your own cloud
@@ -241,8 +246,8 @@ server's environment variables.
 
 - **`STUDIO_PASSWORD` is required** (12+ characters): the UI is on the internet and spends your credits, so every page
   and API call asks for it. Without it the container does not start.
-- `HF_API_KEY` is required; `ELEVENLABS_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY` and `ANTHROPIC_API_KEY` are optional,
-  as in `.env.example`.
+- At least one provider key: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY` or `ELEVENLABS_API_KEY` (any of them;
+  `ANTHROPIC_API_KEY` is optional), as in `.env.example`.
 - Mount a volume on `/data` (SQLite database and your files). Without it, each redeploy starts empty.
 
 On **Railway**: create a project from this repository (it reads `railway.json`), add the variables above and a volume
@@ -251,7 +256,7 @@ mounted at `/data`, and set `RAILWAY_RUN_UID=0` so the container can write to it
 ```bash
 docker build -t hf-studio .
 docker run -p 3000:3000 -v hf-studio-data:/data \
-  -e HF_API_KEY=... -e STUDIO_PASSWORD=... hf-studio
+  -e KIE_API_KEY=... -e STUDIO_PASSWORD=... hf-studio   # or HF_API_KEY, APIMART_API_KEY…
 ```
 
 Webhooks are not used in this mode (jobs are polled), and MCP agents keep connecting to a local HF Studio.

@@ -258,8 +258,7 @@ const es = {
     title: "Proveedores",
     intro:
       "El mismo modelo puede salir por varios proveedores. HF Studio cotiza en todos los que tengan clave, genera con el más barato y, si falla sin cobrar, prueba el siguiente: solo si no cuesta más; si cuesta más, te pide aprobación.",
-    required: "Obligatorio",
-    optional: "Opcional",
+    anyKey: "Ninguna clave es obligatoria: basta con una de cualquier proveedor. Cada una que añadas puede abaratar tus generaciones.",
     ok: "Clave válida",
     invalid: "Clave inválida",
     missing: "Sin clave",
@@ -272,9 +271,9 @@ const es = {
     reload: "Reinicia HF Studio después de cambiar .env.",
     belowMinimum: "Saldo por debajo del mínimo de APIMart (0,05 USD): recarga para usarlo.",
     blurbs: {
-      higgsfield: "Obligatorio: guarda tus archivos de entrada (gratis) y genera todos los modelos, incluidos los propios (Soul…).",
-      apimart: "Opcional: suele ser el más barato en Seedance y Wan. Las tareas fallidas se reembolsan.",
-      kie: "Opcional: suele ser el más barato en Hailuo, MiniMax y Wan. Las cuentas nuevas reciben 80 créditos gratis.",
+      higgsfield: "Genera todos los modelos, incluidos los propios (Soul…), y aloja gratis tus archivos de entrada.",
+      apimart: "Suele ser el más barato en Seedance y Wan; también vende modelos que Higgsfield no tiene. Las tareas fallidas se reembolsan.",
+      kie: "Suele ser el más barato en Hailuo, MiniMax y Wan; también vende modelos que Higgsfield no tiene. Las cuentas nuevas reciben 80 créditos gratis.",
     } as Record<string, string>,
   },
   usage: {
@@ -2031,8 +2030,7 @@ const en: Dict = {
     title: "Providers",
     intro:
       "The same model can run on several providers. HF Studio quotes every provider with a key, generates with the cheapest one and, if it fails without charging, tries the next one: on its own only if it costs no more; otherwise it asks you first.",
-    required: "Required",
-    optional: "Optional",
+    anyKey: "No key is required: one from any provider is enough. Each one you add can make your generations cheaper.",
     ok: "Valid key",
     invalid: "Invalid key",
     missing: "No key",

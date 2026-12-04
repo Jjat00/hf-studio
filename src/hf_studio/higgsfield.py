@@ -8,25 +8,16 @@ el sondeo lo gobierna el worker con estado persistido y los webhooks se piden po
 from __future__ import annotations
 
 import asyncio
+from datetime import timedelta
 from typing import Any
 from urllib.parse import quote
 
 import httpx
 
 from .config import Settings
-from .providers.base import KeyCheck, Polled, Provider, ProviderError, Submitted
+from .providers.base import UPLOAD_CONTENT_TYPES, KeyCheck, Polled, Provider, ProviderError, Submitted
 
 TERMINAL_STATUSES = {"completed", "failed", "nsfw", "canceled"}
-UPLOAD_CONTENT_TYPES = {
-    "image/jpeg",
-    "image/jpg",
-    "image/png",
-    "image/webp",
-    "image/gif",
-    "audio/wav",
-    "audio/x-wav",
-    "video/mp4",
-}
 
 
 class HiggsfieldError(ProviderError):
@@ -66,8 +57,8 @@ def _raise_for(response: httpx.Response) -> None:
 
 
 class HiggsfieldClient(Provider):
-    """Proveedor Higgsfield. Es obligatorio: además de generar, guarda los medios de entrada
-    (subir no cobra créditos) y sus URLs públicas las leen los demás proveedores."""
+    """Proveedor Higgsfield. Además de generar, aloja gratis los medios de entrada (≈7 días); es el primero
+    al que se suben si tiene clave (media_host.py), pero no es obligatorio."""
 
     name = "higgsfield"
     title = "Higgsfield"
@@ -77,8 +68,9 @@ class HiggsfieldClient(Provider):
     key_url = "https://console.higgsfield.ai"
     billing_url = "https://console.higgsfield.ai"
     docs_url = "https://docs.higgsfield.ai"
-    required = True
-    blurb = "Required: stores your input files (free) and generates every model, including its own (Soul…)."
+    blurb = "Generates every model, including its own (Soul…), and hosts your input files for free."
+    upload_limits = dict.fromkeys(UPLOAD_CONTENT_TYPES, 1 << 40)  # el tope lo pone max_upload_bytes
+    upload_reuse = timedelta(days=5)  # sus URLs duran ~7 días
 
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         super().__init__(settings, transport)

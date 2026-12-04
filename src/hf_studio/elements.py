@@ -12,7 +12,7 @@ from __future__ import annotations
 import re
 import secrets
 import shutil
-from datetime import timedelta
+from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -88,15 +88,38 @@ def element_out(element: Element) -> dict:
     }
 
 
+def hosted_image(file: str, content_type: str, url: str) -> dict:
+    """Entrada de `Element.images` para una imagen recién subida; `url` puede traer `reuse_for`
+    (media_host.HostedUrl) y entonces se anota hasta cuándo vale."""
+    image = {"file": file, "content_type": content_type, "url": str(url)}
+    reuse_for = getattr(url, "reuse_for", None)
+    if reuse_for is not None:
+        image["fresh_until"] = (utcnow() + reuse_for).isoformat()
+    return image
+
+
+def _fresh(element: Element) -> bool:
+    if not all(i.get("url") for i in element.images):
+        return False
+    now = utcnow()
+    for image in element.images:
+        until = image.get("fresh_until")
+        # Sin `fresh_until`: imágenes subidas antes de media_host.py, todas en Higgsfield (~7 días).
+        if (datetime.fromisoformat(until) if until else element.uploaded_at + REFRESH_AFTER) <= now:
+            return False
+    return True
+
+
 async def fresh_urls(element: Element, storage: Path, upload) -> list[str]:
-    """URLs públicas de las imágenes; si las de Higgsfield tienen más de 5 días, las vuelve a subir desde la
-    copia local (subir no cobra). `upload(data, content_type) -> url`."""
-    if utcnow() - element.uploaded_at < REFRESH_AFTER and all(i.get("url") for i in element.images):
+    """URLs públicas de las imágenes; si alguna dejó de estar vigente en el proveedor que la aloja, las vuelve
+    a subir desde la copia local (subir no cobra). `upload(data, content_type) -> url`."""
+    if _fresh(element):
         return [i["url"] for i in element.images]
     images = []
     for image in element.images:
         data = (folder(storage, element.id) / image["file"]).read_bytes()
-        images.append({**image, "url": await upload(data, image["content_type"])})
+        images.append({**image, **hosted_image(image["file"], image["content_type"],
+                                               await upload(data, image["content_type"]))})  # fmt: skip
     element.images, element.uploaded_at = images, utcnow()
     return [i["url"] for i in images]
 

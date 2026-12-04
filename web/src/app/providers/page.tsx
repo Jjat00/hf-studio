@@ -22,6 +22,7 @@ export default function ProvidersPage() {
     <div className="px-4 py-8 md:px-8">
       <h1 className="headline text-[40px] md:text-[56px]">{t.providers.title}</h1>
       <p className="mt-2 max-w-3xl text-fg-3">{t.providers.intro}</p>
+      <p className="mt-2 max-w-3xl text-fg-2">{t.providers.anyKey}</p>
       {error && <p className="mt-6 text-danger">{error}</p>}
       {!providers && !error && <Loader2 className="mt-8 size-6 animate-spin text-lime" />}
       <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -56,10 +57,7 @@ function ProviderCard({ p }: { p: ProviderInfo }) {
   return (
     <article className="flex flex-col gap-3 rounded-card border border-line bg-surface-2 p-5">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-semibold">{p.title}</h2>
-          <p className="text-xs text-fg-3">{p.required ? t.providers.required : t.providers.optional}</p>
-        </div>
+        <h2 className="text-xl font-semibold">{p.title}</h2>
         <span className={clsx("rounded-md px-2 py-0.5 text-xs font-semibold", state.tone)}>{state.label}</span>
       </div>
       <p className="text-sm text-fg-2">{t.providers.blurbs[p.name] ?? p.blurb}</p>

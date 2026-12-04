@@ -9,17 +9,23 @@ tarea ni cobro. 1 crédito = 0,005 USD.
 from __future__ import annotations
 
 import json
+import mimetypes
 import re
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import timedelta
 from typing import Any
 
 import httpx
 
 from ..config import Settings
-from .base import KeyCheck, Polled, Provider, ProviderError, Submitted, media_kind
+from .base import UPLOAD_CONTENT_TYPES, KeyCheck, Polled, Provider, ProviderError, Submitted, media_kind
 
 USD_PER_CREDIT = 0.005
+# Subida de archivos (https://docs.kie.ai/file-upload-api/upload-file-stream, a 2026-12): gratis, en otro host
+# que la API de tareas y con la misma clave. KIE borra los archivos a las 24 horas.
+UPLOAD_URL = "https://kieai.redpandaai.co/api/file-stream-upload"
 STATE = {
     "waiting": "queued",
     "queuing": "queued",
@@ -92,9 +98,14 @@ class KIEProvider(Provider):
     key_url = "https://kie.ai/api-key"
     billing_url = "https://kie.ai/billing"
     docs_url = "https://docs.kie.ai"
-    blurb = "Optional: usually the cheapest for Hailuo, MiniMax and Wan Animate. New accounts get 80 free credits."
+    blurb = (
+        "Usually the cheapest for Hailuo, MiniMax and Wan Animate, plus models Higgsfield does not sell."
+        " New accounts get 80 free credits."
+    )
     has_price_table = True
     pricing_url = "https://api.kie.ai/client/v1/model-pricing/page"
+    upload_limits = dict.fromkeys(UPLOAD_CONTENT_TYPES, 1 << 40)  # el tope lo pone max_upload_bytes
+    upload_reuse = timedelta(hours=20)  # KIE los borra a las 24 horas
 
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         super().__init__(settings, transport)
@@ -134,6 +145,27 @@ class KIEProvider(Provider):
             return KeyCheck(False if exc.kind == "auth" else None, message=exc.message)
         credits = body.get("data")
         return KeyCheck(True, round(float(credits) * USD_PER_CREDIT, 4) if credits is not None else None)
+
+    async def upload(self, data: bytes, content_type: str) -> str:
+        sent = "audio/wav" if content_type == "audio/x-wav" else content_type
+        name = f"{uuid.uuid4().hex}{mimetypes.guess_extension(sent) or ''}"
+        url = self.settings.secret("KIE_UPLOAD_URL") or UPLOAD_URL
+        try:
+            response = await self._api.post(
+                url,
+                data={"uploadPath": "hf-studio", "fileName": name},
+                files={"file": (name, data, sent)},
+                timeout=httpx.Timeout(120.0, connect=10.0),
+            )
+        except httpx.TransportError as exc:
+            raise ProviderError(
+                "network", f"Network error while uploading: {exc}", provider=self.name
+            ) from exc
+        body = self._body(response)
+        link = (body.get("data") or {}).get("downloadUrl") if isinstance(body.get("data"), dict) else None
+        if not isinstance(link, str) or not link.startswith("https://"):
+            raise ProviderError("server", f"KIE upload without a URL: {str(body)[:200]}", provider=self.name)
+        return link
 
     async def submit_job(
         self, model: str, arguments: dict[str, Any], webhook_url: str | None = None

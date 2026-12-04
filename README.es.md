@@ -36,13 +36,18 @@ biblioteca.
 ## Más barato con varios proveedores
 
 El mismo modelo suele venderse en varios proveedores a precios muy distintos. HF Studio puede enviar cada generación
-al proveedor más barato que ofrezca **exactamente el mismo modelo y la misma configuración**:
+al proveedor más barato que ofrezca **exactamente el mismo modelo y la misma configuración**.
+
+**Ninguna clave es obligatoria por sí sola: necesitas al menos una, de cualquier proveedor.** Con solo APIMart o solo
+KIE tienes sus modelos, y HF Studio aloja tus archivos de entrada allí en vez de en Higgsfield (APIMart los guarda 3
+días, gratis dentro de su cupo; KIE, 24 horas). Con solo ElevenLabs tienes las funciones de audio. Añade más claves
+cuando quieras: cada una puede abaratar las generaciones.
 
 | Proveedor | Clave | Qué aporta |
 | --- | --- | --- |
-| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY`, obligatoria | Todos los modelos del catálogo; además guarda tus archivos de entrada (subir es gratis) |
-| [APIMart](https://apimart.ai) | `APIMART_API_KEY`, opcional | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 |
-| [KIE](https://kie.ai) | `KIE_API_KEY`, opcional | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image |
+| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Todos los modelos del catálogo, incluidos los propios (Soul…); además aloja gratis tus archivos de entrada |
+| [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 |
+| [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image |
 
 - **Cotiza en todos y genera en el más barato.** `/v1/estimate`, la UI y `estimate_cost` muestran cada opción, el
   ahorro frente a Higgsfield y por qué se descartó un proveedor (sin clave, sin saldo o sin equivalente exacto para
@@ -193,9 +198,9 @@ cd hf-studio
 
 Los dos son atajos de `uv run hf-studio start`, que funciona igual en Windows, macOS y Linux.
 
-La primera vez pide tu clave de Higgsfield (y, si quieres, la de ElevenLabs), la valida sin gastar créditos, crea
-`.env` y la clave de la UI, instala las dependencias y arranca todo. Para añadir la de ElevenLabs más tarde, ponla en
-`ELEVENLABS_API_KEY` dentro de `.env` y reinicia.
+La primera vez pide tus claves (Higgsfield, APIMart, KIE y ElevenLabs; Enter salta cualquiera, pero hace falta al
+menos una), las valida sin gastar créditos, crea `.env` y la clave de la UI, instala las dependencias y arranca todo.
+Para añadir una clave más tarde, ejecuta `uv run hf-studio providers --add NOMBRE` o ponla en `.env` y reinicia.
 
 - UI web: http://localhost:3000
 - API y documentación interactiva: http://127.0.0.1:8787/docs
@@ -224,7 +229,7 @@ uv run hf-studio connect claude-code     # o: codex, claude-desktop, json
 | `hf-studio see-all NOMBRE [--off]` | Deja que un cliente vea y gestione las generaciones de todos (pensado para la UI) |
 | `hf-studio keep-source-audio ID` | Pone a una edición ya hecha el audio de su video de origen |
 | `hf-studio providers [--add NOMBRE \| --open NOMBRE]` | Estado y saldo de los proveedores; añade una clave o abre la página para crearla |
-| `hf-studio check-credentials` | Valida la clave de Higgsfield sin gastar |
+| `hf-studio check-credentials` | Valida las claves de todos los proveedores sin gastar |
 | `hf-studio sync-catalog` | Regenera `catalog.json` desde docs.higgsfield.ai |
 
 ### Desplegarlo en tu propia nube
@@ -235,8 +240,8 @@ tu servidor.
 
 - **`STUDIO_PASSWORD` es obligatoria** (12 caracteres o más): la UI queda en internet y gasta tus créditos, así que cada
   página y cada llamada a la API la piden. Sin ella el contenedor no arranca.
-- `HF_API_KEY` es obligatoria; `ELEVENLABS_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY` y `ANTHROPIC_API_KEY` son
-  opcionales, como en `.env.example`.
+- Al menos una clave de proveedor: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY` o `ELEVENLABS_API_KEY` (cualquiera;
+  `ANTHROPIC_API_KEY` es opcional), como en `.env.example`.
 - Monta un volumen en `/data` (base SQLite y tus archivos). Sin él, cada redespliegue empieza vacío.
 
 En **Railway**: crea un proyecto desde este repositorio (lee `railway.json`), añade las variables de arriba y un volumen
@@ -246,7 +251,7 @@ sirve igual:
 ```bash
 docker build -t hf-studio .
 docker run -p 3000:3000 -v hf-studio-data:/data \
-  -e HF_API_KEY=... -e STUDIO_PASSWORD=... hf-studio
+  -e KIE_API_KEY=... -e STUDIO_PASSWORD=... hf-studio   # o HF_API_KEY, APIMART_API_KEY…
 ```
 
 En este modo no se usan webhooks (los trabajos se sondean) y los agentes MCP siguen conectándose a un HF Studio local.
