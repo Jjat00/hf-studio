@@ -283,7 +283,7 @@ function Tour() {
 
 /** Cada capacidad con su propia imagen o video: generaciones reales de esa técnica o ilustraciones hechas con Seedream 5.5. */
 const CAP_MEDIA: Record<string, { type: "video" | "image"; src: string; position?: string }> = {
-  "text-to-video": { type: "image", src: "cap-texto-a-video" },
+  "text-to-video": { type: "video", src: "texto-a-video-montana" },
   frames: { type: "video", src: "cafe" },
   references: { type: "video", src: "referencias-ugc", position: "object-[50%_30%]" },
   "video-edit": { type: "image", src: "cap-editar-video" },
