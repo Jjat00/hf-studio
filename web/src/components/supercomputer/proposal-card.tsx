@@ -67,7 +67,9 @@ function useJob(jobId: string, onUpdate: (g: Generation) => void) {
           if (!alive) return;
           onUpdate(g);
           if (g.terminal) return;
-        } catch {
+        } catch (e) {
+          // A deleted generation never comes back: stop asking for it.
+          if (e instanceof StudioError && e.status === 404) return;
           await new Promise((r) => setTimeout(r, 4000));
         }
       }
