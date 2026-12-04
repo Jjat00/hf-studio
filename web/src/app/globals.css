@@ -76,6 +76,13 @@ body {
   line-height: 1.05;
 }
 
+/* Titular de la portada, como la landing: Inter 650 con interletrado muy cerrado. */
+.title-tight {
+  font-weight: 650;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+}
+
 .hide-scrollbar {
   scrollbar-width: none;
 }

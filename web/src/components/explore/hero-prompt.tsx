@@ -19,6 +19,8 @@ export function HeroPrompt() {
   const [ratio, setRatio] = useState("16:9");
   const [audio, setAudio] = useState(true);
   const [busy, setBusy] = useState(false);
+  // Generar cobra: el primer clic solo muestra el precio y pide confirmarlo.
+  const [armed, setArmed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const key = useRef<string | null>(null);
   const input = { prompt: "cost preview", duration, aspect_ratio: ratio, generate_audio: audio, resolution: "720p" };
@@ -34,10 +36,17 @@ export function HeroPrompt() {
     return () => clearTimeout(t);
   }, [inputKey]);
   const price = cost?.key === inputKey ? costShort(cost.value) : null;
+  const armKey = `${inputKey}|${prompt}`;
+  const confirming = armed === armKey && !!price;
 
   async function submit(e?: React.FormEvent) {
     e?.preventDefault();
     if (!prompt.trim() || busy || !price) return; // sin precio visible no se genera
+    if (!confirming) {
+      setArmed(armKey);
+      return;
+    }
+    setArmed(null);
     setBusy(true);
     setError(null);
     key.current ??= crypto.randomUUID();
@@ -92,6 +101,14 @@ export function HeroPrompt() {
             {audio ? <Volume2 className="size-3.5" /> : <VolumeX className="size-3.5" />} {audio ? t.heroPrompt.on : t.heroPrompt.off}
           </button>
         </div>
+        {confirming && (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs text-fg-2">
+            {t.heroPrompt.confirmHint(price)}
+            <button type="button" onClick={() => setArmed(null)} className="font-semibold text-fg underline-offset-2 hover:underline">
+              {t.heroPrompt.cancel}
+            </button>
+          </p>
+        )}
         {error && <p className="mt-2 text-xs text-danger">{error}</p>}
       </div>
       <button
@@ -103,7 +120,7 @@ export function HeroPrompt() {
           <Loader2 className="size-5 animate-spin" />
         ) : (
           <span className="flex flex-col items-center leading-tight">
-            {t.heroPrompt.generate}
+            {confirming ? t.heroPrompt.confirm : t.heroPrompt.generate}
             <span className="text-[11px] font-semibold tracking-normal normal-case opacity-70">{price ?? "…"}</span>
           </span>
         )}

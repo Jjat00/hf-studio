@@ -9,11 +9,13 @@ export type Feature = {
   badge?: "TOP" | "NEW";
   icon: "bars" | "frames" | "layers" | "wand" | "clock" | "swap" | "move" | "sparkles" | "brush" | "terminal" | "user" | "workflow" | "clapper";
   art: string;
+  /** Video en bucle en lugar de la imagen (la imagen hace de póster). */
+  video?: string;
 };
 
 /** Fila superior: tres tarjetas grandes con pie en mayúsculas. */
 export const BANNERS: Feature[] = [
-  { title: l("Seedance 2.5", "Seedance 2.5"), description: l("Videos de hasta 30 segundos desde texto, imagen, video o audio", "Up to 30-second videos from text, image, video or audio"), href: "/video?model=bytedance/seedance-2.5/text-to-video", kind: "Video", badge: "TOP", icon: "bars", art: "/art/explore/seedance.webp" },
+  { title: l("Seedance 2.5", "Seedance 2.5"), description: l("Videos de hasta 30 segundos desde texto, imagen, video o audio", "Up to 30-second videos from text, image, video or audio"), href: "/video?model=bytedance/seedance-2.5/text-to-video", kind: "Video", badge: "TOP", icon: "bars", art: "/art/explore/seedance.jpg", video: "/art/explore/seedance.mp4" },
   { title: l("Higgsfield Genjutsu", "Higgsfield Genjutsu"), description: l("Subes un video. Salen versiones sin fin", "One upload in. Endless new versions out"), href: "/video?tab=genjutsu", kind: "Video", icon: "swap", art: "/art/explore/genjutsu.webp" },
   { title: l("AI Influencer", "AI Influencer"), description: l("Elige el look, añade movimiento y publica", "Pick the look, add motion and post"), href: "/influencer", kind: "Image", badge: "NEW", icon: "user", art: "/art/explore/influencer.webp" },
 ];
