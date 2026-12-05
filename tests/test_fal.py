@@ -498,3 +498,15 @@ async def test_3d_is_a_valid_output_filter(studio):
     assert items and all(m["output"] == "3d" for m in items)
     rec = await http.get("/v1/recommend", params={"task": "un modelo 3D de una silla", "output": "3d"})
     assert rec.status_code == 200, rec.text
+
+
+def test_tripo_35_takes_5m_faces_only_with_detailed_geometry():
+    from hf_studio.providers.base import ProviderError
+
+    route = route_of("fal", "tripo/h3.5/image-to-3d")
+    base = {"image_url": "https://x/a.png", "face_limit": 3_000_000}
+    with pytest.raises(ProviderError) as info:
+        route.check(base, {})
+    assert info.value.kind == "unsupported"
+    route.check({**base, "geometry_quality": "detailed"}, {})
+    route.check({**base, "face_limit": 2_000_000}, {})

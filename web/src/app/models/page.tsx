@@ -78,7 +78,9 @@ export default function ModelsPage() {
         {shown.map((m) => {
           const { name, workflow } = modelLabel(m.title);
           const Icon = m.output === "image" ? ImageIcon : Video;
-          const page = m.output === "image" ? "image" : "video";
+          const page = m.output === "image" ? "image" : m.output === "3d" ? "3d" : "video";
+          // El estudio 3D abre la pestaña de texto solo si se le pide: sin eso, mostraría otro modelo.
+          const mode = m.output === "3d" && m.capabilities.includes("text-to-3d") ? "tab=create&mode=text&" : "";
           return (
             <div key={m.id} className="flex flex-col rounded-[22px] border border-line bg-surface-2 p-5">
               <div className="flex items-start justify-between gap-2">
@@ -106,7 +108,7 @@ export default function ModelsPage() {
               </div>
               {m.output !== "unknown" && (
                 <Link
-                  href={`/${page}?model=${encodeURIComponent(m.id)}`}
+                  href={`/${page}?${mode}model=${encodeURIComponent(m.id)}`}
                   className="mt-4 rounded-xl bg-surface-4 py-2.5 text-center text-sm font-semibold transition-colors hover:bg-lime hover:text-ink"
                 >
                   {t.models.useModel}

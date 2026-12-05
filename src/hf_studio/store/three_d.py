@@ -37,7 +37,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..providers.routes import Route, Spec
+from ..providers.routes import Route, Spec, unsupported
 from ._common import choice, model, prompt, url
 
 P = "fal"
@@ -267,7 +267,11 @@ def _tripo35_fields() -> dict[str, Any]:
             "standard $0.40, detailed $0.50, extreme (8K) $0.60.",
         ),
         "geometry_quality": choice(["standard", "detailed"], "standard", "Detailed geometry adds $0.15."),
-        "face_limit": _integer(1000, 5000000, "Target face count; empty lets the model decide."),
+        "face_limit": _integer(
+            1000,
+            5000000,
+            "Target face count, up to 2M (5M with detailed geometry); empty lets the model decide.",
+        ),
         "seed": _integer(0, 2147483647, "Seed for the geometry."),
     }
 
@@ -451,6 +455,12 @@ def _views(i: dict, out: dict) -> dict:
     return {**out, "view_images": views} if views else out
 
 
+def _tripo35_faces(source: dict, hints: dict) -> None:
+    """Tripo H3.5 admite hasta 2M de caras con geometría estándar; 5M solo con la detallada."""
+    if source.get("face_limit", 0) > 2_000_000 and source.get("geometry_quality") != "detailed":
+        raise unsupported(P, "Tripo H3.5 takes more than 2,000,000 faces only with geometry_quality detailed")
+
+
 def _no_style(value: str) -> str | None:
     return value or None
 
@@ -516,11 +526,13 @@ def fal() -> dict[str, Route]:
             P, TRIPO35_IMAGE,
             Spec(P, TRIPO35_IMAGE, rename={"seed": "model_seed"}, keep=("image_url", *TRIPO35_KEEP)),
             _priced(TRIPO35_IMAGE, _tripo35),
+            check=_tripo35_faces,
         ),
         "tripo/h3.5/text-to-3d": Route(
             P, TRIPO35_TEXT,
             Spec(P, TRIPO35_TEXT, rename={"seed": "model_seed"},
                  keep=("prompt", "negative_prompt", *TRIPO35_KEEP)),
             _priced(TRIPO35_TEXT, _tripo35),
+            check=_tripo35_faces,
         ),
     }  # fmt: skip
