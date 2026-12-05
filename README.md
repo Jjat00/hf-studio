@@ -49,6 +49,7 @@ whenever you like: each one can make generations cheaper.
 | [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Every catalog model, including its own (Soul…), and it hosts your input files for free |
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Usually the cheapest for Seedance, Wan and Kling Omni/O3; also Grok Image 2.0, and store-only models such as Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu and SkyReels |
 | [KIE](https://kie.ai) | `KIE_API_KEY` | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1, Seedream, Ideogram 3, Runway and talking avatars |
+| [fal.ai](https://fal.ai) | `FAL_KEY` | 3D models (GLB) from an image or a text: Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, on the `/3d` page; Ideogram 4.6 for images |
 
 - **Models Higgsfield does not have.** With an APIMart or KIE key, the catalog also offers 170 models that only those
   stores sell (75 image, 81 video), marked "APIMart / KIE" in the UI and `store: true` in the API: Nano Banana 1, 2,
@@ -246,7 +247,7 @@ server's environment variables.
 
 - **`STUDIO_PASSWORD` is required** (12+ characters): the UI is on the internet and spends your credits, so every page
   and API call asks for it. Without it the container does not start.
-- At least one provider key: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY` or `ELEVENLABS_API_KEY` (any of them;
+- At least one provider key: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY`, `FAL_KEY` or `ELEVENLABS_API_KEY` (any of them;
   `ANTHROPIC_API_KEY` is optional), as in `.env.example`.
 - Mount a volume on `/data` (SQLite database and your files). Without it, each redeploy starts empty.
 

@@ -60,6 +60,7 @@ GENERIC = {
     "la", "usa", "use", "using", "quiero", "want", "model", "modelo", "for", "por", "en", "in", "a", "y",
 }  # fmt: skip
 TOKEN = r"[a-z0-9]+(?:\.[0-9]+)?"
+THREE_D_WORDS = r"\b3d\b|tridimensional|three[- ]dimensional|\bmalla|\bmesh|\bglb\b"
 
 
 def _tokens(text: str) -> set[str]:
@@ -111,6 +112,12 @@ def parse_task(task: str) -> dict:
     )
     wants_image = bool(re.search(IMAGE_WORDS, t)) and not wants_video
     output = "video" if wants_video else "image" if wants_image else None
+    if re.search(THREE_D_WORDS, t):  # «convierte esta foto en un modelo 3D», «una malla de una silla»
+        output = "3d"
+        if re.search(r"foto|imagen|image|photo|picture|render", t):
+            caps, reasons = ["image-to-3d"], ["turns an image into a 3D model"]
+        else:
+            caps, reasons = ["text-to-3d"], ["creates a 3D model from a text"]
     if "image-references" in caps and output == "image":
         caps.remove("image-references")
         if re.search(r"edit|retoca|cambia", t):
@@ -144,7 +151,7 @@ async def recommend(price, catalog: Catalog, task: str, limit: int = 5, output: 
     proveedor más barato y su precio."""
     parsed = parse_task(task)
     out = output or parsed["output"]
-    pool = [m for m in catalog.models.values() if m["output"] in ("video", "image")]
+    pool = [m for m in catalog.models.values() if m["output"] in ("video", "image", "3d")]
     if out:
         pool = [m for m in pool if m["output"] == out]
     required = parsed["capabilities"]

@@ -24,9 +24,9 @@ export const BANNERS: Feature[] = [
 export const TILES: Feature[] = [
   { title: l("Seedance 2.5", "Seedance 2.5"), description: l("El modelo de video más avanzado", "The most advanced video model"), href: "/video?model=bytedance/seedance-2.5/text-to-video", kind: "Video", badge: "TOP", icon: "bars", art: "" },
   { title: l("Editing Room", "Editing Room"), description: l("Cambia la luz, el ángulo o la persona de cualquier momento", "Change the light, angle or person of any moment"), href: "/editing-room", kind: "Video", badge: "NEW", icon: "wand", art: "" },
-  { title: l("MAGI-2", "MAGI-2"), description: l("Video 1080p con sonido de hasta 30 s, a 0,08 USD/s", "1080p video with sound up to 30 s, $0.08/s"), href: "/video?model=sand/magi-2/text-to-video", kind: "Video", badge: "NEW", icon: "frames", art: "" },
+  { title: l("MAGI-2", "MAGI-2"), description: l("Video 1080p con sonido de hasta 30 s, a 0,08 USD/s", "1080p video with sound up to 30 s, $0.08/s"), href: "/video?model=sand/magi-2/text-to-video", kind: "Video", icon: "frames", art: "" },
+  { title: l("Crear 3D", "Create 3D"), description: l("Tripo, Hunyuan3D, Meshy y Trellis: de una foto o un texto a un GLB", "Tripo, Hunyuan3D, Meshy and Trellis: from a photo or a text to a GLB"), href: "/3d", kind: "Image", badge: "NEW", icon: "layers", art: "" },
   { title: l("Kling Image 4.0 Series", "Kling Image 4.0 Series"), description: l("De 2 a 10 imágenes coherentes con un solo prompt", "2 to 10 coherent images from one prompt"), href: "/image?model=kling-image/v4.0/text-to-image/series", kind: "Image", icon: "sparkles", art: "" },
-  { title: l("Seedream 5.5", "Seedream 5.5"), description: l("El nuevo Seedream, con fondo transparente", "The new Seedream, with transparent backgrounds"), href: "/image?model=bytedance/seedream-5.5/text-to-image", kind: "Image", icon: "brush", art: "" },
   { title: l("MCP para agentes", "MCP for Agents"), description: l("Claude Code y Codex crean por ti", "Claude Code and Codex create for you"), href: "/mcp", kind: "Agents", icon: "terminal", art: "" },
 ];
 

@@ -23,7 +23,7 @@ export type JSONSchema = {
 export type ModelSummary = {
   id: string;
   title: string;
-  output: "video" | "image" | "audio" | "text" | "unknown";
+  output: "video" | "image" | "audio" | "3d" | "text" | "unknown";
   workflow: string;
   family: string;
   capabilities: string[];
@@ -49,6 +49,8 @@ export type Output = {
   file_url?: string;
   /** Resultado de conservar el audio de origen: source | source_has_no_audio | mux_failed. */
   audio?: string;
+  /** Vista previa de un modelo 3D (imagen que acompaña a la malla, no una imagen generada aparte). */
+  preview?: boolean;
 };
 
 export type JobStatus =

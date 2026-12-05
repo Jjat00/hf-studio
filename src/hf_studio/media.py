@@ -8,6 +8,7 @@ mide sobre una copia local, sin red y solo con demuxers de contenedores de video
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import tempfile
 from pathlib import Path
@@ -97,6 +98,83 @@ async def cached_source(url: str, storage: Path, client: httpx.AsyncClient, max_
 def matches_type(data: bytes, content_type: str) -> bool:
     check = _SIGNATURES.get(content_type)
     return bool(check and check(data[:16]))
+
+
+def image_size(data: bytes) -> tuple[int, int] | None:
+    """Ancho y alto de un PNG, JPEG o WEBP leídos de su cabecera (sin decodificar la imagen)."""
+    if data.startswith(b"\x89PNG\r\n\x1a\n") and data[12:16] == b"IHDR":
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        chunk = data[12:16]
+        if chunk == b"VP8X" and len(data) >= 30:
+            return 1 + int.from_bytes(data[24:27], "little"), 1 + int.from_bytes(data[27:30], "little")
+        if chunk == b"VP8L" and len(data) >= 25:
+            bits = int.from_bytes(data[21:25], "little")
+            return 1 + (bits & 0x3FFF), 1 + ((bits >> 14) & 0x3FFF)
+        if chunk == b"VP8 " and len(data) >= 30:
+            return int.from_bytes(data[26:28], "little") & 0x3FFF, int.from_bytes(
+                data[28:30], "little"
+            ) & 0x3FFF
+        return None
+    if data.startswith(b"\xff\xd8"):
+        i = 2
+        while i + 9 < len(data):
+            if data[i] != 0xFF:
+                return None
+            marker = data[i + 1]
+            if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                i += 2
+                continue
+            length = int.from_bytes(data[i + 2 : i + 4], "big")
+            # SOF0 a SOF15, menos DHT (C4), JPG (C8) y DAC (CC): ahí van el alto y el ancho.
+            if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+                return int.from_bytes(data[i + 7 : i + 9], "big"), int.from_bytes(data[i + 5 : i + 7], "big")
+            i += 2 + length
+    return None
+
+
+async def local_image_size(url: str, client: httpx.AsyncClient, max_bytes: int) -> tuple[int, int] | None:
+    """Descarga `url` (HTTPS, sin redirecciones, con tope) y lee el tamaño de la imagen de su cabecera."""
+    with tempfile.TemporaryDirectory(prefix="hfs-probe-") as tmp:
+        path = Path(tmp) / "image"
+        if not await download(url, client, max_bytes, path):
+            return None
+        return image_size(path.read_bytes())
+
+
+async def local_video_probe(
+    url: str, client: httpx.AsyncClient, max_bytes: int, ffprobe: str = "ffprobe"
+) -> dict | None:
+    """Duración, ancho, alto y fotogramas por segundo de un video (MP4, MOV, Matroska, WebM), medidos en local."""
+    with tempfile.TemporaryDirectory(prefix="hfs-probe-") as tmp:
+        path = Path(tmp) / "media"
+        if not await download(url, client, max_bytes, path):
+            return None
+        head = _head(path)
+        if not matches_type(head, "video/mp4") and head[:4] != b"\x1a\x45\xdf\xa3":
+            return None
+        code, out = await _run(
+            ffprobe, "-v", "error", *PROBE_GUARD, "-select_streams", "v:0",
+            "-show_entries", "stream=width,height,r_frame_rate:format=duration", "-of", "json", str(path),
+        )  # fmt: skip
+    if code != 0:
+        return None
+    try:
+        data = json.loads(out)
+        seconds = float(data["format"]["duration"])
+    except (ValueError, KeyError, TypeError):
+        return None
+    found: dict = {"seconds": seconds}
+    stream = (data.get("streams") or [{}])[0]
+    if isinstance(stream.get("width"), int) and isinstance(stream.get("height"), int):
+        found["width"], found["height"] = stream["width"], stream["height"]
+    try:
+        num, _, den = str(stream.get("r_frame_rate", "")).partition("/")
+        if float(den or 1) > 0 and float(num) > 0:
+            found["fps"] = round(float(num) / float(den or 1), 3)
+    except ValueError:
+        pass
+    return found
 
 
 async def local_duration(

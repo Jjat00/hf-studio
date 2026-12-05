@@ -16,10 +16,15 @@ Fuentes (revisadas el 2026-10-17), API unificada de KIE (`jobs/createTask`):
   image-upscale, 2k (≤4.19 mp)`, `4k (≤16.78 mp)` y `8k (≤67.11 mp)`, por imagen (`creditUnit` «per image»); con
   factor 1 el tramo sale del tamaño de entrada. Ese tamaño no se conoce al cotizar, así que se cotiza con el tramo
   de 8K (el más alto, nunca por debajo) y el precio es aproximado.
+- fal.ai, `topaz/upscale/image/precision` (revisado el 2026-12-04, https://fal.ai/models/topaz/upscale/image/precision/llms.txt):
+  `image_url`, `upscale_factor` de 1 a 4. 0,08 USD por cada 24 MP de salida empezados. El servidor mide la imagen
+  subida al cotizar (`input_image_pixels`, ver `store.MEASURE_IMAGE`); sin esa medida, la ruta no cotiza. Es la
+  segunda ruta de Topaz: el router elige la más barata y, si KIE falla sin cobrar, pasa a fal.
 """
 
 from __future__ import annotations
 
+import math
 from typing import Any
 
 from ..providers.routes import Route, Spec, per_unit
@@ -74,10 +79,11 @@ def _models() -> list[dict[str, Any]]:
             },
             required=["image_url"],
             docs_url=f"{DOCS}/topaz/image-upscale",
-            summary="Upscales and enhances an image with Topaz through KIE (not offered by Higgsfield).",
+            summary="Upscales and enhances an image with Topaz through KIE or fal.ai (not offered by Higgsfield).",
             notes=[
-                NOTE,
+                "Sold by KIE and fal.ai (not Higgsfield or APIMart).",
                 "KIE bills by output size ($0.05 up to 2K, $0.10 at 4K); the quote assumes the 4K tier.",
+                "fal.ai bills $0.08 per started 24 MP of output, measured from the uploaded image.",
             ],
         ),
         model(
@@ -149,3 +155,26 @@ def kie() -> dict[str, Route]:
         notes=("Quoted at the 8K tier; smaller outputs cost less",),
     )  # fmt: skip
     return routes
+
+
+FAL_TOPAZ = "topaz/upscale/image/precision"
+
+
+def fal_topaz_price(i: dict, h: dict, p: dict) -> float | None:
+    """0,08 USD por cada 24 MP de salida empezados; la imagen de entrada la mide el servidor."""
+    unit, pixels = p.get(FAL_TOPAZ), h.get("input_image_pixels")
+    if not pixels or unit is None or abs(unit - 0.08) >= 0.0005:
+        return None
+    output = pixels * float(i.get("upscale_factor", 2)) ** 2
+    return round(0.08 * max(1, math.ceil(output / 24_000_000)), 4)
+
+
+def fal() -> dict[str, Route]:
+    return {
+        "topaz/image-upscale": Route(
+            "fal", FAL_TOPAZ,
+            Spec("fal", FAL_TOPAZ, keep=("image_url",), convert={"upscale_factor": float, "prompt": _no_prompt}),
+            fal_topaz_price,
+            notes=("$0.08 per started 24 MP of output",),
+        ),
+    }  # fmt: skip

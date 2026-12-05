@@ -48,6 +48,7 @@ cuando quieras: cada una puede abaratar las generaciones.
 | [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Todos los modelos del catálogo, incluidos los propios (Soul…); además aloja gratis tus archivos de entrada |
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 |
 | [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image |
+| [fal.ai](https://fal.ai) | `FAL_KEY` | Modelos 3D (GLB) desde una imagen o un texto: Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y H3.5, Meshy 7.1, en la página `/3d`; Ideogram 4.6 para imágenes |
 
 - **Cotiza en todos y genera en el más barato.** `/v1/estimate`, la UI y `estimate_cost` muestran cada opción, el
   ahorro frente a Higgsfield y por qué se descartó un proveedor (sin clave, sin saldo o sin equivalente exacto para
@@ -240,7 +241,7 @@ tu servidor.
 
 - **`STUDIO_PASSWORD` es obligatoria** (12 caracteres o más): la UI queda en internet y gasta tus créditos, así que cada
   página y cada llamada a la API la piden. Sin ella el contenedor no arranca.
-- Al menos una clave de proveedor: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY` o `ELEVENLABS_API_KEY` (cualquiera;
+- Al menos una clave de proveedor: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY`, `FAL_KEY` o `ELEVENLABS_API_KEY` (cualquiera;
   `ANTHROPIC_API_KEY` es opcional), como en `.env.example`.
 - Monta un volumen en `/data` (base SQLite y tus archivos). Sin él, cada redespliegue empieza vacío.
 

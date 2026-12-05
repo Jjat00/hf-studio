@@ -6,6 +6,7 @@ Cada módulo de este paquete es una familia y exporta:
   `capabilities`, `notes`, `docs_url`, `input_schema`). El id lógico sigue el estilo del catálogo
   (`google/nano-banana-2/text-to-image`) y no debe chocar con un id de Higgsfield.
 - `apimart()` y/o `kie()`: `Routes` como las de `providers/*_routes.py`, una por id lógico de `MODELS`.
+- Una tienda puede ser cualquier proveedor salvo Higgsfield (`apimart()`, `kie()`, `fal()`…).
 - `APIMART_IMAGE_MODELS` (opcional): ids de APIMart que se envían a `/v1/images/generations`.
 - `APIMART_PATHS` (opcional): `{id de APIMart: ruta}` para los que tienen su propia ruta de envío (Midjourney).
   El estado se lee igual, con `GET /v1/tasks/{id}`.
@@ -23,6 +24,12 @@ import pkgutil
 from functools import cache
 from types import ModuleType
 from typing import Any
+
+# Modelos cuyo precio en algún proveedor depende de los píxeles de la imagen de entrada: el servidor la mide al
+# cotizar (`hints["input_image_pixels"]`, api.complete_hints).
+MEASURE_IMAGE = frozenset({"topaz/image-upscale"})
+# Pistas que solo pone el servidor, midiendo: una del cliente podría bajar el precio.
+MEASURED_HINTS = ("input_video_width", "input_video_height", "input_video_fps", "input_image_pixels")
 
 
 @cache

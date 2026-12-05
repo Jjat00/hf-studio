@@ -92,7 +92,9 @@ def test_route_translates_and_prices_a_typical_request(provider, model_id, chann
         return
     out = route.translate(logical, chosen(model_id))
     assert out and None not in out.values()
-    usd = route.price(logical, {"input_video_seconds": 5, "input_audio_seconds": 5}, prices)
+    usd = route.price(
+        logical, {"input_video_seconds": 5, "input_audio_seconds": 5, "input_image_pixels": 1_000_000}, prices
+    )
     if (provider, model_id) in UNPRICED:
         assert usd is None and route.notes, f"{provider} {model_id} must explain why it has no price"
         return

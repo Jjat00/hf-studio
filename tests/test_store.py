@@ -36,13 +36,14 @@ def test_store_models_are_in_the_catalog_and_never_shadow_higgsfield():
         Draft202012Validator.check_schema(model["input_schema"])
         for key in ("title", "summary", "workflow", "family", "output", "capabilities", "notes", "docs_url"):
             assert model[key] is not None, f"{model_id}: {key}"
-        assert " — " in model["title"] and model["output"] in ("image", "video", "audio")
+        assert " — " in model["title"] and model["output"] in ("image", "video", "audio", "3d")
 
 
 @pytest.mark.parametrize("model_id", sorted(STORE))
 def test_every_store_model_has_a_store_route(model_id):
-    routes = [r for name in ("apimart", "kie") for r in routes_for(PROVIDERS[name].routes(), model_id)]
-    assert routes, f"{model_id} has no route on APIMart or KIE"
+    stores = [name for name in PROVIDERS if name != "higgsfield"]
+    routes = [r for name in stores for r in routes_for(PROVIDERS[name].routes(), model_id)]
+    assert routes, f"{model_id} has no route on {', '.join(stores)}"
 
 
 def test_apimart_sends_store_image_models_to_the_image_endpoint():

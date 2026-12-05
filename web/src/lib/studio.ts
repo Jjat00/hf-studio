@@ -59,7 +59,8 @@ export function outputOf(model: string, models: Map<string, ModelSummary>): stri
 export function reuseHref(model: string, id: string, models: Map<string, ModelSummary>) {
   if (model === VOICE_MODEL) return `/voice?reuse=${id}`;
   if (isAudioModel(model)) return `/audio?reuse=${id}`;
-  return `/${models.get(model)?.output === "image" ? "image" : "video"}?reuse=${id}`;
+  const output = models.get(model)?.output;
+  return `/${output === "image" ? "image" : output === "3d" ? "3d" : "video"}?reuse=${id}`;
 }
 
 /** Cliente del navegador: todo pasa por el proxy /api/studio, que añade la clave en el servidor. */

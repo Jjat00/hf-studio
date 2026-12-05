@@ -13,11 +13,12 @@ from ..config import Settings
 from ..higgsfield import HiggsfieldClient
 from .apimart import APIMartProvider
 from .base import Provider
+from .fal import FalProvider
 from .kie import KIEProvider
 
 # Orden de presentación; el orden de envío lo decide el precio.
 PROVIDERS: dict[str, type[Provider]] = {
-    cls.name: cls for cls in (HiggsfieldClient, APIMartProvider, KIEProvider)
+    cls.name: cls for cls in (HiggsfieldClient, APIMartProvider, KIEProvider, FalProvider)
 }
 DEFAULT_PROVIDER = HiggsfieldClient.name
 

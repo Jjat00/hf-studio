@@ -25,8 +25,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-INSTRUCTIONS = """Genera imágenes y videos con los modelos de Higgsfield, APIMart y KIE a través de HF Studio.
-Proveedores: el mismo modelo puede salir por Higgsfield, APIMart o KIE. estimate_cost cotiza todos los que
+INSTRUCTIONS = """Genera imágenes, videos y modelos 3D con Higgsfield, APIMart, KIE y fal.ai a través de HF Studio.
+Proveedores: el mismo modelo puede salir por Higgsfield, APIMart, KIE o fal.ai. estimate_cost cotiza todos los que
 tengan clave y elige el más barato (options trae cada precio, excluded el motivo de los descartados y
 savings_vs_higgsfield el ahorro); generate envía al más barato. Si ese proveedor falla sin cobrar, HF Studio
 prueba el siguiente: solo si cuesta lo mismo o menos; si cuesta más (o el precio cambió desde la
@@ -36,10 +36,14 @@ empezar (devuelve la diferencia al terminar): menciónaselo al usuario.
 provider="kie" (u otro) en estimate_cost y generate fuerza uno. providers_status muestra claves, saldos y
 los enlaces para crear cuenta o recargar. Ninguna clave es obligatoria: basta con una de cualquier proveedor;
 sin la de un proveedor, sus modelos no se ofrecen. upload_media aloja el archivo gratis en el primero con
-clave de Higgsfield, APIMart o KIE (KIE lo borra a las 24 h: súbelo de nuevo si pasa más tiempo).
+clave de Higgsfield, APIMart, KIE o fal.ai (KIE lo borra a las 24 h: súbelo de nuevo si pasa más tiempo).
 Modelos de tienda: el catálogo también trae modelos que Higgsfield no tiene y solo venden APIMart y KIE
 (Nano Banana, GPT Image, Veo 3.1, Seedream, Flux, Midjourney, Vidu…); find_models los marca con store=true.
 Necesitan la clave de APIMart o de KIE y se usan igual (estimate_cost, generate).
+3D: find_models(capability="image-to-3d" o "text-to-3d") da Trellis 2, Hunyuan3D (3 a 3.6), Tripo (H3.1 y H3.5) y Meshy 7.1, solo con la clave de
+fal.ai (FAL_KEY). La salida tiene kind "3d" (un GLB; Tripo con quad=True da FBX) y, a veces, una imagen de vista
+previa con preview=true. Para la mejor malla: una foto de un solo objeto con fondo limpio. Ideogram 4.6
+(ideogram/v4.6/text-to-image y ideogram/v4.6/edit) también va solo por fal.ai.
 Atajos: recommend_models("lo que quiere el usuario") sugiere modelos con su costo; list_presets y
 run_preset ejecutan recetas listas (primero con dry_run=True para mostrar costo y entrada final);
 generate_batch hace variantes (primero dry_run=True) y wait_generations espera varias.
@@ -156,6 +160,7 @@ MEDIA_DOMAINS = [
     "https://*.aiquickdraw.com",
     "https://*.apimart.ai",
     "https://*.kie.ai",
+    "https://*.fal.media",
 ]
 
 
@@ -232,7 +237,7 @@ def _call(method: str, path: str, **kwargs: Any) -> Any:
 def find_models(capability: str | None = None, output: str | None = None, query: str | None = None) -> dict:
     """Busca modelos. capability: text-to-video, image-to-video, first-last-frame, video-input,
     reference-to-video, image-references, audio-input, video-edit, video-extend, motion-transfer,
-    object-swap, restyle, text-to-image, edit. output: video | image. query: texto en id/título (p. ej. seedance)."""
+    object-swap, restyle, text-to-image, edit, image-to-3d, text-to-3d. output: video | image | 3d. query: texto en id/título (p. ej. seedance)."""
     params = {k: v for k, v in {"capability": capability, "output": output, "q": query}.items() if v}
     return _call("GET", "/v1/models", params=params)
 
@@ -294,8 +299,8 @@ def _local_path(path: str) -> Path:
 )
 def upload_media(path: str) -> dict:
     """Sube una imagen (jpg/png/webp/gif), video mp4 o audio wav local y devuelve una URL pública
-    para usar en campos *_url / *_urls del modelo (gratis, en Higgsfield, APIMart o KIE según las claves que
-    haya). Acepta rutas de Windows (C:\\...) si el MCP corre en WSL."""
+    para usar en campos *_url / *_urls del modelo (gratis, en Higgsfield, APIMart, KIE o fal.ai según las
+    claves que haya). Acepta rutas de Windows (C:\\...) si el MCP corre en WSL."""
     file = _local_path(path)
     if not file.is_file():
         raise ToolError(f"No existe el archivo {file}")

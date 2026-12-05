@@ -10,6 +10,7 @@ import { AudioPlayer, IconButton, StatusPill, generationCost, modelName, provide
 import { useI18n } from "@/components/i18n-provider";
 import { outputSrc, reuseHref, studio, modelMap } from "@/lib/studio";
 import type { Generation, ModelSummary } from "@/lib/types";
+import { ModelViewer, previewOf } from "./model-3d";
 
 // Mismo criterio que la API (pricing._media_kind): claves que llevan archivos de entrada.
 function mediaKind(key: string): "image" | "video" | "audio" | null {
@@ -86,7 +87,9 @@ export function GenerationDetail({ id }: { id: string }) {
         <section className="flex min-w-0 flex-col gap-4">
           {g.status === "completed" && g.outputs.length > 0 ? (
             g.outputs.map((o, i) =>
-              o.kind === "audio" ? (
+              o.preview ? null : o.kind === "3d" ? (
+                <ModelViewer key={i} out={o} poster={previewOf(g.outputs)} alt={prompt} className="aspect-square max-h-[80vh] w-full rounded-2xl bg-surface-3" />
+              ) : o.kind === "audio" ? (
                 <AudioPlayer key={i} src={outputSrc(o)} />
               ) : o.kind === "video" ? (
                 <video key={i} src={outputSrc(o)} className="max-h-[80vh] w-full rounded-2xl bg-surface-3 object-contain" controls loop playsInline />

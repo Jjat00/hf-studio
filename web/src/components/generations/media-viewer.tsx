@@ -6,9 +6,10 @@ import { createPortal } from "react-dom";
 import { useI18n } from "@/components/i18n-provider";
 import { outputSrc } from "@/lib/studio";
 import type { Output } from "@/lib/types";
+import { ModelViewer } from "./model-3d";
 
 /** Un resultado en el visor, con el modelo y el prompt de la generación de la que sale. */
-export type ViewerItem = { key: string; out: Output; title: string; caption?: string };
+export type ViewerItem = { key: string; out: Output; title: string; caption?: string; poster?: Output };
 
 /** Visor a pantalla completa: Esc cierra y las flechas (botones o ← →) pasan al resultado anterior o siguiente,
  * también de otras generaciones si el visor recibe la lista entera. */
@@ -64,7 +65,9 @@ export function MediaViewer({ items, start, onClose }: { items: ViewerItem[]; st
         </div>
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 md:px-20">
-        {out.kind === "video" ? (
+        {out.kind === "3d" ? (
+          <ModelViewer key={src} out={out} poster={item.poster} alt={caption ?? title} className="size-full max-h-full max-w-5xl" />
+        ) : out.kind === "video" ? (
           <video
             key={src}
             src={src}

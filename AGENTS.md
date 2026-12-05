@@ -13,8 +13,9 @@ owner's credits.
 2. No key is required on its own: HF Studio needs **at least one, from any provider**. `HF_API_KEY` (Higgsfield,
    format `KEY_ID:KEY_SECRET`, from https://console.higgsfield.ai), `APIMART_API_KEY` or `KIE_API_KEY` generate
    images and video (with several, each generation goes to the cheapest; `uv run hf-studio providers` shows them);
-   `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart or KIE
-   that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
+   `FAL_KEY` (fal.ai) adds 3D models (GLB from an image or a text) and Ideogram 4.6, and generates nothing else for now;
+   `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart, KIE or
+   fal.ai that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
    Spaces. **Ask the user which keys they have; never invent, print or commit them.** They go in `.env` (created
    from `.env.example`, git-ignored).
 3. Run `uv run hf-studio setup --no-input` once `.env` has at least one key. It validates the keys without spending
@@ -85,10 +86,10 @@ cd web && pnpm lint && pnpm exec next typegen && npx tsc --noEmit
 ```
 
 - Map: `api.py` (REST routes), `service.py` (generation logic), `worker.py` (queue and polling),
-  `higgsfield.py` (Higgsfield client), `elements.py` (Kling 3.0 elements: local images, refreshed URLs), `providers/` (provider contract in `base.py`, APIMart and KIE adapters; add a
+  `higgsfield.py` (Higgsfield client), `elements.py` (Kling 3.0 elements: local images, refreshed URLs), `providers/` (provider contract in `base.py`, APIMart, KIE and fal.ai adapters; add a
   provider by writing a `Provider` subclass and listing it in `registry.py`), `voice.py` and `elevenlabs_audio.py` (ElevenLabs audio), `voice_creation.py` (clone a voice from samples or design one from a description, all through the ElevenLabs API), `free_voices.py`
   (free Spanish voices with edge-tts: catalog and cached samples, used by the `/voices` page), `pricing.py`
-  (quotes), `usage.py` (spend by day, provider and model for the `/usage` page: quoted price, not the reconciled charge), `mcp_server.py` (MCP tools), `mcp_ui/generation.html` (MCP Apps chat card, plain HTML and JS that talks to the host over postMessage), `setup.py` (first run and `connect`), `launcher.py` (`start`), `store/` (models that only APIMart and KIE sell, `store: true`: one module per family with `MODELS`, its
+  (quotes), `usage.py` (spend by day, provider and model for the `/usage` page: quoted price, not the reconciled charge), `mcp_server.py` (MCP tools), `mcp_ui/generation.html` (MCP Apps chat card, plain HTML and JS that talks to the host over postMessage), `setup.py` (first run and `connect`), `launcher.py` (`start`), `store/` (models that only APIMart, KIE or fal.ai sell, `store: true`, e.g. `three_d.py` for 3D: one module per family with `MODELS`, its
   routes and price; the router never offers them to Higgsfield. A module may also add cheaper store routes to a
   Higgsfield id, as `seedream.py`, `kling_image.py`, `ltx.py` and `magi.py` do), `catalog.json` (111 model schemas,
   regenerated with `hf-studio sync-catalog`; entries whose `docs_url` is on open.higgsfield.ai are hand-written and kept), `spaces.py` (Spaces canvas: graph validation), `space_runs.py` (server-side runs of a

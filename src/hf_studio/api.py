@@ -124,7 +124,15 @@ from .katana_plan import (
 )
 from .katana_plan import build_content as katana_content
 from .katana_plan import max_cost_usd as katana_plan_max
-from .media import _head, cached_source, is_media_container, local_duration, matches_type
+from .media import (
+    _head,
+    cached_source,
+    is_media_container,
+    local_duration,
+    local_image_size,
+    local_video_probe,
+    matches_type,
+)
 from .media import download as download_media
 from .media_host import MediaHost
 from .presets import BUILTIN, render, resolve_values, variables_in
@@ -192,7 +200,7 @@ from .spaces import (
     graph_refs,
     input_kinds,
 )
-from .store import seedance_draft
+from .store import MEASURE_IMAGE, MEASURED_HINTS, seedance_draft
 from .styles import StyleCatalog
 from .usage import UsageRow, summarize
 from .voice import (
@@ -980,29 +988,57 @@ def create_app(
         return {"model": model["id"], **await request.app.state.styles.options(model["id"])}
 
     async def complete_hints(
-        request: Request, session: AsyncSession, owner: ApiClient, arguments: dict, hints: dict
-    ) -> dict:
+        request: Request, session: AsyncSession, owner: ApiClient, arguments: dict, hints: dict,
+        model_id: str | None = None,
+    ) -> dict:  # fmt: skip
         """Mide la duración de los videos y audios de entrada (si no viene en `hints`): varios proveedores
-        cobran por ella. Solo medios propios, descargados y medidos en local sin red (SSRF, revisión 28)."""
+        cobran por ella. Del primer video también el tamaño y los fps, y de la imagen de entrada su tamaño si el
+        modelo cobra por los píxeles de salida (`store.MEASURE_IMAGE`). Solo medios propios, descargados y
+        medidos en local sin red (SSRF, revisión 28)."""
         hints = dict(hints or {})
-        for key, urls, audio in (
-            ("input_video_seconds", video_urls(arguments), False),
-            ("input_audio_seconds", video_urls(arguments, AUDIO_FIELDS), True),
-        ):
-            if key in hints or not urls:
-                continue
+        # Las medidas que bajan el precio solo las pone el servidor: nunca se aceptan del cliente.
+        for key in MEASURED_HINTS:
+            hints.pop(key, None)
+        limit = settings.max_upload_bytes
+        plain = request.app.state.hf.plain
+        videos = video_urls(arguments)
+        if "input_video_seconds" not in hints and videos:
             seconds = 0.0
-            for url in urls:
+            for index, url in enumerate(videos):
                 if not await trusted_media(session, owner, url):
                     break
-                measured = await local_duration(
-                    url, request.app.state.hf.plain, settings.max_upload_bytes, audio=audio
-                )
+                probe = await local_video_probe(url, plain, limit)
+                if not probe:
+                    break
+                seconds += probe["seconds"]
+                if index == 0:
+                    for key in ("width", "height", "fps"):
+                        if key in probe:
+                            hints[f"input_video_{key}"] = probe[key]
+            else:
+                hints["input_video_seconds"] = round(seconds, 2)
+        audios = video_urls(arguments, AUDIO_FIELDS)
+        if "input_audio_seconds" not in hints and audios:
+            seconds = 0.0
+            for url in audios:
+                if not await trusted_media(session, owner, url):
+                    break
+                measured = await local_duration(url, plain, limit, audio=True)
                 if not measured:
                     break
                 seconds += measured
             else:
-                hints[key] = round(seconds, 2)
+                hints["input_audio_seconds"] = round(seconds, 2)
+        image = arguments.get("image_url")
+        if (
+            model_id in MEASURE_IMAGE
+            and "input_image_pixels" not in hints
+            and isinstance(image, str)
+            and await trusted_media(session, owner, image)
+        ):
+            size = await local_image_size(image, plain, limit)
+            if size:
+                hints["input_image_pixels"] = size[0] * size[1]
         # Peso de las imágenes de entrada que se subieron a HF Studio (las ajenas no se miden): Muse rechaza
         # referencias que sumen más de 11 MB y así se avisa al cotizar, no al enviar. Se mide siempre: una
         # pista del cliente puede subir el peso conocido, nunca bajarlo.
@@ -1026,7 +1062,7 @@ def create_app(
         request: Request, session: AsyncSession, owner: ApiClient, model: dict, arguments: dict, hints: dict,
         provider: str | None = None,
     ) -> Plan:  # fmt: skip
-        hints = await complete_hints(request, session, owner, arguments, hints)
+        hints = await complete_hints(request, session, owner, arguments, hints, model["id"])
         await request.app.state.styles.check(model["id"], arguments)
         # Una petición nueva solo cita elementos vivos; sus imágenes las pone el router desde la base, nunca
         # el cliente (las pistas no llevan elementos).

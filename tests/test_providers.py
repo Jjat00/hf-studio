@@ -33,7 +33,7 @@ def mock(handler) -> httpx.MockTransport:
 
 
 def test_registry_declares_links_and_keys():
-    assert list(PROVIDERS) == ["higgsfield", "apimart", "kie"]
+    assert list(PROVIDERS) == ["higgsfield", "apimart", "kie", "fal"]
     for cls in PROVIDERS.values():
         assert cls.env_var and cls.key_url.startswith("https://") and cls.signup_url.startswith("https://")
     assert not any(cls.required for cls in PROVIDERS.values())  # basta la clave de cualquiera

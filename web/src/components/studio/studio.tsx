@@ -28,7 +28,7 @@ import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } fro
 import { GenerationCard } from "@/components/generations/generation-card";
 import { useI18n } from "@/components/i18n-provider";
 import { useGenerations } from "@/components/generations/use-generations";
-import { IMAGE_TABS, VIDEO_TABS, type Mode } from "@/lib/modes";
+import { IMAGE_TABS, THREE_D_TABS, VIDEO_TABS, type Mode } from "@/lib/modes";
 import { ElementPicker } from "@/components/studio/element-picker";
 import { StylePicker } from "@/components/studio/style-picker";
 import { ElementRefsPicker, elementMention, type ElementRefs } from "@/components/studio/element-refs";
@@ -59,9 +59,9 @@ function loadDetail(id: string) {
 }
 
 /** Recibe solo el tipo de salida: los modos llevan funciones y no pueden cruzar de servidor a cliente. */
-export function Studio({ output }: { output: "video" | "image" }) {
+export function Studio({ output }: { output: "video" | "image" | "3d" }) {
   const { t, pick } = useI18n();
-  const tabs = output === "video" ? VIDEO_TABS : IMAGE_TABS;
+  const tabs = output === "video" ? VIDEO_TABS : output === "3d" ? THREE_D_TABS : IMAGE_TABS;
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -405,7 +405,8 @@ export function Studio({ output }: { output: "video" | "image" }) {
 
   // Imagen, como en Higgsfield desde noviembre de 2026: el lienzo ocupa todo y el compositor va abajo, con el prompt y
   // los ajustes en chips (cada uno abre su control). Video conserva el panel izquierdo, que Higgsfield también mantiene.
-  if (output === "image") {
+  // El 3D usa el mismo lienzo que imagen: su entrada es una imagen o un texto.
+  if (output !== "video") {
     const mediaCount = media.reduce((n, f) => {
       const v = values[f.key];
       return n + (Array.isArray(v) ? v.length : v ? 1 : 0);
@@ -514,7 +515,7 @@ export function Studio({ output }: { output: "video" | "image" }) {
                       onChange={(e) => setValue("prompt", e.target.value || undefined)}
                       onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && submit()}
                       rows={2}
-                      placeholder={t.studio.placeholderImage}
+                      placeholder={output === "3d" ? t.studio.placeholder3d : t.studio.placeholderImage}
                       className={clsx(
                         "w-full resize-none bg-transparent px-1 pt-1 text-[15px] leading-relaxed outline-none placeholder:text-fg-4",
                         errors.prompt && "placeholder:text-danger/70",
@@ -724,7 +725,7 @@ export function Studio({ output }: { output: "video" | "image" }) {
                     onChange={(e) => setValue("prompt", e.target.value || undefined)}
                     onKeyDown={(e) => (e.metaKey || e.ctrlKey) && e.key === "Enter" && submit()}
                     rows={4}
-                    placeholder={output === "video" ? t.studio.placeholderVideo : t.studio.placeholderImage}
+                    placeholder={t.studio.placeholderVideo}
                     className="w-full resize-none bg-transparent text-[16px] leading-relaxed tracking-[-0.01em] outline-none placeholder:text-fg-4"
                   />
                   <div className="flex items-center justify-between text-xs text-fg-3">

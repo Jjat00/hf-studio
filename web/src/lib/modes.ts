@@ -242,3 +242,39 @@ export const IMAGE_TABS: Tab[] = [
     ],
   },
 ];
+
+const is3d = (m: ModelSummary) => m.output === "3d";
+
+export const THREE_D_TABS: Tab[] = [
+  {
+    key: "create",
+    label: l("Crear 3D", "Create 3D"),
+    empty: {
+      title: l("De una foto a un modelo 3D listo para usar", "From one photo to a ready-to-use 3D model"),
+      steps: [
+        { title: l("Sube una imagen o descríbelo", "Upload an image or describe it"), body: l("Un solo objeto, centrado y con fondo limpio da el mejor resultado.", "One object, centered on a plain background, gives the best result.") },
+        { title: l("Elige el modelo", "Pick a model"), body: l("Tripo, Hunyuan3D, Meshy o Trellis, todos con fal.ai.", "Tripo, Hunyuan3D, Meshy or Trellis, all through fal.ai.") },
+        { title: generate, body: l("Gíralo en el visor y descarga el GLB para Blender, Unity, la web o impresión 3D.", "Spin it in the viewer and download the GLB for Blender, Unity, the web or 3D printing.") },
+      ],
+    },
+    modes: [
+      {
+        key: "image",
+        label: l("Imagen a 3D", "Image to 3D"),
+        icon: "image",
+        defaultModel: "microsoft/trellis-2/image-to-3d",
+        filter: (m) => is3d(m) && has(m, "image-to-3d"),
+        hero: { title: l("Imagen a 3D", "Image to 3D"), subtitle: l("Convierte una foto en una malla con textura", "Turn a photo into a textured mesh"), tone: "violet", art: "/art/object-swap.webp" },
+        labels: { image_url: [l("Añade la imagen del objeto", "Add the object image"), l("Un objeto, fondo limpio · JPG, PNG o WEBP", "One object, plain background · JPG, PNG or WEBP")] },
+      },
+      {
+        key: "text",
+        label: l("Texto a 3D", "Text to 3D"),
+        icon: "type",
+        defaultModel: "tripo/h3.1/text-to-3d",
+        filter: (m) => is3d(m) && has(m, "text-to-3d"),
+        hero: { title: l("Texto a 3D", "Text to 3D"), subtitle: l("Describe un objeto y recíbelo en 3D", "Describe an object and get it in 3D"), tone: "blue", art: "/art/text-to-image.webp" },
+      },
+    ],
+  },
+];

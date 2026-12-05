@@ -54,7 +54,7 @@ def test_set_env_replaces_active_or_commented_lines_and_appends_new_ones(tmp_pat
 
 
 def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):
-    answers = iter(["id:secret", "am-key", "", ""])  # Higgsfield sí, APIMart sí, KIE no, ElevenLabs no
+    answers = iter(["id:secret", "am-key", "", "", ""])  # Higgsfield sí, APIMart sí, KIE, fal y ElevenLabs no
     monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: next(answers))
     assert setup.ensure_env(interactive=True)
     values = setup.read_env(repo / ".env")
@@ -65,9 +65,10 @@ def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):
 @pytest.mark.parametrize(
     ("answers", "saved"),
     [
-        (["", "", "kie-key", ""], "KIE_API_KEY"),
-        (["", "am-key", "", ""], "APIMART_API_KEY"),
-        (["", "", "", "el-key"], "ELEVENLABS_API_KEY"),
+        (["", "", "kie-key", "", ""], "KIE_API_KEY"),
+        (["", "am-key", "", "", ""], "APIMART_API_KEY"),
+        (["", "", "", "fal-key", ""], "FAL_KEY"),
+        (["", "", "", "", "el-key"], "ELEVENLABS_API_KEY"),
     ],
 )
 def test_any_single_key_is_enough(repo, monkeypatch, answers, saved):
@@ -82,7 +83,10 @@ def test_skipping_every_key_asks_once_more_and_then_fails(repo, monkeypatch):
     asked = []
     monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: asked.append(prompt) or "")
     assert not setup.ensure_env(interactive=True)
-    assert asked == ["HF_API_KEY: ", "APIMART_API_KEY: ", "KIE_API_KEY: ", "ELEVENLABS_API_KEY: "] * 2
+    assert (
+        asked
+        == ["HF_API_KEY: ", "APIMART_API_KEY: ", "KIE_API_KEY: ", "FAL_KEY: ", "ELEVENLABS_API_KEY: "] * 2
+    )
 
 
 def test_without_a_terminal_it_never_prompts(repo, monkeypatch):
@@ -256,7 +260,7 @@ def test_missing_keys_are_offered_on_the_first_run_only(repo, monkeypatch):
     (repo / ".env").unlink()
     monkeypatch.setenv("HF_API_KEY", "id:secret")
     assert setup.ensure_env(interactive=True)
-    assert asked == ["APIMART_API_KEY: ", "KIE_API_KEY: ", "ELEVENLABS_API_KEY: "]
+    assert asked == ["APIMART_API_KEY: ", "KIE_API_KEY: ", "FAL_KEY: ", "ELEVENLABS_API_KEY: "]
 
 
 def test_launching_the_agent_cli_can_fail_without_a_traceback(monkeypatch):
@@ -315,7 +319,7 @@ def test_a_rejected_key_is_asked_again(repo, monkeypatch, capsys):
 
 
 def test_giving_up_saves_nothing(repo, monkeypatch):
-    answers = iter(["bad:1", "", "", "", "", "", "", "", ""])
+    answers = iter(["bad:1"] + [""] * 12)
     monkeypatch.setattr(setup, "masked_input", lambda prompt: next(answers))
     assert not setup.ensure_env(interactive=True, validate=lambda cls, k: False)
     assert setup.read_env(repo / ".env")["HF_API_KEY"] == ""

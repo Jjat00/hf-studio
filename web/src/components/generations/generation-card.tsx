@@ -12,6 +12,7 @@ import type { Locale } from "@/lib/i18n";
 import { workflowLabel } from "@/lib/i18n/workflow";
 import { approxUsd, formatUsd, modelLabel, outputSrc, studio, VOICE_MODEL } from "@/lib/studio";
 import type { Generation, ModelSummary } from "@/lib/types";
+import { ModelTile, previewOf } from "./model-3d";
 
 const RATIO: Record<string, string> = {
   "16:9": "16 / 9",
@@ -59,7 +60,7 @@ export function AudioPlayer({ src }: { src: string }) {
 }
 
 // Nombres de los proveedores (registry.py); uno nuevo se muestra con su id hasta añadirlo aquí.
-export const PROVIDER_TITLES: Record<string, string> = { higgsfield: "Higgsfield", apimart: "APIMart", kie: "KIE", elevenlabs: "ElevenLabs" };
+export const PROVIDER_TITLES: Record<string, string> = { higgsfield: "Higgsfield", apimart: "APIMart", kie: "KIE", fal: "fal.ai", elevenlabs: "ElevenLabs" };
 
 export function providerTitle(name: string | undefined) {
   return name ? (PROVIDER_TITLES[name] ?? name) : "";
@@ -109,7 +110,8 @@ function viewerItems(list: Generation[], locale: Locale, models?: Map<string, Mo
     if (x.status !== "completed") return [];
     const caption = typeof x.input.prompt === "string" && x.input.prompt ? x.input.prompt : undefined;
     const title = modelName(x.model, locale, models);
-    return x.outputs.flatMap((out, j) => (out.kind === "audio" ? [] : [{ key: `${x.id}:${j}`, out, title, caption }]));
+    const poster = previewOf(x.outputs);
+    return x.outputs.flatMap((out, j) => (out.kind === "audio" || out.preview ? [] : [{ key: `${x.id}:${j}`, out, title, caption, poster }]));
   });
 }
 
@@ -175,7 +177,9 @@ export function GenerationCard({
             onClick={() => setViewing(true)}
             className="group/media relative block w-full cursor-zoom-in"
           >
-            {main.kind === "video" ? (
+            {main.kind === "3d" ? (
+              <ModelTile poster={previewOf(g.outputs)} alt={prompt} className="aspect-square w-full" />
+            ) : main.kind === "video" ? (
               <>
                 <video
                   src={outputSrc(main)}

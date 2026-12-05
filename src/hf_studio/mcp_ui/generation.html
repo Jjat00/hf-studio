@@ -282,6 +282,12 @@
     if (mediaCache.has(key)) return mediaCache.get(key);
     const box = el("div");
     const kind = out.kind || "image";
+    if (kind === "3d") {
+      // Una malla GLB pesa decenas de MB y la tarjeta no la puede girar: su vista previa (si la hay) va aparte.
+      box.appendChild(el("div", "note", "Modelo 3D (GLB) listo. Ábrelo en HF Studio para girarlo o descárgalo."));
+      mediaCache.set(key, box);
+      return box;
+    }
     const make = () => {
       if (kind === "video") { const v = el("video"); v.controls = true; v.playsInline = true; v.loop = true; v.preload = "metadata"; return v; }
       if (kind === "audio") { const a = el("audio"); a.controls = true; a.preload = "metadata"; return a; }

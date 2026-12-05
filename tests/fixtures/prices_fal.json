@@ -1,0 +1,17 @@
+{
+  "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d": 0.375,
+  "fal-ai/hunyuan3d-v3/text-to-3d": 0.375,
+  "fal-ai/topaz/upscale/video": 0.01,
+  "fal-ai/trellis-2": 0.25,
+  "hunyuan-3d/v3.6/image-to-3d": 1.4,
+  "hunyuan-3d/v3.6/text-to-3d": 2.0,
+  "ideogram/v4.6": 0.06,
+  "ideogram/v4.6/edit": 0.06,
+  "meshy/v7.1/image-to-3d": 0.8,
+  "meshy/v7.1/text-to-3d": 0.8,
+  "topaz/upscale/image/precision": 0.08,
+  "tripo3d/h3.1/image-to-3d": 0.3,
+  "tripo3d/h3.1/text-to-3d": 0.2,
+  "tripo3d/h3.5/image-to-3d": 0.4,
+  "tripo3d/h3.5/text-to-3d": 0.4
+}
