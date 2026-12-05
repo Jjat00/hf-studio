@@ -460,3 +460,41 @@ async def test_topaz_video_on_fal_is_quoted_from_the_measured_video(studio, clip
     assert ui["usd"] == 0.02, ui
     cheat = {**body, "hints": {"input_video_height": 100, "input_video_width": 100, "input_video_fps": 1}}
     assert (await http.post("/v1/estimate", json=cheat)).json()["usd"] == 0.02
+
+
+async def test_only_models_billed_by_size_download_a_video_whose_length_is_known(studio, clip, monkeypatch):
+    """La UI manda la duración: un modelo que no cobra por tamaño no vuelve a descargar el video al cotizar."""
+    import hf_studio.api as api_module
+
+    _, http, _ = studio
+    up = await http.post("/v1/uploads", files={"file": ("clip.mp4", clip.read_bytes(), "video/mp4")})
+    probes = []
+    real = api_module.local_video_probe
+
+    async def counting(*args, **kwargs):
+        probes.append(args[0])
+        return await real(*args, **kwargs)
+
+    monkeypatch.setattr(api_module, "local_video_probe", counting)
+    video = up.json()["url"]
+    other = {"model": "kie/video-upscale", "input": {"video_url": video}, "hints": {"input_video_seconds": 2}}
+    await http.post("/v1/estimate", json=other)
+    assert probes == []
+    topaz = {
+        "model": "topaz/video-upscale",
+        "input": {"video_url": video},
+        "hints": {"input_video_seconds": 2},
+    }
+    await http.post("/v1/estimate", json=topaz)
+    assert probes == [video]
+
+
+async def test_3d_is_a_valid_output_filter(studio):
+    _, http, _ = studio
+    found = await http.get("/v1/models", params={"output": "3d"})
+    assert found.status_code == 200, found.text
+    models = found.json()
+    items = models["models"] if isinstance(models, dict) else models
+    assert items and all(m["output"] == "3d" for m in items)
+    rec = await http.get("/v1/recommend", params={"task": "un modelo 3D de una silla", "output": "3d"})
+    assert rec.status_code == 200, rec.text

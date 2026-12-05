@@ -200,7 +200,7 @@ from .spaces import (
     graph_refs,
     input_kinds,
 )
-from .store import MEASURE_IMAGE, MEASURED_HINTS, seedance_draft
+from .store import MEASURE_IMAGE, MEASURE_VIDEO, MEASURED_HINTS, seedance_draft
 from .styles import StyleCatalog
 from .usage import UsageRow, summarize
 from .voice import (
@@ -953,7 +953,7 @@ def create_app(
             description="text-to-video, image-to-video, first-last-frame, "
             "video-input, reference-to-video, image-references, video-edit, …",
         ),
-        output: str | None = Query(None, pattern="^(video|image|audio)$"),
+        output: str | None = Query(None, pattern="^(video|image|audio|3d)$"),
         q: str | None = Query(None, description="Texto en el id o título"),
     ) -> dict:
         models = catalog.search(capability, output, q)
@@ -1002,9 +1002,13 @@ def create_app(
         limit = settings.max_upload_bytes
         plain = request.app.state.hf.plain
         videos = video_urls(arguments)
-        # La duración puede venir del cliente (la UI la mide en el navegador); el tamaño y los fps del primer
-        # video los mide siempre el servidor, porque bajan el precio.
-        wanted = videos if "input_video_seconds" not in hints else videos[:1]
+        # La duración puede venir del cliente (la UI la mide en el navegador). El tamaño y los fps del primer
+        # video, que bajan el precio, los mide el servidor: de paso al medir la duración, o con una descarga
+        # aparte solo si el modelo cobra por ellos (`store.MEASURE_VIDEO`).
+        if "input_video_seconds" not in hints:
+            wanted = videos
+        else:
+            wanted = videos[:1] if model_id in MEASURE_VIDEO else []
         seconds = 0.0
         for index, url in enumerate(wanted):
             if not await trusted_media(session, owner, url):
@@ -1190,7 +1194,7 @@ def create_app(
         catalog: CatalogDep,
         task: str = Query(min_length=3, max_length=500, description="Qué quieres crear, en lenguaje natural"),
         limit: int = Query(5, ge=1, le=10),
-        output: str | None = Query(None, pattern="^(video|image)$"),
+        output: str | None = Query(None, pattern="^(video|image|3d)$"),
     ) -> dict:
         """Sugiere modelos para una tarea, con el costo de una configuración estándar."""
 

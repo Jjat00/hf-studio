@@ -264,7 +264,7 @@ export const THREE_D_TABS: Tab[] = [
         icon: "image",
         defaultModel: "microsoft/trellis-2/image-to-3d",
         filter: (m) => is3d(m) && has(m, "image-to-3d"),
-        hero: { title: l("Imagen a 3D", "Image to 3D"), subtitle: l("Convierte una foto en una malla con textura", "Turn a photo into a textured mesh"), tone: "violet", art: "/art/object-swap.webp" },
+        hero: { title: l("Imagen a 3D", "Image to 3D"), subtitle: l("Convierte una foto en una malla con textura", "Turn a photo into a textured mesh"), tone: "violet", art: "/art/3d.webp" },
         labels: { image_url: [l("Añade la imagen del objeto", "Add the object image"), l("Un objeto, fondo limpio · JPG, PNG o WEBP", "One object, plain background · JPG, PNG or WEBP")] },
       },
       {
@@ -273,7 +273,7 @@ export const THREE_D_TABS: Tab[] = [
         icon: "type",
         defaultModel: "tripo/h3.1/text-to-3d",
         filter: (m) => is3d(m) && has(m, "text-to-3d"),
-        hero: { title: l("Texto a 3D", "Text to 3D"), subtitle: l("Describe un objeto y recíbelo en 3D", "Describe an object and get it in 3D"), tone: "blue", art: "/art/text-to-image.webp" },
+        hero: { title: l("Texto a 3D", "Text to 3D"), subtitle: l("Describe un objeto y recíbelo en 3D", "Describe an object and get it in 3D"), tone: "blue", art: "/art/3d.webp" },
       },
     ],
   },
