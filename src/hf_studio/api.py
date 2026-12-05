@@ -1002,20 +1002,23 @@ def create_app(
         limit = settings.max_upload_bytes
         plain = request.app.state.hf.plain
         videos = video_urls(arguments)
-        if "input_video_seconds" not in hints and videos:
-            seconds = 0.0
-            for index, url in enumerate(videos):
-                if not await trusted_media(session, owner, url):
-                    break
-                probe = await local_video_probe(url, plain, limit)
-                if not probe:
-                    break
-                seconds += probe["seconds"]
-                if index == 0:
-                    for key in ("width", "height", "fps"):
-                        if key in probe:
-                            hints[f"input_video_{key}"] = probe[key]
-            else:
+        # La duración puede venir del cliente (la UI la mide en el navegador); el tamaño y los fps del primer
+        # video los mide siempre el servidor, porque bajan el precio.
+        wanted = videos if "input_video_seconds" not in hints else videos[:1]
+        seconds = 0.0
+        for index, url in enumerate(wanted):
+            if not await trusted_media(session, owner, url):
+                break
+            probe = await local_video_probe(url, plain, limit)
+            if not probe:
+                break
+            seconds += probe["seconds"]
+            if index == 0:
+                for key in ("width", "height", "fps"):
+                    if key in probe:
+                        hints[f"input_video_{key}"] = probe[key]
+        else:
+            if wanted and "input_video_seconds" not in hints:
                 hints["input_video_seconds"] = round(seconds, 2)
         audios = video_urls(arguments, AUDIO_FIELDS)
         if "input_audio_seconds" not in hints and audios:

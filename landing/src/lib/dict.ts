@@ -11,18 +11,18 @@ const es = {
     eyebrow: "Open source · MIT · en tu máquina o tu nube",
     title1: "Todos los modelos de IA",
     title2: "al precio más bajo",
-    body: "Video, imagen y audio con 261 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart y KIE. Con tus claves y sin suscripción: pagas solo lo que generas.",
+    body: "Video, imagen, audio y modelos 3D con 331 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart, KIE y fal.ai. Con tus claves y sin suscripción: pagas solo lo que generas.",
     ctaInstall: "Instálalo gratis",
     ctaModels: "Ver los modelos",
     credit: "Generado con HF Studio",
     agentTitle: "O pégale esto a tu agente",
     agentHint: "Claude Code, Codex, Cursor… lo instala, te pide las claves y se conecta.",
     agentPrompt:
-      "Quiero usar HF Studio, un estudio de IA open source para generar video, imagen y audio. Lee {llms} y sigue sus pasos para instalarlo en mi computador y conectarlo contigo por MCP. Revisa primero qué me falta (uv, Node.js, ffmpeg) y ayúdame a instalarlo. Luego pídeme las claves de los proveedores y dime dónde sacar cada una: ninguna es obligatoria por sí sola, basta con una de cualquier proveedor: Higgsfield, APIMart o KIE generan imagen y video (con varias, HF Studio cotiza en todas y genera en la más barata que tenga saldo) y ElevenLabs activa la voz, la música y los efectos. Nunca muestres las claves ni las subas a git. Al terminar, dime qué puedo pedirte y, antes de generar cualquier cosa, dime cuánto cuesta y espera mi OK.",
+      "Quiero usar HF Studio, un estudio de IA open source para generar video, imagen y audio. Lee {llms} y sigue sus pasos para instalarlo en mi computador y conectarlo contigo por MCP. Revisa primero qué me falta (uv, Node.js, ffmpeg) y ayúdame a instalarlo. Luego pídeme las claves de los proveedores y dime dónde sacar cada una: ninguna es obligatoria por sí sola, basta con una de cualquier proveedor: Higgsfield, APIMart o KIE generan imagen y video (con varias, HF Studio cotiza en todas y genera en la más barata que tenga saldo), fal.ai añade modelos 3D e Ideogram 4.6 y ElevenLabs activa la voz, la música y los efectos. Nunca muestres las claves ni las subas a git. Al terminar, dime qué puedo pedirte y, antes de generar cualquier cosa, dime cuánto cuesta y espera mi OK.",
   },
   stats: [
-    { value: "261", label: "modelos de video e imagen" },
-    { value: "3", label: "proveedores, el más barato primero" },
+    { value: "331", label: "modelos de video, imagen y 3D" },
+    { value: "4", label: "proveedores, el más barato primero" },
     { value: "89", label: "herramientas MCP para tus agentes" },
     { value: "$0", label: "de suscripción" },
   ],
@@ -47,7 +47,7 @@ const es = {
   },
   caps: {
     title: "Cada forma de crear video e imagen",
-    body: "261 modelos: los 91 de Higgsfield y 170 que solo venden APIMart y KIE (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
+    body: "331 modelos: los 115 de Higgsfield y 216 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
     items: [
       { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance, Kling, Wan, Hailuo, Vidu, Runway, LTX, Grok Imagine…" },
       { art: "frames", title: "Inicio y final", desc: "Das el primer y el último fotograma; el modelo anima el resto." },
@@ -58,6 +58,9 @@ const es = {
       { art: "object-swap", title: "Genjutsu", desc: "Sustituye una persona u objeto, o cambia el estilo (anime, stop motion, 3D) con el mismo movimiento." },
       { art: "text-to-image", title: "Texto a imagen", desc: "Nano Banana, GPT Image, Midjourney, Seedream, FLUX, Imagen 4, Soul, Ideogram y más, y Ads Studio para anuncios desde un brief." },
       { art: "image-edit", title: "Editar imagen", desc: "Retoca o recompone una imagen con una frase." },
+      { art: "text-in-image", title: "Texto dentro de la imagen", desc: "Pósters, logos y letreros con el texto bien escrito, con Ideogram 4.6 desde 0,008 USD." },
+      { art: "upscale", title: "Mejorar resolución", desc: "Topaz y los escaladores de KIE para fotos y videos, hasta 4K. Si KIE falla, pasa a fal.ai." },
+      { art: "3d", title: "Imagen o texto a 3D", desc: "Un modelo 3D (GLB) para girar y descargar, con Tripo, Hunyuan3D, Meshy o Trellis, desde 0,10 USD." },
     ],
   },
   spaces: {
@@ -240,18 +243,18 @@ const en: Dict = {
     eyebrow: "Open source · MIT · on your machine or your cloud",
     title1: "Every AI model",
     title2: "at the lowest price",
-    body: "Video, image and audio with 261 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart and KIE. Your own keys, no subscription: you only pay for what you generate.",
+    body: "Video, image, audio and 3D models with 331 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart, KIE and fal.ai. Your own keys, no subscription: you only pay for what you generate.",
     ctaInstall: "Install it free",
     ctaModels: "See the models",
     credit: "Made with HF Studio",
     agentTitle: "Or paste this into your agent",
     agentHint: "Claude Code, Codex, Cursor… it installs it, asks for your keys and connects itself.",
     agentPrompt:
-      "I want to use HF Studio, an open-source AI studio for video, image and audio. Read {llms} and follow its steps to install it on my computer and connect it to you over MCP. First check what I'm missing (uv, Node.js, ffmpeg) and help me install it. Then ask me for the provider keys and tell me where to get each one: none is required on its own, one from any provider is enough: Higgsfield, APIMart or KIE generate image and video (with several, HF Studio quotes all of them and generates on the cheapest one that has balance) and ElevenLabs enables voice, music and sound effects. Never print the keys or commit them. When you're done, tell me what I can ask you for, and before generating anything, tell me the price and wait for my OK.",
+      "I want to use HF Studio, an open-source AI studio for video, image and audio. Read {llms} and follow its steps to install it on my computer and connect it to you over MCP. First check what I'm missing (uv, Node.js, ffmpeg) and help me install it. Then ask me for the provider keys and tell me where to get each one: none is required on its own, one from any provider is enough: Higgsfield, APIMart or KIE generate image and video (with several, HF Studio quotes all of them and generates on the cheapest one that has balance), fal.ai adds 3D models and Ideogram 4.6, and ElevenLabs enables voice, music and sound effects. Never print the keys or commit them. When you're done, tell me what I can ask you for, and before generating anything, tell me the price and wait for my OK.",
   },
   stats: [
-    { value: "261", label: "video and image models" },
-    { value: "3", label: "providers, cheapest first" },
+    { value: "331", label: "video, image and 3D models" },
+    { value: "4", label: "providers, cheapest first" },
     { value: "89", label: "MCP tools for your agents" },
     { value: "$0", label: "subscription" },
   ],
@@ -276,7 +279,7 @@ const en: Dict = {
   },
   caps: {
     title: "Every way to make video and images",
-    body: "261 models: Higgsfield's 91 plus 170 that only APIMart and KIE sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
+    body: "331 models: Higgsfield's 115 plus 216 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
     items: [
       { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance, Kling, Wan, Hailuo, Vidu, Runway, LTX, Grok Imagine…" },
       { art: "frames", title: "First & last frame", desc: "Give the first and last frame; the model animates the rest." },
@@ -287,6 +290,9 @@ const en: Dict = {
       { art: "object-swap", title: "Genjutsu", desc: "Swap a person or an object, or restyle the clip (anime, stop motion, 3D) with the same motion." },
       { art: "text-to-image", title: "Text to image", desc: "Nano Banana, GPT Image, Midjourney, Seedream, FLUX, Imagen 4, Soul, Ideogram and more, plus Ads Studio for ads from a brief." },
       { art: "image-edit", title: "Image edit", desc: "Retouch or recompose an image with one sentence." },
+      { art: "text-in-image", title: "Text in the image", desc: "Posters, logos and signs with correctly spelled text, with Ideogram 4.6 from $0.008." },
+      { art: "upscale", title: "Upscale", desc: "Topaz and KIE's upscalers for photos and videos, up to 4K. If KIE fails, it moves to fal.ai." },
+      { art: "3d", title: "Image or text to 3D", desc: "A 3D model (GLB) to spin and download, with Tripo, Hunyuan3D, Meshy or Trellis, from $0.10." },
     ],
   },
   spaces: {

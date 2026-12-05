@@ -369,7 +369,7 @@ Next.js 16 y Tailwind 4, con un look inspirado en higgsfield.ai. El logo, el nom
   Apps (con los flujos publicados en `/flows/<id>`), Spaces (`/spaces`), Biblioteca (con detalle en
   `/history/<id>`), Uso (`/usage`: gasto por día, proveedor y modelo, y el saldo de cada proveedor), Modelos
   (`/models`) y MCP.
-- **Formularios:** se generan desde el `input_schema` de cada modelo, así que los 261 modelos funcionan sin código
+- **Formularios:** se generan desde el `input_schema` de cada modelo, así que los 331 modelos funcionan sin código
   específico. El formato muestra un rectángulo con su proporción.
 - **Voz** (`/voice`): elige un video, marca el tramo sobre la línea de tiempo, busca una voz (tu cuenta o la
   biblioteca pública de ElevenLabs, con escucha previa), añade un efecto y decide cuánto del audio original se oye.

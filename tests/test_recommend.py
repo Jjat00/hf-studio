@@ -24,3 +24,14 @@ def test_a_named_model_is_found_by_its_name_and_version():
         "openai/gpt-image-2.6/flare/text-to-image"
     }
     assert named_models("un video épico de naves con sonido", pool) == []
+
+
+def test_3d_means_a_mesh_only_when_asked_for_one():
+    from hf_studio.recommend import parse_task
+
+    assert parse_task("convierte esta foto en un modelo 3D")["capabilities"] == ["image-to-3d"]
+    assert parse_task("una malla de una silla")["output"] == "3d"
+    assert parse_task("turn this photo into 3D")["output"] == "3d"
+    # Un video o una imagen con aspecto 3D no es un modelo 3D.
+    assert parse_task("Quiero un video de animación 3D de una silla")["output"] == "video"
+    assert parse_task("Create a 3D rendered image of a chair")["output"] == "image"

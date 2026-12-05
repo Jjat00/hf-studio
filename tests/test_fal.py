@@ -455,5 +455,8 @@ async def test_topaz_video_on_fal_is_quoted_from_the_measured_video(studio, clip
     body = {"model": "topaz/video-upscale", "input": {"video_url": up.json()["url"], "upscale_factor": 1}}
     quote = (await http.post("/v1/estimate", json=body)).json()
     assert quote["provider"] == "fal" and quote["usd"] == 0.02, quote  # 2 s a 720p y 30 fps
+    # La UI manda la duración que midió el navegador: el tamaño y los fps los mide igual el servidor.
+    ui = (await http.post("/v1/estimate", json={**body, "hints": {"input_video_seconds": 2}})).json()
+    assert ui["usd"] == 0.02, ui
     cheat = {**body, "hints": {"input_video_height": 100, "input_video_width": 100, "input_video_fps": 1}}
     assert (await http.post("/v1/estimate", json=cheat)).json()["usd"] == 0.02

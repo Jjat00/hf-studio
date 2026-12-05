@@ -10,7 +10,7 @@ const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], 
 
 const title = "HF Studio · Todos los modelos de IA al precio más bajo, open source";
 const description =
-  "Estudio de IA open source: 261 modelos de video e imagen (Nano Banana, GPT Image, Veo 3.1, Seedance, Kling…) por el proveedor más barato (Higgsfield, APIMart o KIE), voz, música y efectos con ElevenLabs, y un servidor MCP para Claude Code y Codex. Ves la cotización en USD antes de generar y pagas solo lo que usas.";
+  "Estudio de IA open source: 331 modelos de video, imagen y 3D (Nano Banana, GPT Image, Veo 3.1, Seedance, Kling, Ideogram 4.6…) por el proveedor más barato (Higgsfield, APIMart, KIE o fal.ai), voz, música y efectos con ElevenLabs, y un servidor MCP para Claude Code y Codex. Ves la cotización en USD antes de generar y pagas solo lo que usas.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

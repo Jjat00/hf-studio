@@ -292,6 +292,9 @@ const CAP_MEDIA: Record<string, { type: "video" | "image"; src: string; position
   "object-swap": { type: "image", src: "cap-genjutsu", position: "object-[50%_40%]" },
   "text-to-image": { type: "image", src: "capuchino", position: "object-[50%_62%]" },
   "image-edit": { type: "image", src: "tienda-chicle", position: "object-[50%_25%]" },
+  "text-in-image": { type: "image", src: "cap-texto" },
+  upscale: { type: "image", src: "cap-upscale" },
+  "3d": { type: "image", src: "cap-3d" },
 };
 
 function Capabilities() {

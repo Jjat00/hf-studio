@@ -60,7 +60,12 @@ GENERIC = {
     "la", "usa", "use", "using", "quiero", "want", "model", "modelo", "for", "por", "en", "in", "a", "y",
 }  # fmt: skip
 TOKEN = r"[a-z0-9]+(?:\.[0-9]+)?"
-THREE_D_WORDS = r"\b3d\b|tridimensional|three[- ]dimensional|\bmalla|\bmesh|\bglb\b"
+THREE_D_WORDS = r"\b3d\b|tridimensional|three[- ]dimensional"
+# Un archivo o modelo 3D, no una imagen o un video con aspecto 3D («video de animación 3D», «render 3D»).
+MESH_WORDS = (
+    r"\bmalla|\bmesh|\bglb\b|\bfbx\b|modelo\s+(?:en\s+)?3d|3d\s+model|objeto\s+3d|3d\s+object|"
+    r"imprimi\w*\s+(?:en\s+)?3d|3d[- ]print|\b(?:en|into)\s+(?:un\s+|a\s+)?3d\b"
+)
 
 
 def _tokens(text: str) -> set[str]:
@@ -112,9 +117,10 @@ def parse_task(task: str) -> dict:
     )
     wants_image = bool(re.search(IMAGE_WORDS, t)) and not wants_video
     output = "video" if wants_video else "image" if wants_image else None
-    if re.search(THREE_D_WORDS, t):  # «convierte esta foto en un modelo 3D», «una malla de una silla»
+    # «convierte esta foto en un modelo 3D», «una malla de una silla»; «3D» suelto solo si no pidió video ni imagen.
+    if re.search(MESH_WORDS, t) or (re.search(THREE_D_WORDS, t) and output is None):
         output = "3d"
-        if re.search(r"foto|imagen|image|photo|picture|render", t):
+        if re.search(r"foto|imagen|image|photo|picture", t):
             caps, reasons = ["image-to-3d"], ["turns an image into a 3D model"]
         else:
             caps, reasons = ["text-to-3d"], ["creates a 3D model from a text"]
