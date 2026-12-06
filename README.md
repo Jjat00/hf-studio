@@ -123,8 +123,8 @@ whenever you like: each one can make generations cheaper.
   the location, swap the person or edit with a prompt. Each edit is quoted first and keeps its versions; export puts
   every edit back in its range with the original audio (free, local). Same price list as the rest: Kling 4.0 Flash
   for light, Seedance 2.5 Flash for the other tools.
-- **3D studio** (`/3d`): a 3D model (GLB, or FBX with Tripo's quad mesh) from a photo or a text, with Trellis 2,
-  Hunyuan3D, Tripo or Meshy through fal.ai, shown in a 3D viewer. For the best mesh, use a photo of a single object on
+- **3D studio** (`/3d`): a 3D model from a photo or a text, with Trellis 2, Hunyuan3D, Tripo or Meshy through fal.ai.
+  GLB models open in a 3D viewer; Tripo's quad mesh comes as an FBX to download. For the best mesh, use a photo of a single object on
   a clean background.
 - **Draft first, then 1080p:** Seedance 2.5 Draft makes a cheap 480p draft, and "Finalize" renders that same scene
   at 1080p (Higgsfield, APIMart or KIE).
@@ -171,7 +171,7 @@ whenever you like: each one can make generations cheaper.
   kind (voices, screams, laughs, creatures, ambience, impacts, foley, transitions, music) with editable titles and tags,
   so you can reuse them instead of paying again.
 - **Presets** (recipes with variables), **batches** with a total quote, a natural-language **model recommender**
-  (English and Spanish) and **25 use cases** with step-by-step tutorials for the UI and for agents.
+  (English and Spanish) and **24 use cases** with step-by-step tutorials for the UI and for agents.
 - **Bilingual UI:** Spanish by default, English one click away.
 
 | AI Influencer and Apps | Features and Models menus |

@@ -122,8 +122,8 @@ cuando quieras: cada una puede abaratar las generaciones.
   cámara, cambiar el lugar, cambiar la persona o editar con un prompt. Cada edición se cotiza antes y guarda sus
   versiones; exportar vuelve a poner cada edición en su tramo con el audio original (gratis, en local). Kling 4.0
   Flash para la luz y Seedance 2.5 Flash para el resto.
-- **Estudio 3D** (`/3d`): un modelo 3D (GLB, o FBX con la malla de cuadriláteros de Tripo) desde una foto o un texto,
-  con Trellis 2, Hunyuan3D, Tripo o Meshy por fal.ai, en un visor 3D. Para la mejor malla, una foto de un solo objeto
+- **Estudio 3D** (`/3d`): un modelo 3D desde una foto o un texto, con Trellis 2, Hunyuan3D, Tripo o Meshy por fal.ai.
+  Los GLB se abren en un visor 3D; la malla de cuadriláteros de Tripo sale en FBX para descargar. Para la mejor malla, una foto de un solo objeto
   con fondo limpio.
 - **Primero el borrador, luego 1080p:** Seedance 2.5 Draft hace un borrador barato a 480p y «Pasar a 1080p» renderiza
   esa misma escena a 1080p (Higgsfield, APIMart o KIE).
@@ -176,7 +176,7 @@ cuando quieras: cada una puede abaratar las generaciones.
   gratis) ordenados por lo que son (voces, gritos, risas, criaturas, ambientes, golpes, objetos y pasos, transiciones,
   música) con título y etiquetas editables, para reutilizarlos sin volver a pagar.
 - **Presets** (recetas con variables), **lotes** con cotización total, **recomendador** de modelos en lenguaje
-  natural (es/en) y **25 casos de uso** con tutorial paso a paso para la UI y para los agentes.
+  natural (es/en) y **24 casos de uso** con tutorial paso a paso para la UI y para los agentes.
 - **Interfaz bilingüe:** español por defecto e inglés con un clic.
 
 | AI Influencer y Apps | Menús de Funciones y Modelos |
