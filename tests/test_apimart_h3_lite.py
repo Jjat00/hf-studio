@@ -54,3 +54,25 @@ def test_references_charge_video_seconds_and_extra_images():
     assert usd == round(11 * 0.04 + 2 * 0.02, 4)
     assert run("minimax/h3-lite/reference-to-video", image_urls=[IMG], video_urls=[VID])[1] is None
     refused("minimax/h3-lite/reference-to-video", audio_urls=[AUD])
+
+
+def test_a_missing_surcharge_rate_leaves_the_price_unknown():
+    model_id = "minimax/h3-lite/reference-to-video"
+    logical = with_defaults(get_catalog().get(model_id)["input_schema"], {"prompt": "a fox"})
+    logical |= {"image_urls": [f"https://cdn.test/{n}.png" for n in range(7)], "video_urls": [VID]}
+    (route,) = routes_for(ROUTES, model_id)
+    hints = {"input_video_seconds": 6}
+    assert route.price(logical, hints, PRICES) == 0.48
+    for key in ("MiniMax-H3-Lite|input:image", "MiniMax-H3-Lite|input:video:768P"):
+        partial = {k: v for k, v in PRICES.items() if k != key}
+        assert route.price(logical, hints, partial) is None, key
+
+
+def test_more_than_15_seconds_of_reference_video_leaves_apimart_out():
+    model_id = "minimax/h3-lite/reference-to-video"
+    (route,) = routes_for(ROUTES, model_id)
+    logical = {"prompt": "a fox", "video_urls": [VID, VID, VID]}
+    route.check(logical, {"input_video_seconds": 15})
+    with pytest.raises(ProviderError) as info:
+        route.check(logical, {"input_video_seconds": 18})
+    assert info.value.kind == "unsupported"

@@ -4085,11 +4085,14 @@ def create_app(
         values, missing = resolve_values(preset, body.variables)
         model_input = render(preset["template"], values)
         if body.dry_run:
-            q = estimate_body(
-                await make_plan(
-                    request, session, owner, catalog.get(preset["model"]), model_input, body.hints
-                )
-            )
+            # Un preset propio puede citar un modelo retirado (p. ej. Runway, 2026-12-06): 404 claro, no un 500.
+            model = catalog.get(preset["model"])
+            if model is None:
+                raise ServiceError(
+                    404, "unknown_model",
+                    f"Unknown model: {preset['model']}. It is no longer available: pick another model for this preset",
+                )  # fmt: skip
+            q = estimate_body(await make_plan(request, session, owner, model, model_input, body.hints))
             return JSONResponse(
                 {"model": preset["model"], "input": model_input, "missing_variables": missing, "estimate": q}
             )

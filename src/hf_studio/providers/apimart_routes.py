@@ -395,7 +395,7 @@ def others() -> Routes:
 
     # MiniMax H3 Lite (2026-12-06): https://docs.apimart.ai/en/api-reference/videos/minimax-h3/lite.md. Mismo precio
     # que Higgsfield (0,025 USD/s a 480P y 0,04 a 768P): en empate gana Higgsfield y esta ruta queda de respaldo.
-    # Cobra la salida más los segundos de video de referencia a la misma tarifa (hasta 15 s en total) y las
+    # Cobra la salida más los segundos de video de referencia a la misma tarifa (15 s en total como mucho) y las
     # imágenes a partir de la sexta. El audio de referencia es gratis pero no va solo. Texto y referencias rechazan
     # `auto`/`adaptive`; con fotograma, el formato sale de la imagen.
     def h3_lite_price(i: dict, hints: dict, prices: dict) -> float | None:
@@ -403,15 +403,26 @@ def others() -> Routes:
         base = per_second(prices, f"MiniMax-H3-Lite|{res}", i.get("duration", 5))
         if base is None:
             return None
+        # Un recargo que el pedido necesita y no tiene tarifa deja el precio desconocido, nunca gratis.
         if i.get("video_urls"):
             seconds = video_seconds(hints)
-            if seconds is None:
+            videos = per_second(prices, f"MiniMax-H3-Lite|input:video:{res}", seconds) if seconds else None
+            if videos is None:
                 return None
-            base += per_second(prices, f"MiniMax-H3-Lite|input:video:{res}", min(seconds, 15)) or 0.0
+            base += videos
         images = len(i.get("image_urls") or [])
         if images > 5:
-            base += per_unit(prices, "MiniMax-H3-Lite|input:image", images - 5) or 0.0
+            extra = per_unit(prices, "MiniMax-H3-Lite|input:image", images - 5)
+            if extra is None:
+                return None
+            base += extra
         return round(base, 4)
+
+    def h3_lite_refs_length(source: dict, hints: dict) -> None:
+        # APIMart no recorta: más de 15 s de referencias en total es HTTP 400 (Higgsfield los prepara a 14,8 s).
+        seconds = video_seconds(hints)
+        if source.get("video_urls") and seconds is not None and seconds > 15:
+            raise unsupported(P, "APIMart takes reference videos of up to 15 s in total")
 
     def h3_lite_frame(source: dict, out: dict) -> dict:
         if not source.get("image_url"):
@@ -439,7 +450,7 @@ def others() -> Routes:
         P, lite,
         Spec(P, lite, keep=("prompt", "duration", "resolution", "image_urls", "video_urls", "audio_urls"),
              allowed={"aspect_ratio": explicit}, build=h3_lite_refs),
-        h3_lite_price,
+        h3_lite_price, check=h3_lite_refs_length,
     )  # fmt: skip
     hailuo = lambda i, h, p: per_second(p, "MiniMax-Hailuo-2.3|default", i.get("duration"))
     routes["minimax/hailuo-2.3/standard/text-to-video"] = Route(

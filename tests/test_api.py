@@ -12,7 +12,7 @@ from sqlalchemy import select, update
 
 from hf_studio.api import create_app
 from hf_studio.config import Settings
-from hf_studio.db import ApiClient, Job, Upload, hash_token, utcnow
+from hf_studio.db import ApiClient, Job, Preset, Upload, hash_token, utcnow
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 16
 T2V = "bytedance/seedance-2.0/text-to-video"
@@ -490,6 +490,22 @@ async def test_preset_from_generation_is_private(env):
     other = {"Authorization": "Bearer hfs_b"}
     assert (await http.get("/v1/presets/my-road", headers=other)).status_code == 404
     assert (await http.delete("/v1/presets/hero-shot")).status_code == 404  # los de serie no se borran
+
+
+async def test_quoting_a_preset_of_a_retired_model_is_a_clear_404(env):
+    app, http, _ = env
+    job_id = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO})).json()["id"]
+    await http.post(f"/v1/presets/from-generation/{job_id}", json={"slug": "old-road", "title": "Old road"})
+    async with app.state.sessions() as s:  # guardado cuando Runway existía (retirado el 2026-12-06)
+        await s.execute(
+            update(Preset).where(Preset.slug == "old-road").values(model="runway/gen4-turbo/text-to-video")
+        )
+        await s.commit()
+    dry = {"variables": {"prompt": "a desert road"}, "dry_run": True}
+    r = await http.post("/v1/presets/old-road/run", json=dry)
+    assert r.status_code == 404 and r.json()["error"]["code"] == "unknown_model"
+    run = await http.post("/v1/presets/old-road/run", json={"variables": {"prompt": "a desert road"}})
+    assert run.status_code == 404
 
 
 async def test_sees_all_client_reads_every_generation(env):
