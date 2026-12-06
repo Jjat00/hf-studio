@@ -19,6 +19,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 EXPECTED_UNSUPPORTED = {
     ("apimart", "minimax/h3/text-to-video"),  # aspect_ratio "auto" por defecto
     ("kie", "minimax/h3/text-to-video"),
+    # H3 Lite de imagen a video: Higgsfield no exige el fotograma, APIMart sí (sin él sería texto a video)
+    ("apimart", "minimax/h3-lite/image-to-video"),
     ("kie", "xai/grok-imagine-video/v1.5/reference-to-video"),  # KIE exige al menos una imagen
     # canal -ext: sin imágenes pide una relación explícita, y la duración por defecto (5 s) es menor que su mínimo
     ("apimart", "xai/grok-imagine-video/v1.5/reference-to-video", "grok-imagine-1.5-video-ext"),

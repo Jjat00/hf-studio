@@ -392,6 +392,55 @@ def others() -> Routes:
              convert={"aspect_ratio": lambda v: "adaptive" if v == "auto" else v}),
         h3_price,
     )  # fmt: skip
+
+    # MiniMax H3 Lite (2026-12-06): https://docs.apimart.ai/en/api-reference/videos/minimax-h3/lite.md. Mismo precio
+    # que Higgsfield (0,025 USD/s a 480P y 0,04 a 768P): en empate gana Higgsfield y esta ruta queda de respaldo.
+    # Cobra la salida más los segundos de video de referencia a la misma tarifa (hasta 15 s en total) y las
+    # imágenes a partir de la sexta. El audio de referencia es gratis pero no va solo. Texto y referencias rechazan
+    # `auto`/`adaptive`; con fotograma, el formato sale de la imagen.
+    def h3_lite_price(i: dict, hints: dict, prices: dict) -> float | None:
+        res = i.get("resolution", "768P")
+        base = per_second(prices, f"MiniMax-H3-Lite|{res}", i.get("duration", 5))
+        if base is None:
+            return None
+        if i.get("video_urls"):
+            seconds = video_seconds(hints)
+            if seconds is None:
+                return None
+            base += per_second(prices, f"MiniMax-H3-Lite|input:video:{res}", min(seconds, 15)) or 0.0
+        images = len(i.get("image_urls") or [])
+        if images > 5:
+            base += per_unit(prices, "MiniMax-H3-Lite|input:image", images - 5) or 0.0
+        return round(base, 4)
+
+    def h3_lite_frame(source: dict, out: dict) -> dict:
+        if not source.get("image_url"):
+            raise unsupported(P, "MiniMax H3 Lite image to video needs a first frame on APIMart")
+        return out
+
+    def h3_lite_refs(source: dict, out: dict) -> dict:
+        if not (source.get("image_urls") or source.get("video_urls")):
+            raise unsupported(P, "APIMart needs a reference image or video with reference audio")
+        return out
+
+    lite = "MiniMax-H3-Lite"
+    routes["minimax/h3-lite/text-to-video"] = Route(
+        P, lite, Spec(P, lite, keep=("prompt", "duration", "resolution"), allowed={"aspect_ratio": explicit}),
+        h3_lite_price,
+    )  # fmt: skip
+    routes["minimax/h3-lite/image-to-video"] = Route(
+        P, lite,
+        Spec(P, lite, keep=("prompt", "duration", "resolution"),
+             rename={"image_url": "first_frame_image", "end_image_url": "last_frame_image"},
+             convert={"aspect_ratio": lambda v: None}, build=h3_lite_frame),
+        h3_lite_price,
+    )  # fmt: skip
+    routes["minimax/h3-lite/reference-to-video"] = Route(
+        P, lite,
+        Spec(P, lite, keep=("prompt", "duration", "resolution", "image_urls", "video_urls", "audio_urls"),
+             allowed={"aspect_ratio": explicit}, build=h3_lite_refs),
+        h3_lite_price,
+    )  # fmt: skip
     hailuo = lambda i, h, p: per_second(p, "MiniMax-Hailuo-2.3|default", i.get("duration"))
     routes["minimax/hailuo-2.3/standard/text-to-video"] = Route(
         P, "MiniMax-Hailuo-2.3",
