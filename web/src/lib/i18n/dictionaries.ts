@@ -1092,7 +1092,7 @@ const es = {
   models: {
     title: "Todos los modelos. Un estudio.",
     subtitle: (n: number, synced: string) =>
-      `${n} endpoints de Higgsfield con sus esquemas de entrada completos${synced ? ` · catálogo sincronizado ${synced}` : ""}`,
+      `${n} modelos de Higgsfield, APIMart, KIE y fal.ai con sus esquemas de entrada completos${synced ? ` · catálogo sincronizado ${synced}` : ""}`,
     search: "Buscar…",
     useModel: "Usar modelo",
     docs: "Documentación",
@@ -2861,7 +2861,7 @@ const en: Dict = {
   },
   models: {
     title: "Every model. One studio.",
-    subtitle: (n, synced) => `${n} Higgsfield endpoints with full input schemas${synced ? ` · catalog synced ${synced}` : ""}`,
+    subtitle: (n, synced) => `${n} models from Higgsfield, APIMart, KIE and fal.ai with full input schemas${synced ? ` · catalog synced ${synced}` : ""}`,
     search: "Search…",
     useModel: "Use model",
     docs: "Docs",
