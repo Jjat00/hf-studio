@@ -60,7 +60,7 @@ def _kind(code: int, message: str) -> str:
 
 @dataclass(frozen=True)
 class KIEEndpoint:
-    """API propia de un modelo de KIE fuera de `jobs/createTask` (Veo, GPT-4o Image, Runway…).
+    """API propia de un modelo de KIE fuera de `jobs/createTask` (Veo, GPT-4o Image…).
 
     `body(model, arguments, callback_url)` arma el cuerpo del POST a `submit_path`; el estado se lee con
     `GET poll_path?taskId=` y `parse(data)` convierte su `data` en `Polled`. El envío guarda
