@@ -1,30 +1,33 @@
 # HF Studio
 
-**Tu estudio de IA para video, imagen y audio.**
+**Tu estudio de IA para video, imagen, audio y 3D.**
 
 [![CI](https://github.com/Jjat00/hf-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Jjat00/hf-studio/actions/workflows/ci.yml)
 [![M8ven Score](https://m8ven.ai/badge/mcp/jjat00/hf-studio)](https://m8ven.ai/mcp/jjat00/hf-studio)
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
-[![MCP](https://img.shields.io/badge/MCP-62%20herramientas-8A2BE2.svg)](#conectar-agentes-mcp)
+[![MCP](https://img.shields.io/badge/MCP-89%20herramientas-8A2BE2.svg)](#conectar-agentes-mcp)
 
 **Español** · [English](README.md) · [Web y ejemplos](https://hf-studio.jjato.com)
 
-Tu propio estudio de video, imagen y audio con IA sobre la [API de Higgsfield](https://docs.higgsfield.ai) y la de
-[ElevenLabs](https://elevenlabs.io/docs): una **API** y un **servidor MCP** para que tus agentes (Claude Code, Codex,
-Claude Desktop, ChatGPT…) generen por ti, y una **interfaz web** para hacerlo a mano. Todo comparte la misma
-biblioteca.
+Tu propio estudio de video, imagen, audio y 3D con IA sobre las APIs de [Higgsfield](https://docs.higgsfield.ai),
+[APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai) y
+[ElevenLabs](https://elevenlabs.io/docs): 329 modelos, y cada generación sale por el proveedor más barato del que
+tengas clave. Una **API** y un **servidor MCP** para que tus agentes (Claude Code, Codex, Claude Desktop, ChatGPT…)
+generen por ti, y una **interfaz web** para hacerlo a mano. Todo comparte la misma biblioteca. Con tus propias claves:
+sin suscripción, pagas a los proveedores solo lo que generas.
 
 ![Portada de HF Studio: modelos destacados, AI Influencer, Apps de un clic y accesos](docs/img/portada.webp)
 
 ## Por qué
 
-- **El proveedor más barato para cada video (y algunas imágenes):** el mismo modelo por Higgsfield, APIMart o KIE, cotizado en todos, con
+- **El proveedor más barato para cada video e imagen:** el mismo modelo por Higgsfield, APIMart o KIE, cotizado en todos, con
   un respaldo seguro (ver [Más barato con varios proveedores](#más-barato-con-varios-proveedores)).
-- **Un solo lugar para 91 endpoints de Higgsfield** (Seedance, Kling 4.0, Wan, Hailuo, PixVerse, LTX, Grok Imagine,
-  Ideogram, Recraft…), que se buscan por lo que hacen (texto a video, fotograma inicial y final, edición de video,
-  transferencia de movimiento…) y no por marca, **más 170 modelos que solo venden APIMart y KIE** (Nano Banana,
-  GPT Image, Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Runway…).
+- **Un solo lugar para 115 modelos de Higgsfield** (Seedance 2.5, Kling 4.0, MAGI-2, MiniMax H3, Wan, PixVerse, LTX,
+  Grok Imagine, Soul, Ideogram, Recraft…), que se buscan por lo que hacen (texto a video, fotograma inicial y final,
+  edición de video, transferencia de movimiento…) y no por marca, **más 214 modelos que solo venden APIMart, KIE y
+  fal.ai** (Nano Banana, GPT Image, Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6 y modelos 3D como Trellis 2,
+  Hunyuan3D, Tripo y Meshy).
 - **Agentes que cotizan antes de gastar.** Toda herramienta MCP que inicia una generación de pago exige un `quote_id`
   de un solo uso, sacado de una cotización previa de esa misma petición, y el servidor le pide al agente que te
   muestre el costo y espere tu OK.
@@ -45,11 +48,20 @@ cuando quieras: cada una puede abaratar las generaciones.
 
 | Proveedor | Clave | Qué aporta |
 | --- | --- | --- |
-| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Todos los modelos del catálogo, incluidos los propios (Soul…); además aloja gratis tus archivos de entrada |
-| [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 |
-| [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image |
+| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Sus 115 modelos, incluidos los propios (Soul, Genjutsu, AI Influencer, Ads Studio…); además aloja gratis tus archivos de entrada |
+| [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 y modelos que solo vende él o KIE, como Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu y SkyReels |
+| [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image, y vende modelos de tienda como Nano Banana, GPT Image, Veo 3.1, Seedream, Ideogram 3 y avatares que hablan |
 | [fal.ai](https://fal.ai) | `FAL_KEY` | Modelos 3D (GLB) desde una imagen o un texto: Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y H3.5, Meshy 7.1, en la página `/3d`; Ideogram 4.6 para imágenes |
 
+- **Modelos que Higgsfield no tiene.** Con una clave de APIMart, KIE o fal.ai, el catálogo ofrece además 214 modelos
+  que solo venden esas tiendas (107 de imagen, 96 de video y 11 de 3D), marcados como de tienda en la UI y con
+  `store: true` en la API: Nano Banana 1 a 2.1, 2 Lite y Pro, Imagen 4, GPT Image 1.5 a 2.6, GPT-4o Image, Midjourney
+  (hasta v8.2 y Niji 8), Seedream 3 a 5.5, FLUX.2, FLUX 3 y Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image,
+  Ideogram 3 y 4.6, canales anteriores de Grok Imagine, Veo 3.1, Gemini Omni, Seedance 1.0 a 2.5 Flash, Vidu Q3/Q4,
+  Hailuo 02 y 2.3, SkyReels V4, Zoe, Muse Video, Wan 2.2/2.5, Kling 2.1, avatares que hablan (Kling AI Avatar,
+  InfiniteTalk, OmniHuman), escaladores (Topaz y los de KIE) y modelos 3D (Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y
+  H3.5, Meshy 7.1). Cada familia es un módulo en `src/hf_studio/store/`, con la misma regla de fidelidad y la misma
+  cotización que el resto.
 - **Cotiza en todos y genera en el más barato.** `/v1/estimate`, la UI y `estimate_cost` muestran cada opción, el
   ahorro frente a Higgsfield y por qué se descartó un proveedor (sin clave, sin saldo o sin equivalente exacto para
   tu configuración). Los precios salen de la tabla pública de cada revendedor, actualizada a diario. El 2026-10-03,
@@ -110,6 +122,9 @@ cuando quieras: cada una puede abaratar las generaciones.
   cámara, cambiar el lugar, cambiar la persona o editar con un prompt. Cada edición se cotiza antes y guarda sus
   versiones; exportar vuelve a poner cada edición en su tramo con el audio original (gratis, en local). Kling 4.0
   Flash para la luz y Seedance 2.5 Flash para el resto.
+- **Estudio 3D** (`/3d`): un modelo 3D (GLB, o FBX con la malla de cuadriláteros de Tripo) desde una foto o un texto,
+  con Trellis 2, Hunyuan3D, Tripo o Meshy por fal.ai, en un visor 3D. Para la mejor malla, una foto de un solo objeto
+  con fondo limpio.
 - **Primero el borrador, luego 1080p:** Seedance 2.5 Draft hace un borrador barato a 480p y «Pasar a 1080p» renderiza
   esa misma escena a 1080p (Higgsfield, APIMart o KIE).
 - **Spaces, un lienzo de nodos para generar por pasos** (`/spaces`, inspirado en Magnific Spaces): conecta textos,
@@ -136,10 +151,9 @@ cuando quieras: cada una puede abaratar las generaciones.
 - **Apps de un clic:** reiluminar, cambiar paleta, cambio de cara, cambio de personaje, reencuadrar, reiluminar video,
   etalonar video y multiplicador de anuncios, cada una un preset de serie sobre un modelo del catálogo: subes,
   ajustas y generas.
-- **91 endpoints de Higgsfield** (73 de video, 17 de imagen y 1 de referencias personalizadas), cada uno con su JSON
-  Schema sacado de la documentación oficial (`hf-studio sync-catalog`; Kling 4.0, Genjutsu Light y AI Influencer, que
-  solo están en open.higgsfield.ai, se escriben a mano y el sync los conserva), y 170 modelos que solo venden APIMart y
-  KIE.
+- **115 modelos de Higgsfield** (90 de video, 24 de imagen y 1 de referencias personalizadas), cada uno con su JSON
+  Schema sacado de la documentación oficial (`hf-studio sync-catalog`; los más nuevos, que solo están en
+  open.higgsfield.ai, se escriben a mano y el sync los conserva), y 214 modelos que solo venden APIMart, KIE y fal.ai.
 - **Todas las capacidades de video e imagen:** texto a video, imagen a video, fotograma inicial y final, videos de
   referencia, edición y extensión de video, transferencia de movimiento, cambio de objetos y de estilo (Genjutsu: anime,
   stop motion, 3D… con el mismo movimiento y audio, y los estilos vigentes de Higgsfield), texto a imagen, edición de
@@ -162,7 +176,7 @@ cuando quieras: cada una puede abaratar las generaciones.
   gratis) ordenados por lo que son (voces, gritos, risas, criaturas, ambientes, golpes, objetos y pasos, transiciones,
   música) con título y etiquetas editables, para reutilizarlos sin volver a pagar.
 - **Presets** (recetas con variables), **lotes** con cotización total, **recomendador** de modelos en lenguaje
-  natural (es/en) y **24 casos de uso** con tutorial paso a paso para la UI y para los agentes.
+  natural (es/en) y **25 casos de uso** con tutorial paso a paso para la UI y para los agentes.
 - **Interfaz bilingüe:** español por defecto e inglés con un clic.
 
 | AI Influencer y Apps | Menús de Funciones y Modelos |
@@ -172,6 +186,8 @@ cuando quieras: cada una puede abaratar las generaciones.
 | ![Estudio de video con el costo antes de generar](docs/img/estudio-video.webp) | ![Casos de uso](docs/img/casos-de-uso.webp) |
 | **Cinema Studio** | **Content Factory** |
 | ![Inicio de Cinema Studio con la barra de prompt y las generaciones recientes](docs/img/cinema-studio.webp) | ![Content Factory: formatos, estilos y tus videos](docs/img/content-factory.webp) |
+| **Estudio 3D** | **[Web](https://hf-studio.jjato.com)** |
+| ![Estudio 3D: un modelo GLB desde una foto o un texto](docs/img/3d.webp) | ![Web de HF Studio: todos los modelos de IA al precio más bajo](docs/img/landing-es.webp) |
 
 ## Requisitos
 
@@ -183,10 +199,16 @@ Funciona nativo en Windows, macOS y Linux (y en WSL). El CI prueba el backend en
   Linux: `sudo apt install ffmpeg`. Windows: `winget install ffmpeg`. macOS: `brew install ffmpeg-full`, porque la
   fórmula `ffmpeg` normal no trae el filtro `rubberband` de los efectos de voz (HF Studio encuentra `ffmpeg-full` solo
   y avisa al arrancar si falta el filtro).
-- Una clave de API de Higgsfield ([console.higgsfield.ai](https://console.higgsfield.ai)). Generar consume tus créditos.
-- Opcional: claves de APIMart y KIE, para abaratar los videos (ver [Más barato con varios proveedores](#más-barato-con-varios-proveedores)).
-- Opcional: una clave de API de ElevenLabs ([elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys))
-  para voz, efectos y música. Vale con saldo de pago por uso o con un plan.
+- **Al menos una clave de proveedor, de cualquiera** (generar consume tus créditos en ese proveedor):
+  - Higgsfield ([console.higgsfield.ai](https://console.higgsfield.ai)), APIMart ([apimart.ai](https://apimart.ai)) o
+    KIE ([kie.ai](https://kie.ai)) para video e imagen; con varias, cada generación va al más barato (ver
+    [Más barato con varios proveedores](#más-barato-con-varios-proveedores)).
+  - fal.ai ([fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)) para modelos 3D e Ideogram 4.6.
+  - ElevenLabs ([elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys)) para voz, efectos y
+    música. Vale con saldo de pago por uso o con un plan.
+  - Opcional: una clave de Anthropic (`ANTHROPIC_API_KEY`) para lo que usa Claude (Supercomputer, el Director de IA,
+    los guiones de Content Factory, los planes de Katana y el nodo Assistant de Spaces).
+- Node.js 22+ para Content Factory.
 
 ## Puesta en marcha
 
@@ -199,7 +221,7 @@ cd hf-studio
 
 Los dos son atajos de `uv run hf-studio start`, que funciona igual en Windows, macOS y Linux.
 
-La primera vez pide tus claves (Higgsfield, APIMart, KIE y ElevenLabs; Enter salta cualquiera, pero hace falta al
+La primera vez pide tus claves (Higgsfield, APIMart, KIE, fal.ai y ElevenLabs; Enter salta cualquiera, pero hace falta al
 menos una), las valida sin gastar créditos, crea `.env` y la clave de la UI, instala las dependencias y arranca todo.
 Para añadir una clave más tarde, ejecuta `uv run hf-studio providers --add NOMBRE` o ponla en `.env` y reinicia.
 
@@ -358,18 +380,19 @@ Next.js 16 y Tailwind 4, con un look inspirado en higgsfield.ai. El logo, el nom
 ![Catálogo de modelos, que se busca por capacidad](docs/img/modelos.webp)
 
 - **Navegación** como la de higgsfield.ai: Explorar, Imagen, Video y Audio abren un menú dividido en **Funciones** y
-  **Modelos**; luego vienen MCP, Cinema Studio, Supercomputer, Content Factory, Katana y Genjutsu, y el resto (Spaces,
-  AI Influencer, Apps, Casos de uso, Presets…) está en **Más**.
+  **Modelos**; luego vienen MCP, **Agentes** (Supercomputer, Skills, Elementos, Casos de uso, Presets, Apps) y
+  **Estudios** (Cinema Studio, Ads Studio, Content Factory, AI Influencer, Genjutsu, Katana, Editing Room), y el resto
+  está en **Más**.
 - **Portada** (`/`): modelos destacados, una promo con accesos, el banner de AI Influencer, las Apps de un clic, una
   barra de prompt, lo que pueden hacer tus agentes y tus últimas creaciones.
 - **Páginas:** Imagen (Crear, con anuncios de Ads Studio · Editar), Video (Crear: texto, fotograma inicial y final,
   referencias · Genjutsu: movimiento, cambio de objetos y cambio de estilo con selector · Editar video · Movimiento), Voz,
   Audio, Sonoteca, Cinema Studio (`/cinema`, con proyectos en `/projects`), Supercomputer (`/supercomputer`, con
-  skills en `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), Elementos (`/elements`), Casos de uso, Presets y
+  skills en `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), 3D (`/3d`), Voces (`/voices`), Elementos (`/elements`), Proveedores (`/providers`), Casos de uso, Presets y
   Apps (con los flujos publicados en `/flows/<id>`), Spaces (`/spaces`), Biblioteca (con detalle en
   `/history/<id>`), Uso (`/usage`: gasto por día, proveedor y modelo, y el saldo de cada proveedor), Modelos
   (`/models`) y MCP.
-- **Formularios:** se generan desde el `input_schema` de cada modelo, así que los 331 modelos funcionan sin código
+- **Formularios:** se generan desde el `input_schema` de cada modelo, así que los 329 modelos funcionan sin código
   específico. El formato muestra un rectángulo con su proporción.
 - **Voz** (`/voice`): elige un video, marca el tramo sobre la línea de tiempo, busca una voz (tu cuenta o la
   biblioteca pública de ElevenLabs, con escucha previa), añade un efecto y decide cuánto del audio original se oye.
@@ -458,7 +481,7 @@ curl -X POST localhost:8787/v1/generations -H "Authorization: Bearer $HFS" -H 'C
 ## Desarrollo
 
 ```bash
-uv run pytest            # Higgsfield y ElevenLabs simulados con httpx.MockTransport: no gasta créditos
+uv run pytest            # todos los proveedores simulados con httpx.MockTransport: no gasta créditos
 uv run ruff check src tests
 cd web && pnpm lint && pnpm exec next typegen && npx tsc --noEmit
 ```
@@ -473,5 +496,5 @@ Los issues y pull requests son bienvenidos. Si HF Studio te sirve, una estrella 
 
 ## Aviso
 
-Proyecto personal, no afiliado a Higgsfield ni a ElevenLabs. Usa sus APIs públicas con tus propias claves y tus
-créditos. Higgsfield, ElevenLabs y los nombres de los modelos pertenecen a sus dueños.
+Proyecto personal, no afiliado a Higgsfield, APIMart, KIE, fal.ai ni ElevenLabs. Usa sus APIs públicas con tus propias
+claves y tus créditos. Sus nombres y los de los modelos pertenecen a sus dueños.

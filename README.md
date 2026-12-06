@@ -1,19 +1,21 @@
 # HF Studio
 
-**Your AI studio for video, image and audio.**
+**Your AI studio for video, image, audio and 3D.**
 
 [![CI](https://github.com/Jjat00/hf-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/Jjat00/hf-studio/actions/workflows/ci.yml)
 [![M8ven Score](https://m8ven.ai/badge/mcp/jjat00/hf-studio)](https://m8ven.ai/mcp/jjat00/hf-studio)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
-[![MCP](https://img.shields.io/badge/MCP-62%20tools-8A2BE2.svg)](#connect-your-agents-mcp)
+[![MCP](https://img.shields.io/badge/MCP-89%20tools-8A2BE2.svg)](#connect-your-agents-mcp)
 
 [Español](README.es.md) · **English** · [Website and examples](https://hf-studio.jjato.com)
 
-**A self-hosted AI video, image and audio studio on top of the [Higgsfield](https://docs.higgsfield.ai) and
-[ElevenLabs](https://elevenlabs.io/docs) APIs.** One backend gives you a REST API, an **MCP server** so your agents
-(Claude Code, Codex, Claude Desktop, ChatGPT…) can generate for you, and a **web UI** to do it by hand. Everything
-lands in the same library.
+**A self-hosted AI studio for video, image, audio and 3D on top of the [Higgsfield](https://docs.higgsfield.ai),
+[APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai) and
+[ElevenLabs](https://elevenlabs.io/docs) APIs.** 329 models, each generation sent to the cheapest provider you have a
+key for. One backend gives you a REST API, an **MCP server** so your agents (Claude Code, Codex, Claude Desktop,
+ChatGPT…) can generate for you, and a **web UI** to do it by hand. Everything lands in the same library. Bring your
+own keys: no subscription, you only pay the providers for what you generate.
 
 Its MCP server is built around one rule: **an agent cannot spend credits without first quoting that exact request**,
 so it always has a price to show you before it generates.
@@ -24,9 +26,10 @@ so it always has a price to show you before it generates.
 
 - **The cheapest provider for each video and image:** the same model through Higgsfield, APIMart or KIE, quoted on all of
   them, with a safe fallback (see [Cheaper with more providers](#cheaper-with-more-providers)).
-- **One place for 91 Higgsfield endpoints** (Seedance, Kling 4.0, Wan, Hailuo, PixVerse, LTX, Grok Imagine, Ideogram, Recraft…), searchable by what they do
-  (text-to-video, first/last frame, video edit, motion transfer…) instead of by brand, **plus 170 models that only
-  APIMart and KIE sell** (Nano Banana, GPT Image, Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Runway…).
+- **One place for 115 Higgsfield models** (Seedance 2.5, Kling 4.0, MAGI-2, MiniMax H3, Wan, PixVerse, LTX, Grok Imagine,
+  Soul, Ideogram, Recraft…), searchable by what they do (text-to-video, first/last frame, video edit, motion
+  transfer…) instead of by brand, **plus 214 models that only APIMart, KIE and fal.ai sell** (Nano Banana, GPT Image,
+  Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6 and 3D models such as Trellis 2, Hunyuan3D, Tripo and Meshy).
 - **Agents that quote before they spend.** Every MCP tool that starts a paid run requires a single-use `quote_id` from a prior quote of
   the same request, and the server tells the agent to show you that cost and wait for your OK.
 - **Persistent jobs.** Async jobs stored in a database, with validation before spending, deduplication,
@@ -46,18 +49,19 @@ whenever you like: each one can make generations cheaper.
 
 | Provider | Key | What it adds |
 | --- | --- | --- |
-| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Every catalog model, including its own (Soul…), and it hosts your input files for free |
+| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Its 115 models, including its own (Soul, Genjutsu, AI Influencer, Ads Studio…), and it hosts your input files for free |
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Usually the cheapest for Seedance, Wan and Kling Omni/O3; also Grok Image 2.0, and store-only models such as Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu and SkyReels |
-| [KIE](https://kie.ai) | `KIE_API_KEY` | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1, Seedream, Ideogram 3, Runway and talking avatars |
+| [KIE](https://kie.ai) | `KIE_API_KEY` | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1, Seedream, Ideogram 3 and talking avatars |
 | [fal.ai](https://fal.ai) | `FAL_KEY` | 3D models (GLB) from an image or a text: Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, on the `/3d` page; Ideogram 4.6 for images |
 
-- **Models Higgsfield does not have.** With an APIMart or KIE key, the catalog also offers 170 models that only those
-  stores sell (75 image, 81 video), marked "APIMart / KIE" in the UI and `store: true` in the API: Nano Banana 1, 2,
-  2.1, 2 Lite and Pro, Imagen 4, GPT Image 1.5, 2 and 2.5, GPT-4o Image, Midjourney, Seedream 3 to 5, FLUX.2, FLUX 3
-  and Kontext, Qwen Image 2, Wan 2.7 Image, Ideogram 3, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance
-  1.0 to 2.0 Fast/Mini, Vidu Q3/Q4, Hailuo 02, SkyReels V4, Runway, Wan 2.2/2.5, Kling 2.1, talking avatars (Kling
-  AI Avatar, InfiniteTalk, OmniHuman) and upscalers. Each family is one module in `src/hf_studio/store/`, with the
-  same fidelity rule and quoting as the rest.
+- **Models Higgsfield does not have.** With an APIMart, KIE or fal.ai key, the catalog also offers 214 models that
+  only those stores sell (107 image, 96 video, 11 3D), marked as store models in the UI and `store: true` in the API:
+  Nano Banana 1 to 2.1, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to v8.2 and
+  Niji 8), Seedream 3 to 5.5, FLUX.2, FLUX 3 and Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image, Ideogram 3 and
+  4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance 1.0 to 2.5 Flash, Vidu Q3/Q4, Hailuo 02 and 2.3,
+  SkyReels V4, Zoe, Muse Video, Wan 2.2/2.5, Kling 2.1, talking avatars (Kling AI Avatar, InfiniteTalk, OmniHuman),
+  upscalers (Topaz and KIE's own) and 3D models (Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1).
+  Each family is one module in `src/hf_studio/store/`, with the same fidelity rule and quoting as the rest.
 
 - **Quote every provider, run the cheapest.** `/v1/estimate`, the UI and `estimate_cost` show every option, the
   savings against Higgsfield and why a provider was left out (no key, no balance, or no exact equivalent for your
@@ -119,6 +123,9 @@ whenever you like: each one can make generations cheaper.
   the location, swap the person or edit with a prompt. Each edit is quoted first and keeps its versions; export puts
   every edit back in its range with the original audio (free, local). Same price list as the rest: Kling 4.0 Flash
   for light, Seedance 2.5 Flash for the other tools.
+- **3D studio** (`/3d`): a 3D model (GLB, or FBX with Tripo's quad mesh) from a photo or a text, with Trellis 2,
+  Hunyuan3D, Tripo or Meshy through fal.ai, shown in a 3D viewer. For the best mesh, use a photo of a single object on
+  a clean background.
 - **Draft first, then 1080p:** Seedance 2.5 Draft makes a cheap 480p draft, and "Finalize" renders that same scene
   at 1080p (Higgsfield, APIMart or KIE).
 - **Spaces, a node canvas to generate step by step** (`/spaces`, inspired by Magnific Spaces): connect texts,
@@ -144,9 +151,9 @@ whenever you like: each one can make generations cheaper.
   yours, or with other video models and 8 movements. Every step is quoted before it runs.
 - **One-click Apps:** relight, change color palette, face swap, character swap, reframe, video relight, video color
   grade and ad multiplier, each a built-in preset over a catalog model: upload, adjust and generate.
-- **91 Higgsfield endpoints** (73 video, 17 image, 1 custom references), each with its JSON Schema taken from the
-  official docs (`hf-studio sync-catalog`; Kling 4.0, Genjutsu Light and AI Influencer, only on open.higgsfield.ai,
-  are written by hand and kept by the sync), and 170 store-only models from APIMart and KIE.
+- **115 Higgsfield models** (90 video, 24 image, 1 custom references), each with its JSON Schema taken from the
+  official docs (`hf-studio sync-catalog`; the newest ones, only on open.higgsfield.ai, are written by hand and kept by
+  the sync), and 214 store-only models from APIMart, KIE and fal.ai.
 - **Every video and image capability:** text-to-video, image-to-video, first and last frame, reference videos, video
   edit and extend, motion transfer, object swap and restyle (Genjutsu: anime, stop motion, 3D…
   keeping the motion and the audio, with Higgsfield's current styles), text-to-image, image editing and ad images (Ads
@@ -164,7 +171,7 @@ whenever you like: each one can make generations cheaper.
   kind (voices, screams, laughs, creatures, ambience, impacts, foley, transitions, music) with editable titles and tags,
   so you can reuse them instead of paying again.
 - **Presets** (recipes with variables), **batches** with a total quote, a natural-language **model recommender**
-  (English and Spanish) and **24 use cases** with step-by-step tutorials for the UI and for agents.
+  (English and Spanish) and **25 use cases** with step-by-step tutorials for the UI and for agents.
 - **Bilingual UI:** Spanish by default, English one click away.
 
 | AI Influencer and Apps | Features and Models menus |
@@ -174,6 +181,8 @@ whenever you like: each one can make generations cheaper.
 | ![Video studio with its cost before generating](docs/img/estudio-video.webp) | ![Use cases](docs/img/casos-de-uso.webp) |
 | **Cinema Studio** | **Content Factory** |
 | ![Cinema Studio home with the prompt bar and recent generations](docs/img/cinema-studio.webp) | ![Content Factory: formats, styles and your videos](docs/img/content-factory.webp) |
+| **3D studio** | **[Website](https://hf-studio.jjato.com)** |
+| ![3D studio: a GLB model from a photo or a text](docs/img/3d.webp) | ![HF Studio website: every AI model at the lowest price](docs/img/landing.webp) |
 
 ## Requirements
 
@@ -185,10 +194,16 @@ Runs natively on Windows, macOS and Linux (and in WSL). CI tests the backend on 
   Linux: `sudo apt install ffmpeg`. Windows: `winget install ffmpeg`. macOS: `brew install ffmpeg-full`, because the
   plain `ffmpeg` formula lacks the `rubberband` filter that the voice effects use (HF Studio finds `ffmpeg-full` on
   its own and warns at startup if the filter is missing).
-- A Higgsfield API key ([console.higgsfield.ai](https://console.higgsfield.ai)). Generating spends your credits.
-- Optional: APIMart and KIE API keys, to make videos cheaper (see [Cheaper with more providers](#cheaper-with-more-providers)).
-- Optional: an ElevenLabs API key ([elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys))
-  for voice, effects and music. Pay-as-you-go balance or a plan both work.
+- **At least one provider key, from any of them** (generating spends your credits on that provider):
+  - Higgsfield ([console.higgsfield.ai](https://console.higgsfield.ai)), APIMart ([apimart.ai](https://apimart.ai)) or
+    KIE ([kie.ai](https://kie.ai)) for video and image; with several, each generation goes to the cheapest (see
+    [Cheaper with more providers](#cheaper-with-more-providers)).
+  - fal.ai ([fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)) for 3D models and Ideogram 4.6.
+  - ElevenLabs ([elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys)) for voice, effects
+    and music. Pay-as-you-go balance or a plan both work.
+  - Optional: an Anthropic key (`ANTHROPIC_API_KEY`) for the Claude-powered parts (Supercomputer, AI Director, Content
+    Factory scripts, Katana plans and the Spaces Assistant node).
+- Node.js 22+ for Content Factory.
 
 ## Quick start
 
@@ -201,8 +216,8 @@ cd hf-studio
 
 Both are shortcuts for `uv run hf-studio start`, which works the same on Windows, macOS and Linux.
 
-The first run asks for your API keys (Higgsfield, APIMart, KIE and ElevenLabs; press Enter to skip any, but give at
-least one), validates them without spending credits, creates `.env` and the UI key, installs the dependencies and
+The first run asks for your API keys (Higgsfield, APIMart, KIE, fal.ai and ElevenLabs; press Enter to skip any, but give
+at least one), validates them without spending credits, creates `.env` and the UI key, installs the dependencies and
 starts everything. To add a key later, run `uv run hf-studio providers --add NAME` or put it in `.env` and restart.
 
 - Web UI: http://localhost:3000
@@ -367,17 +382,18 @@ Next.js 16 and Tailwind 4, with a look inspired by higgsfield.ai. The logo, name
 ![Model catalog, searchable by capability](docs/img/modelos.webp)
 
 - **Navigation** like higgsfield.ai: Explore, Image, Video and Audio open a menu split into **Features** and
-  **Models**, followed by MCP, Cinema Studio, Supercomputer, Content Factory, Katana and Genjutsu; the rest (Spaces,
-  AI Influencer, Apps, Use cases, Presets…) lives under **More**.
+  **Models**, followed by MCP, **Agents** (Supercomputer, Skills, Elements, Use cases, Presets, Apps) and **Studios**
+  (Cinema Studio, Ads Studio, Content Factory, AI Influencer, Genjutsu, Katana, Editing Room); the rest lives under
+  **More**.
 - **Home** (`/`): featured models, a promo with shortcuts, the AI Influencer banner, one-click Apps, a prompt bar,
   what your agents can do and your latest creations.
 - **Pages:** Image (Create, with Ads Studio ads · Edit), Video (Create: text, first and last frame, references ·
   Genjutsu: motion, object swap and restyle with a style picker · Edit video · Motion), Voice,
   Audio, Sound library, Cinema Studio (`/cinema`, with projects at `/projects`), Supercomputer (`/supercomputer`,
-  with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), Elements (`/elements`), Use cases, Presets and Apps (with
+  with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), 3D (`/3d`), Voices (`/voices`), Elements (`/elements`), Providers (`/providers`), Use cases, Presets and Apps (with
   published flows at `/flows/<id>`), Spaces (`/spaces`), Library (with detail at `/history/<id>`), Usage (`/usage`:
   spend by day, provider and model, plus each provider's balance), Models (`/models`) and MCP.
-- **Forms** are generated from each model's `input_schema`, so all 331 models work without model-specific code.
+- **Forms** are generated from each model's `input_schema`, so all 329 models work without model-specific code.
 - **Voice** (`/voice`): pick a video, mark the segment on the timeline, search a voice (your account or the ElevenLabs
   public library, with preview), add an effect and choose how much of the original audio stays.
 - **Audio** (`/audio`): text-to-speech (expressive v3, stable v2 or cheap Flash, with language), sound effects, music
@@ -453,7 +469,7 @@ curl -X POST localhost:8787/v1/generations -H "Authorization: Bearer $HFS" -H 'C
 ## Development
 
 ```bash
-uv run pytest            # Higgsfield and ElevenLabs are mocked with httpx.MockTransport: no credits spent
+uv run pytest            # every provider is mocked with httpx.MockTransport: no credits spent
 uv run ruff check src tests
 cd web && pnpm lint && pnpm exec next typegen && npx tsc --noEmit
 ```
@@ -468,5 +484,5 @@ Issues and pull requests are welcome. If HF Studio is useful to you, a star help
 
 ## Disclaimer
 
-Personal project, not affiliated with Higgsfield or ElevenLabs. It uses their public APIs with your own keys and
-credits. Higgsfield, ElevenLabs and the model names belong to their owners.
+Personal project, not affiliated with Higgsfield, APIMart, KIE, fal.ai or ElevenLabs. It uses their public APIs with your
+own keys and credits. Their names and the model names belong to their owners.
