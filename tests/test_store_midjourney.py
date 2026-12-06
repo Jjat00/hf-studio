@@ -29,6 +29,19 @@ def test_niji_raw_and_relax():
     assert ROUTE.price(logical, {}, _prices("apimart")) == 0.045
 
 
+def test_niji_8_and_turbo_billed_as_fast_on_v8():
+    prices = _prices("apimart")
+    logical = {**sample(MODEL_ID), "version": "niji 8", "raw": True, "speed": "turbo"}
+    out = ROUTE.translate(logical, frozenset(logical))
+    assert out["niji"] is True and out["version"] == "8" and out["raw"] is True and "style" not in out
+    assert ROUTE.price(logical, {}, prices) == 0.055
+    v82 = {**sample(MODEL_ID), "version": "8.2", "raw": True, "speed": "turbo"}
+    out = ROUTE.translate(v82, frozenset(v82))
+    assert out["version"] == "8.2" and out["raw"] is True and "style" not in out
+    assert ROUTE.price(v82, {}, prices) == 0.055
+    assert ROUTE.price({**v82, "version": "7"}, {}, prices) == 0.1
+
+
 async def test_submits_to_the_midjourney_route_and_polls_the_unified_task():
     seen = []
 

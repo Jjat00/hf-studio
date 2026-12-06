@@ -1,10 +1,12 @@
 """Midjourney (Imagine) en APIMart. KIE no lo vende.
 
-Fuente (revisada el 2026-10-17): https://docs.apimart.ai/en/api-reference/images/midjourney/imagine.md y
+Fuente (revisada el 2026-12-06): https://docs.apimart.ai/en/api-reference/images/midjourney/imagine.md y
 .../midjourney/query.md. Se envía a `POST /v1/midjourney/generations` (la ruta inyecta `model=midjourney`) con
 campos estructurados que ganan a las banderas del prompt; el estado se lee con `GET /v1/tasks/{id}`, que
 devuelve las cuatro imágenes recortadas en `result.images`. Precio por tarea:
-`midjourney|imagine-<v|niji><versión>[-fast|-turbo]` (sin sufijo = relax).
+`midjourney|imagine-<v|niji><versión>[-fast|-turbo]` (sin sufijo = relax). En v8.x y Niji 8, `turbo` corre y se cobra
+como `fast` (lo dice la doc, aunque la tabla siga listando `-turbo` de v8.x). Niji 8 (2026-12-06) no acepta
+`cref`, `dref`, `stop` ni `quality`, que esta ruta no envía. v8.2 rechaza `style: raw` y pide `raw: true`.
 """
 
 from __future__ import annotations
@@ -15,7 +17,9 @@ from ..providers.routes import Route, Spec, per_unit
 from ._common import choice, model, prompt, urls
 
 DOCS = "https://docs.apimart.ai/en/api-reference/images/midjourney/imagine"
-VERSIONS = ["8.2", "8.1", "7", "6.1", "5.2", "5.1", "niji 7", "niji 6"]
+VERSIONS = ["8.2", "8.1", "7", "6.1", "5.2", "5.1", "niji 8", "niji 7", "niji 6"]
+# Turbo corre y se cobra como fast en estas versiones.
+TURBO_AS_FAST = {"8.2", "8.1", "niji 8"}
 RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "21:9", "9:21", "5:4", "4:5"]
 MODEL_ID = "midjourney/imagine/text-to-image"
 
@@ -81,7 +85,10 @@ def _build(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
         out["niji"] = True
         out["version"] = version.removeprefix("niji ")
     if out.pop("raw", False):
-        out["style"] = "raw"
+        if version in {"8.2", "niji 8"}:
+            out["raw"] = True
+        else:
+            out["style"] = "raw"
     return out
 
 
@@ -89,6 +96,8 @@ def _price(i: dict[str, Any], h: dict[str, Any], p: dict[str, float]) -> float |
     version = str(i.get("version", "7"))
     tag = f"niji{version.removeprefix('niji ')}" if version.startswith("niji") else f"v{version}"
     speed = i.get("speed", "fast")
+    if speed == "turbo" and version in TURBO_AS_FAST:
+        speed = "fast"
     return per_unit(p, f"midjourney|imagine-{tag}" + ("" if speed == "relax" else f"-{speed}"))
 
 
