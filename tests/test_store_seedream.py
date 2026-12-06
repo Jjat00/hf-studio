@@ -217,6 +217,18 @@ def test_seedream_5_5_edit_at_3k_needs_a_fixed_ratio_on_kie():
     unsupported("apimart", mid, image_urls=IMG, aspect_ratio="16:9", resolution="3k")
 
 
+def test_seedream_5_5_at_4k_sends_exact_pixels_on_apimart_only():
+    mid = "bytedance/seedream-5.5/text-to-image"
+    _, body, usd = run("apimart", mid, aspect_ratio="16:9", resolution="4k")
+    assert body["size"] == "3840x2160" and "resolution" not in body and usd == 0.0632
+    assert run("apimart", mid, aspect_ratio="21:9", resolution="4k")[1]["size"] == "4368x1872"
+    unsupported("kie", mid, aspect_ratio="16:9", resolution="4k")  # KIE llega a 3K
+    edit = "bytedance/seedream-5.5/edit"
+    _, body, usd = run("apimart", edit, image_urls=IMG, aspect_ratio="1:1", resolution="4k")
+    assert body["size"] == "2880x2880" and usd is None  # cobra cada imagen de entrada sin publicar el importe
+    unsupported("apimart", edit, image_urls=IMG, aspect_ratio="auto", resolution="4k")
+
+
 def test_seedream_5_5_edit_charges_every_input_image():
     mid = "bytedance/seedream-5.5/edit"
     _, body, usd = run("kie", mid, image_urls=IMG, aspect_ratio="auto")

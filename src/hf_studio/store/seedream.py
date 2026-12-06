@@ -23,7 +23,8 @@ Fuentes (revisadas el 2026-10-17; 5.5 el 2026-11-11 y su 3K en KIE el 2026-11-28
   transparente solo en png; png por defecto). Precio `seedream-5-5|1K` (también 1.5K, lo dice la doc) y
   `|2K`. Cobra aparte cada imagen de entrada, la primera incluida, pero la tabla no publica ese importe: la
   edición en APIMart tiene precio desconocido (`None`). `size: auto` es siempre 2K, así que la relación
-  `auto` se envía como el nivel solo (`size: 1.5K`), con el que el modelo elige la relación.
+  `auto` se envía como el nivel solo (`size: 1.5K`), con el que el modelo elige la relación. 4K (2026-12-06,
+  `|4K`): solo con píxeles exactos en `size` (`APIMART_4K_SIZES`) y una relación fija.
   Descomposición en capas: el mismo id con `layer_decomposition: true`, una sola imagen, `size`
   auto/1K/1.5K/2K y `layer_decomposition_options.max_images` (2 a 100, con la base).
   KIE: https://docs.kie.ai/market/seedream/5-5-text-to-image.md y .../5-5-image-to-image.md (`size`
@@ -112,7 +113,7 @@ VERSIONS = {
         Version("5.0-pro", "Seedream 5.0 Pro", ("1k", "1.5k", "2k"), "1k", V5_RATIOS, 5000, 10,
                 "seedream-5-0-pro", APIMART_V5_RATIOS, "seedream/5-pro-text-to-image",
                 "seedream/5-pro-image-to-image", 10, output_format=True),
-        Version("5.5", "Seedream 5.5", ("1k", "1.5k", "2k", "3k"), "2k", V5_RATIOS, 5000, 10, "seedream-5-5",
+        Version("5.5", "Seedream 5.5", ("1k", "1.5k", "2k", "3k", "4k"), "2k", V5_RATIOS, 5000, 10, "seedream-5-5",
                 APIMART_V5_RATIOS, "seedream/5-5-text-to-image", "seedream/5-5-image-to-image", 10,
                 output_format=True, default_format="png", background=True, charges_inputs=True),
     )
@@ -125,8 +126,16 @@ KIE_QUALITY = {
 }
 
 
-# Resoluciones que APIMart no tiene: 3K de 5.5 solo está en KIE (desde 2026-11-28; APIMart llega a 2K).
-APIMART_RESOLUTIONS = {"5.5": {"1k", "1.5k", "2k"}}
+# Resoluciones de cada tienda en 5.5: 3K solo en KIE (desde 2026-11-28) y 4K solo en APIMart (desde 2026-12-06).
+APIMART_RESOLUTIONS = {"5.5": {"1k", "1.5k", "2k", "4k"}}
+KIE_RESOLUTIONS = {"5.5": {"1k", "1.5k", "2k", "3k"}}
+# 4K de 5.5 en APIMart: no acepta el nivel `4K`, pide píxeles exactos en `size` y sin `resolution`, entre
+# 4.624.221 y 8.294.400 píxeles (doc de seedream-5-5, «4K output»). El mayor tamaño de cada relación que cabe,
+# en múltiplos de 16.
+APIMART_4K_SIZES = {
+    "1:1": "2880x2880", "16:9": "3840x2160", "9:16": "2160x3840", "4:3": "3264x2448", "3:4": "2448x3264",
+    "3:2": "3504x2336", "2:3": "2336x3504", "2:1": "4064x2032", "1:2": "2032x4064", "21:9": "4368x1872",
+}  # fmt: skip
 
 
 # Seedream 5.0 Pro también lo vende Higgsfield (desde 2026-11-19): su id es el modelo lógico y las tiendas son rutas
@@ -351,6 +360,8 @@ def _apimart_price(v: Version) -> Callable[..., float | None]:
             return None
         if v.charges_inputs and i.get("image_urls"):  # cada imagen de entrada, sin importe publicado
             return None
+        if v.key == "5.5" and i.get("resolution") == "4k":
+            return per_unit(p, f"{v.apimart}|4K")
         if v.key in ("5.0-pro", "5.5"):  # 1.5K cuesta lo mismo que 1K
             return per_unit(p, f"{v.apimart}|{'2K' if i.get('resolution') == '2k' else '1K'}")
         return per_unit(p, f"{v.apimart}|default")
@@ -394,7 +405,12 @@ def _tier_only(limits: Callable[[dict, dict], dict]) -> Callable[[dict, dict], d
 
     def build(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
         out = limits(source, out)
-        if out.get("size") == "auto":
+        if source.get("resolution") == "4k":
+            if out.get("size") not in APIMART_4K_SIZES:
+                raise unsupported("apimart", "Seedream 5.5 at 4K needs a fixed aspect ratio on APIMart")
+            out["size"] = APIMART_4K_SIZES[out["size"]]
+            out.pop("resolution", None)
+        elif out.get("size") == "auto":
             out["size"] = out.pop("resolution")
         return out
 
@@ -430,9 +446,12 @@ def _kie_spec(v: Version, mode: str) -> Spec:
         )  # fmt: skip
     if v.key in ("5.0-flash", "5.5"):
         ratios = set(KIE_RATIOS) | ({"auto"} if v.charges_inputs and mode == "edit" else set())
+        allowed: dict[str, Any] = {"aspect_ratio": ratios}
+        if v.key in KIE_RESOLUTIONS:
+            allowed["resolution"] = KIE_RESOLUTIONS[v.key]
         return Spec(
             provider, name, keep=keep, rename={"resolution": "size"}, convert={"resolution": upper},
-            allowed={"aspect_ratio": ratios}, build=build,
+            allowed=allowed, build=build,
         )  # fmt: skip
     quality = KIE_QUALITY[v.key]
     return Spec(
