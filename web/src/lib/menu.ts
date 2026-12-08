@@ -82,11 +82,11 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Crear 3D", "Create 3D"), description: l("Un modelo 3D (GLB) desde una foto o un texto", "A 3D model (GLB) from a photo or a text"), href: "/3d", icon: Box, badge: "NEW" },
     ],
     models: [
-      { title: l("Trellis 2", "Trellis 2"), description: l("Una foto a 3D con textura, desde 0,25 USD", "One photo to textured 3D, from $0.25"), href: "/3d?model=microsoft/trellis-2/image-to-3d", icon: Box, badge: "NEW" },
-      { title: l("Tripo H3.5", "Tripo H3.5"), description: l("Lo nuevo de Tripo: 3D desde una foto o un texto, texturas hasta 8K", "Tripo's newest: 3D from a photo or a text, textures up to 8K"), href: "/3d?model=tripo/h3.5/image-to-3d", icon: Box, badge: "NEW" },
-      { title: l("Hunyuan3D 3.6", "Hunyuan3D 3.6"), description: l("El 3D más detallado de Tencent, desde una foto o un texto", "Tencent's most detailed 3D, from a photo or a text"), href: "/3d?model=tencent/hunyuan3d-3.6/image-to-3d", icon: Box, badge: "NEW" },
-      { title: l("Meshy 7.1", "Meshy 7.1"), description: l("Modelos 3D desde un texto o una foto", "3D models from a text or a photo"), href: "/3d?tab=create&mode=text&model=meshy/v7.1/text-to-3d", icon: Box, badge: "NEW" },
-      { title: l("Ideogram 4.6", "Ideogram 4.6"), description: l("Lo nuevo de Ideogram: texto, logos y pósters, desde 0,008 USD", "Ideogram's newest: text, logos and posters, from $0.008"), href: img("ideogram/v4.6/text-to-image"), icon: Brush, badge: "NEW" },
+      { title: l("Trellis 2", "Trellis 2"), description: l("Una foto a 3D con textura, desde 0,25 USD", "One photo to textured 3D, from $0.25"), href: "/3d?model=microsoft/trellis-2/image-to-3d", icon: Box },
+      { title: l("Tripo H3.5", "Tripo H3.5"), description: l("Lo nuevo de Tripo: 3D desde una foto o un texto, texturas hasta 8K", "Tripo's newest: 3D from a photo or a text, textures up to 8K"), href: "/3d?model=tripo/h3.5/image-to-3d", icon: Box },
+      { title: l("Hunyuan3D 3.6", "Hunyuan3D 3.6"), description: l("El 3D más detallado de Tencent, desde una foto o un texto", "Tencent's most detailed 3D, from a photo or a text"), href: "/3d?model=tencent/hunyuan3d-3.6/image-to-3d", icon: Box },
+      { title: l("Meshy 7.1", "Meshy 7.1"), description: l("Modelos 3D desde un texto o una foto", "3D models from a text or a photo"), href: "/3d?tab=create&mode=text&model=meshy/v7.1/text-to-3d", icon: Box },
+      { title: l("Ideogram 4.6", "Ideogram 4.6"), description: l("Lo nuevo de Ideogram: texto, logos y pósters, desde 0,008 USD", "Ideogram's newest: text, logos and posters, from $0.008"), href: img("ideogram/v4.6/text-to-image"), icon: Brush },
       { title: l("Kling Image 4.0 Series", "Kling Image 4.0 Series"), description: l("De 2 a 10 imágenes coherentes: storyboards y colecciones", "2 to 10 coherent images: storyboards and collections"), href: img("kling-image/v4.0/text-to-image/series"), icon: Layers },
       { title: l("Soul 2 desde una imagen", "Soul 2 Image to Image"), description: l("Retratos y escenas Soul guiados por una foto", "Soul portraits and scenes guided by a photo"), href: img("higgsfield-ai/soul/v2/image-to-image"), icon: ImagePlus },
       { title: l("Kling Image 4.0", "Kling Image 4.0"), description: l("Imágenes realistas y con texto, hasta 8K", "Realistic, text-rich images up to 8K"), href: img("kling-image/v4.0/text-to-image"), icon: ImagePlus },
@@ -116,7 +116,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Cinema Studio", "Cinema Studio"), href: "/cinema", art: "/art/use-cases/director-scene.webp", icon: Clapperboard },
       { title: l("Genjutsu", "Genjutsu"), href: "/video?tab=genjutsu", art: "/art/explore/genjutsu.webp", icon: Sparkles },
     ],
-    promo: { title: l("MAGI-2", "MAGI-2"), description: l("1080p con sonido hasta 30 s, a 0,08 USD por segundo", "1080p with sound up to 30 s, $0.08 per second"), href: vid("sand/magi-2/text-to-video"), icon: Film },
+    promo: { title: l("HappyWan", "HappyWan"), description: l("Lo nuevo de Alibaba: hasta 45 s en una sola toma, con referencias, edición y extensión", "Alibaba's newest: up to 45 s in one take, with references, editing and extension"), href: vid("alibaba/happy-wan/text-to-video"), icon: Sparkles },
     features: [
       { title: l("Crear video", "Create Video"), description: l("Genera videos con IA", "Generate AI videos"), href: "/video", icon: Video },
       { title: l("Cinema Studio", "Cinema Studio"), description: l("Video cinematográfico con referencias", "Cinematic video from your references"), href: vid("higgsfield/cinema-studio/4.0"), icon: Clapperboard },
@@ -135,6 +135,7 @@ export const MEGA_MENUS: MegaMenu[] = [
     ],
     models: [
       { title: l("Seedance 2.5", "Seedance 2.5"), description: l("Videos cinematográficos de hasta 30 segundos", "Cinematic videos up to 30 seconds"), href: vid("bytedance/seedance-2.5/text-to-video"), icon: AudioLines, badge: "TOP" },
+      { title: l("HappyWan", "HappyWan"), description: l("Hasta 45 s desde texto, fotogramas, referencias o un video (Prime: más rápido)", "Up to 45 s from text, frames, references or a video (Prime: faster)"), href: vid("alibaba/happy-wan/text-to-video"), icon: Sparkles, badge: "NEW" },
       { title: l("MAGI-2", "MAGI-2"), description: l("Video 1080p con sonido de 4 a 30 s, desde texto, fotogramas o referencias", "1080p video with sound, 4 to 30 s, from text, frames or references"), href: vid("sand/magi-2/text-to-video"), icon: Film },
       { title: l("Seedance 2.5 Flash", "Seedance 2.5 Flash"), description: l("Seedance 2.5 rápido y barato, hasta 30 s a 720p", "Fast, cheaper Seedance 2.5, up to 30 s at 720p"), href: vid("bytedance/seedance-2.5-flash/text-to-video"), icon: AudioLines },
       { title: l("Higgsfield Genjutsu", "Higgsfield Genjutsu"), description: l("Transfiere movimiento, cambia objetos o el estilo de un video (también en Light, más barato)", "Transfer motion, swap objects or restyle a video (also Light, cheaper)"), href: "/video?tab=genjutsu", icon: Sparkles },
