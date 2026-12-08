@@ -141,3 +141,16 @@ def test_reference_without_media_is_unsupported(provider):
     with pytest.raises(ProviderError) as info:
         route_of(provider, mid).translate(logical)
     assert info.value.kind == "unsupported"
+
+
+@pytest.mark.parametrize("provider", ("apimart", "kie"))
+@pytest.mark.parametrize("family", FAMILIES)
+def test_prompts_longer_than_20000_characters_are_never_cut(provider, family):
+    """Higgsfield admite 25.000 caracteres; APIMart los recorta a 20.000 y KIE no admite más."""
+    for mode in MODES:
+        mid = _id(family, mode)
+        route = route_of(provider, mid)
+        assert route.translate({**sample(mid), "prompt": "x" * 20000})["prompt"] == "x" * 20000
+        with pytest.raises(ProviderError) as info:
+            route.translate({**sample(mid), "prompt": "x" * 20001})
+        assert info.value.kind == "unsupported"

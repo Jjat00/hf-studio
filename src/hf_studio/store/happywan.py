@@ -18,7 +18,8 @@ Fuentes (revisadas el 2026-12-08):
   `reference_task_type` (`reference`, `edit`, `extend`). Precio por segundo de salida más los segundos de los
   videos de entrada (`happywan, video generation, 480p`; Prime con filas `… output video` e `… input video`).
 
-Los dos proveedores aceptan clips de 2 a 45 s y 45 s en total como mucho (Higgsfield también limita a 45 s).
+Los dos proveedores aceptan clips de 2 a 45 s y 45 s en total como mucho (Higgsfield también limita a 45 s), y
+prompts de hasta 20.000 caracteres (Higgsfield, 25.000): uno más largo deja fuera la ruta.
 """
 
 from __future__ import annotations
@@ -32,6 +33,8 @@ FAMILIES = ("happy-wan", "happy-wan-prime")
 MODES = ("text-to-video", "image-to-video", "reference-to-video", "video-edit", "video-extend")
 MAX_INPUT_SECONDS = 45
 MIN_CLIP_SECONDS = 2
+# APIMart recorta el prompt a 20.000 caracteres y KIE no admite más; Higgsfield llega a 25.000.
+MAX_PROMPT = 20000
 APIMART_EDIT_RESERVE = 45  # segundos de salida que APIMart retiene al editar
 
 
@@ -41,6 +44,19 @@ def _id(family: str, mode: str) -> str:
 
 def _res(i: dict[str, Any]) -> str:
     return str(i.get("resolution", "1080p")).lower()
+
+
+def _prompt(provider: str):
+    """Un prompt más largo que el del proveedor deja la ruta fuera: nunca se recorta."""
+
+    def check(value: Any) -> Any:
+        if isinstance(value, str) and len(value) > MAX_PROMPT:
+            raise unsupported(
+                provider, f"HappyWan takes prompts of up to {MAX_PROMPT:,} characters on {provider}"
+            )
+        return value
+
+    return check
 
 
 def _adaptive(value: Any) -> Any:
@@ -154,7 +170,7 @@ def _apimart_task(task: str):
 
 def apimart() -> dict[str, Route]:
     routes: dict[str, Route] = {}
-    convert = {"resolution": str.upper, "aspect_ratio": _adaptive}
+    convert = {"resolution": str.upper, "aspect_ratio": _adaptive, "prompt": _prompt("apimart")}
     audio = {"generate_audio": "audio"}
     timed = ("prompt", "duration", "resolution", "aspect_ratio")
     for family in FAMILIES:
@@ -227,7 +243,7 @@ def _kie_refs(task: str):
 
 def kie() -> dict[str, Route]:
     routes: dict[str, Route] = {}
-    convert = {"resolution": str.upper, "aspect_ratio": _adaptive}
+    convert = {"resolution": str.upper, "aspect_ratio": _adaptive, "prompt": _prompt("kie")}
     refs = {"image_urls": "reference_image_urls", "video_urls": "reference_video_urls",
             "audio_urls": "reference_audio_urls", "generate_audio": "audio"}  # fmt: skip
     source = {"video_url": "reference_video_urls", "generate_audio": "audio"}
