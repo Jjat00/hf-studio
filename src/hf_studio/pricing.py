@@ -41,19 +41,35 @@ def _media_kind(key: str) -> str | None:
     return "image"
 
 
+def _condition_holds(condition: dict, args: dict) -> bool:
+    """Evalúa la condición de un `if` con `required` (y `minItems` de sus listas: MiniMax H3 Lite), `not` y
+    `anyOf` (HappyWan: «si no hay image_url, end_image_url»; «si no hay imágenes ni videos, audios»). Una
+    condición vacía no se cumple, como antes."""
+    if not condition:
+        return False
+    holds = True
+    if "required" in condition:
+        cond = set(condition["required"])
+        filled = all(
+            len(args[key]) >= condition.get("properties", {}).get(key, {}).get("minItems", 0)
+            for key in cond & args.keys()
+            if isinstance(args[key], list)
+        )
+        holds = bool(cond) and cond <= args.keys() and filled
+    if "not" in condition:
+        holds = holds and not _condition_holds(condition["not"], args)
+    if "anyOf" in condition:
+        holds = holds and any(_condition_holds(c, args) for c in condition["anyOf"])
+    return holds
+
+
 def _branch_required(schema: dict, args: dict) -> set[str]:
     """Campos que exigen las ramas if/then/else que aplican a `args`, también anidadas (Seedance 2.5:
     si no hay imágenes, videos; si no hay videos, audios)."""
-    condition = schema.get("if", {})
-    cond = set(condition.get("required", []))
-    # La condición también puede pedir listas no vacías (MiniMax H3 Lite: `minItems` dentro del `if`).
-    filled = all(
-        len(args[key]) >= condition.get("properties", {}).get(key, {}).get("minItems", 0)
-        for key in cond & args.keys()
-        if isinstance(args[key], list)
-    )
-    branch = schema.get("then" if cond and cond <= args.keys() and filled else "else", {})
-    return set(branch.get("required", [])) | (_branch_required(branch, args) if "if" in branch else set())
+    if "if" not in schema:
+        return set()
+    branch = schema.get("then" if _condition_holds(schema["if"], args) else "else", {})
+    return set(branch.get("required", [])) | _branch_required(branch, args)
 
 
 def fill_placeholders(schema: dict, args: dict) -> tuple[dict, list[str]]:
@@ -249,6 +265,39 @@ def approximate(
         billable = out_secs + float(input_secs)
         return {"usd": billable * rate, "basis": f"({out_secs}s output + {float(input_secs):g}s of input video) × ${rate}/s at {res}",
                 "missing": []}  # fmt: skip
+
+    # A5) HappyWan (2026-12-08): «USD per second by resolution: 480p $0.05; 720p $0.10; 1080p $0.20. Price = (total
+    # measured input video seconds + output seconds) × rate» y en Prime dos tarifas, «(480p / 720p / 1080p): input
+    # video $0.0408 / $0.084 / $0.168; output video $0.068 / $0.14 / $0.28». En video-edit la salida dura lo que el
+    # video de origen: su esquema no tiene `duration` (`output_follows_input`).
+    single = re.search(r"USD per second by resolution: (.*?)\. Price = \(total measured input video", text)
+    split = re.search(
+        r"USD per second by resolution \(([^)]*)\): input video ([^;]*); output video (.*?)\. Price", text
+    )
+    if single or split:
+        if single:
+            rates_in = rates_out = {
+                r.lower(): float(v) for r, v in re.findall(r"(\d+p) " + MONEY, single.group(1))
+            }
+        else:
+            tiers = [t.strip().lower() for t in split.group(1).split("/")]
+            rates_in = dict(zip(tiers, (float(v) for v in re.findall(MONEY, split.group(2))), strict=False))
+            rates_out = dict(zip(tiers, (float(v) for v in re.findall(MONEY, split.group(3))), strict=False))
+        if res not in rates_out or res not in rates_in:
+            return {"usd": None, "basis": f"no published rate for {res}", "missing": []}
+        if has_video_input and input_secs is None:
+            return {"usd": None, "basis": f"${rates_out[res]:g}/s of output + ${rates_in[res]:g}/s of input video "
+                    f"at {res}", "missing": ["input video duration"]}  # fmt: skip
+        in_secs = float(input_secs) if has_video_input else 0.0
+        out_secs = in_secs if output_follows_input else seconds
+        usd = in_secs * rates_in[res] + out_secs * rates_out[res]
+        if not in_secs:
+            basis = f"{out_secs:g}s × ${rates_out[res]:g}/s at {res}"
+        elif single:
+            basis = f"({out_secs:g}s + {in_secs:g}s of input video) × ${rates_out[res]:g}/s at {res}"
+        else:
+            basis = f"{out_secs:g}s × ${rates_out[res]:g}/s + {in_secs:g}s of input video × ${rates_in[res]:g}/s at {res}"
+        return {"usd": usd, "basis": basis, "missing": []}
 
     # B) Tokens de video: segundos × ancho × alto × 24 / 1024.
     if "video tokens" in text.lower():

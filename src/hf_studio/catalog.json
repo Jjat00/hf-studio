@@ -351,6 +351,824 @@
       }
     },
     {
+      "id": "alibaba/happy-wan-prime/image-to-video",
+      "title": "Happy Wan Prime — Image to video API",
+      "summary": "Animate an image using a prompt. Supply a start frame, an end frame, or both.",
+      "workflow": "image-to-video",
+      "family": "happy-wan-prime",
+      "output": "video",
+      "capabilities": [
+        "first-last-frame",
+        "image-to-video"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "Provide image_url (first frame), end_image_url (last frame) or both. duration is 2 to 45 s (default 5).",
+        "Price (2026-12): output $0.068/s at 480p, $0.14/s at 720p and $0.28/s at 1080p; input video $0.0408/s, $0.084/s and $0.168/s. Faster generation than Happy Wan, same parameters."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan-prime/image-to-video/api-reference",
+      "input_schema": {
+        "if": {
+          "not": {
+            "required": [
+              "image_url"
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "end_image_url"
+          ]
+        },
+        "type": "object",
+        "title": "Happy Wan Prime Image to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "aspect_ratio": {
+            "enum": [
+              "auto",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "default": "auto"
+          },
+          "end_image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan-prime/reference-to-video",
+      "title": "Happy Wan Prime — Reference to video API",
+      "summary": "Generate a video guided by a prompt and reference images, video clips, or audio.",
+      "workflow": "reference-to-video",
+      "family": "happy-wan-prime",
+      "output": "video",
+      "capabilities": [
+        "audio-input",
+        "image-references",
+        "reference-to-video",
+        "video-input"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "Provide at least one of image_urls (up to 50), video_urls (up to 10, at most 45 s in total) or audio_urls (up to 10); they can be combined. Omit unused arrays. duration is 2 to 45 s (default 5).",
+        "Reference videos are billed: their measured seconds are added to the output seconds. Images and audio are free.",
+        "Price (2026-12): output $0.068/s at 480p, $0.14/s at 720p and $0.28/s at 1080p; input video $0.0408/s, $0.084/s and $0.168/s. Faster generation than Happy Wan, same parameters."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan-prime/reference-to-video/api-reference",
+      "input_schema": {
+        "if": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "image_urls"
+                ]
+              },
+              {
+                "required": [
+                  "video_urls"
+                ]
+              }
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "audio_urls"
+          ]
+        },
+        "type": "object",
+        "title": "Happy Wan Prime Reference to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "audio_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 10,
+            "minItems": 1
+          },
+          "image_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "video_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "description": "Reference videos, at most 45 seconds in total."
+          },
+          "aspect_ratio": {
+            "enum": [
+              "auto",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "default": "auto"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan-prime/text-to-video",
+      "title": "Happy Wan Prime — Text to video API",
+      "summary": "Generate a video from a text prompt, with optional audio. No source media is required.",
+      "workflow": "text-to-video",
+      "family": "happy-wan-prime",
+      "output": "video",
+      "capabilities": [
+        "text-to-video"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "duration is 2 to 45 s (default 5); automatic duration (-1) is not accepted.",
+        "Price (2026-12): output $0.068/s at 480p, $0.14/s at 720p and $0.28/s at 1080p; input video $0.0408/s, $0.084/s and $0.168/s. Faster generation than Happy Wan, same parameters."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan-prime/text-to-video/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Happy Wan Prime Text to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "aspect_ratio": {
+            "enum": [
+              "auto",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "default": "auto"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan-prime/video-edit",
+      "title": "Happy Wan Prime — Video edit API",
+      "summary": "Edit an existing video using a prompt and optional reference media. Output duration follows the source clip.",
+      "workflow": "video-edit",
+      "family": "happy-wan-prime",
+      "output": "video",
+      "capabilities": [
+        "audio-input",
+        "edit",
+        "image-references",
+        "video-edit",
+        "video-input"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "video_url is the source (at most 45 s). The output lasts as long as the source (no duration field). Optional image_urls (up to 50) and audio_urls (up to 10) guide the edit.",
+        "Both the source seconds and the same number of output seconds are billed.",
+        "Price (2026-12): output $0.068/s at 480p, $0.14/s at 720p and $0.28/s at 1080p; input video $0.0408/s, $0.084/s and $0.168/s. Faster generation than Happy Wan, same parameters."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan-prime/video-edit/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Happy Wan Prime Video Edit",
+        "required": [
+          "prompt",
+          "video_url"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "video_url": {
+            "type": "string",
+            "title": "Input video",
+            "format": "uri",
+            "description": "The video to edit. Maximum duration: 45 seconds."
+          },
+          "audio_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Reference audio",
+            "maxItems": 10,
+            "minItems": 1,
+            "description": "Optional audio references to guide the edit."
+          },
+          "image_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Reference images",
+            "maxItems": 50,
+            "minItems": 1,
+            "description": "Optional images to guide the edit."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan-prime/video-extend",
+      "title": "Happy Wan Prime — Video extend API",
+      "summary": "Continue an existing video using a prompt that describes what happens next.",
+      "workflow": "video-extend",
+      "family": "happy-wan-prime",
+      "output": "video",
+      "capabilities": [
+        "video-extend",
+        "video-input"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "video_url is the clip to continue (at most 45 s); the output is only the new segment, duration 2 to 45 s (default 5). No aspect_ratio.",
+        "The source seconds are billed on top of the new segment.",
+        "Price (2026-12): output $0.068/s at 480p, $0.14/s at 720p and $0.28/s at 1080p; input video $0.0408/s, $0.084/s and $0.168/s. Faster generation than Happy Wan, same parameters."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan-prime/video-extend/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Happy Wan Prime Video Extend",
+        "required": [
+          "prompt",
+          "video_url"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "video_url": {
+            "type": "string",
+            "title": "Input video",
+            "format": "uri",
+            "description": "The video to continue. Maximum duration: 45 seconds."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan/image-to-video",
+      "title": "Happy Wan — Image to video API",
+      "summary": "Animate an image using a prompt. Supply a start frame, an end frame, or both.",
+      "workflow": "image-to-video",
+      "family": "happy-wan",
+      "output": "video",
+      "capabilities": [
+        "first-last-frame",
+        "image-to-video"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "Provide image_url (first frame), end_image_url (last frame) or both. duration is 2 to 45 s (default 5).",
+        "Price (2026-12): $0.05/s at 480p, $0.10/s at 720p and $0.20/s at 1080p, on output seconds plus measured input video seconds."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan/image-to-video/api-reference",
+      "input_schema": {
+        "if": {
+          "not": {
+            "required": [
+              "image_url"
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "end_image_url"
+          ]
+        },
+        "type": "object",
+        "title": "Happy Wan Image to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "aspect_ratio": {
+            "enum": [
+              "auto",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "default": "auto"
+          },
+          "end_image_url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan/reference-to-video",
+      "title": "Happy Wan — Reference to video API",
+      "summary": "Generate a video guided by a prompt and reference images, video clips, or audio.",
+      "workflow": "reference-to-video",
+      "family": "happy-wan",
+      "output": "video",
+      "capabilities": [
+        "audio-input",
+        "image-references",
+        "reference-to-video",
+        "video-input"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "Provide at least one of image_urls (up to 50), video_urls (up to 10, at most 45 s in total) or audio_urls (up to 10); they can be combined. Omit unused arrays. duration is 2 to 45 s (default 5).",
+        "Reference videos are billed: their measured seconds are added to the output seconds. Images and audio are free.",
+        "Price (2026-12): $0.05/s at 480p, $0.10/s at 720p and $0.20/s at 1080p, on output seconds plus measured input video seconds."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan/reference-to-video/api-reference",
+      "input_schema": {
+        "if": {
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "image_urls"
+                ]
+              },
+              {
+                "required": [
+                  "video_urls"
+                ]
+              }
+            ]
+          }
+        },
+        "then": {
+          "required": [
+            "audio_urls"
+          ]
+        },
+        "type": "object",
+        "title": "Happy Wan Reference to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "audio_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 10,
+            "minItems": 1
+          },
+          "image_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "video_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "description": "Reference videos, at most 45 seconds in total."
+          },
+          "aspect_ratio": {
+            "enum": [
+              "auto",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "default": "auto"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan/text-to-video",
+      "title": "Happy Wan — Text to video API",
+      "summary": "Generate a video from a text prompt, with optional audio. No source media is required.",
+      "workflow": "text-to-video",
+      "family": "happy-wan",
+      "output": "video",
+      "capabilities": [
+        "text-to-video"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "duration is 2 to 45 s (default 5); automatic duration (-1) is not accepted.",
+        "Price (2026-12): $0.05/s at 480p, $0.10/s at 720p and $0.20/s at 1080p, on output seconds plus measured input video seconds."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan/text-to-video/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Happy Wan Text to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "aspect_ratio": {
+            "enum": [
+              "auto",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "default": "auto"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan/video-edit",
+      "title": "Happy Wan — Video edit API",
+      "summary": "Edit an existing video using a prompt and optional reference media. Output duration follows the source clip.",
+      "workflow": "video-edit",
+      "family": "happy-wan",
+      "output": "video",
+      "capabilities": [
+        "audio-input",
+        "edit",
+        "image-references",
+        "video-edit",
+        "video-input"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "video_url is the source (at most 45 s). The output lasts as long as the source (no duration field). Optional image_urls (up to 50) and audio_urls (up to 10) guide the edit.",
+        "Both the source seconds and the same number of output seconds are billed.",
+        "Price (2026-12): $0.05/s at 480p, $0.10/s at 720p and $0.20/s at 1080p, on output seconds plus measured input video seconds."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan/video-edit/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Happy Wan Video Edit",
+        "required": [
+          "prompt",
+          "video_url"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "video_url": {
+            "type": "string",
+            "title": "Input video",
+            "format": "uri",
+            "description": "The video to edit. Maximum duration: 45 seconds."
+          },
+          "audio_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Reference audio",
+            "maxItems": 10,
+            "minItems": 1,
+            "description": "Optional audio references to guide the edit."
+          },
+          "image_urls": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "title": "Reference images",
+            "maxItems": 50,
+            "minItems": 1,
+            "description": "Optional images to guide the edit."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "alibaba/happy-wan/video-extend",
+      "title": "Happy Wan — Video extend API",
+      "summary": "Continue an existing video using a prompt that describes what happens next.",
+      "workflow": "video-extend",
+      "family": "happy-wan",
+      "output": "video",
+      "capabilities": [
+        "video-extend",
+        "video-input"
+      ],
+      "notes": [
+        "prompt is required (1 to 25,000 characters). resolution: 480p, 720p or 1080p (default 1080p). generate_audio is on by default.",
+        "video_url is the clip to continue (at most 45 s); the output is only the new segment, duration 2 to 45 s (default 5). No aspect_ratio.",
+        "The source seconds are billed on top of the new segment.",
+        "Price (2026-12): $0.05/s at 480p, $0.10/s at 720p and $0.20/s at 1080p, on output seconds plus measured input video seconds."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/alibaba/happy-wan/video-extend/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Happy Wan Video Extend",
+        "required": [
+          "prompt",
+          "video_url"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "maxLength": 25000,
+            "minLength": 1
+          },
+          "duration": {
+            "type": "integer",
+            "default": 5,
+            "maximum": 45,
+            "minimum": 2,
+            "description": "Generated video duration in seconds."
+          },
+          "video_url": {
+            "type": "string",
+            "title": "Input video",
+            "format": "uri",
+            "description": "The video to continue. Maximum duration: 45 seconds."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "type": "string",
+            "default": "1080p"
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "id": "alibaba/qwen-image-3/edit",
       "title": "Qwen Image 3 — Edit images API",
       "summary": "Edit images with Qwen Image 3: request parameters, examples and response handling.",

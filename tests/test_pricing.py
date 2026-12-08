@@ -370,3 +370,54 @@ def test_flat_rate_per_requested_second():
     text = "USD 0.08/sec. 1 concurrent generation per account across all MAGI-2 modes. Contact sales to increase the limit."
     assert approximate(text, {"duration": 30}, {})["usd"] == pytest.approx(2.4)
     assert approximate(text, {}, {})["usd"] == pytest.approx(0.4)  # 5 s por omisión
+
+
+HAPPY_WAN = (
+    "USD per second by resolution: 480p $0.05; 720p $0.10; 1080p $0.20. Price = (total measured input video seconds "
+    "+ output seconds) × rate. Output seconds equal the requested duration."
+)
+HAPPY_WAN_PRIME = (
+    "USD per second by resolution (480p / 720p / 1080p): input video $0.0408 / $0.084 / $0.168; output video $0.068 / "
+    "$0.14 / $0.28. Price = total measured input video seconds × input rate + output seconds × output rate. Output "
+    "seconds equal the requested duration."
+)
+
+
+def test_happy_wan_bills_output_plus_input_video_seconds():
+    """HappyWan (Higgsfield, 2026-12-08): los ejemplos de su documentación."""
+    assert approximate(HAPPY_WAN, {"duration": 5, "resolution": "480p"}, {})["usd"] == 0.25
+    refs = {"duration": 5, "resolution": "480p", "video_urls": ["https://x/a.mp4"]}
+    assert approximate(HAPPY_WAN, refs, {})["missing"] == ["input video duration"]
+    assert approximate(HAPPY_WAN, refs, {"input_video_seconds": 10})["usd"] == 0.75
+    # Imágenes y audios de referencia no suman segundos de entrada.
+    assert (
+        approximate(HAPPY_WAN, {"duration": 5, "resolution": "1080p", "audio_urls": ["a"]}, {})["usd"] == 1.0
+    )
+
+
+def test_happy_wan_prime_has_separate_input_and_output_rates():
+    edit = {"resolution": "480p", "video_url": "https://x/a.mp4"}
+    quoted = approximate(HAPPY_WAN_PRIME, edit, {"input_video_seconds": 10}, output_follows_input=True)
+    assert round(quoted["usd"], 4) == 1.088  # 10 s × 0,0408 + 10 s × 0,068
+    assert round(approximate(HAPPY_WAN_PRIME, {"duration": 5, "resolution": "720p"}, {})["usd"], 4) == 0.7
+    extend = {"duration": 5, "resolution": "1080p", "video_url": "https://x/a.mp4"}
+    assert round(approximate(HAPPY_WAN_PRIME, extend, {"input_video_seconds": 8})["usd"], 4) == round(
+        8 * 0.168 + 5 * 0.28, 4
+    )
+
+
+def test_happy_wan_placeholders_follow_negated_conditions():
+    """Sus esquemas dicen «si no hay image_url, end_image_url» y «si no hay imágenes ni videos, audios»."""
+    from hf_studio.catalog import get_catalog
+
+    catalog = get_catalog()
+    for model_id, args, expected in (
+        ("alibaba/happy-wan/image-to-video", {"prompt": "x"}, ["end_image_url"]),
+        ("alibaba/happy-wan/image-to-video", {"prompt": "x", "image_url": "https://x/a.png"}, []),
+        ("alibaba/happy-wan/reference-to-video", {"prompt": "x"}, ["audio_urls"]),
+        ("alibaba/happy-wan/reference-to-video", {"prompt": "x", "video_urls": ["https://x/a.mp4"]}, []),
+        ("alibaba/happy-wan-prime/video-edit", {"prompt": "x"}, ["video_url"]),
+    ):
+        filled, added = fill_placeholders(catalog.get(model_id)["input_schema"], args)
+        assert added == expected
+        assert catalog.validate(model_id, filled) == []
