@@ -67,7 +67,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Ads Studio", "Ads Studio"), href: "/image?tab=create&mode=ads", art: "/art/presets/hero-shot.webp", icon: Megaphone },
       { title: l("AI Influencer", "AI Influencer"), href: "/influencer", art: "/art/presets/ai-influencer.webp", icon: UserRound },
     ],
-    promo: { title: l("Kling Image 4.0 Series", "Kling Image 4.0 Series"), description: l("De 2 a 10 imágenes coherentes con un solo prompt", "2 to 10 coherent images from one prompt"), href: img("kling-image/v4.0/text-to-image/series"), icon: Layers },
+    promo: { title: l("Nano Banana 3", "Nano Banana 3"), description: l("Lo nuevo de Google: texto nítido, edición por objeto, fondo transparente y hasta 8K", "Google's newest: sharp text, object-level edits, transparent backgrounds and up to 8K"), href: img("google/nano-banana-3/text-to-image"), icon: Sparkles },
     features: [
       { title: l("Crear imagen", "Create Image"), description: l("Genera imágenes con IA", "Generate AI images"), href: "/image", icon: ImagePlus },
       { title: l("Editar imagen", "Edit Image"), description: l("Cambia partes de una foto con texto", "Change parts of a photo with text"), href: "/image?tab=create&mode=edit", icon: Brush },
@@ -82,6 +82,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Crear 3D", "Create 3D"), description: l("Un modelo 3D (GLB) desde una foto o un texto", "A 3D model (GLB) from a photo or a text"), href: "/3d", icon: Box, badge: "NEW" },
     ],
     models: [
+      { title: l("Nano Banana 3", "Nano Banana 3"), description: l("Hasta 14 referencias, fondo transparente y 8K, desde 0,02 USD", "Up to 14 references, transparent backgrounds and 8K, from $0.02"), href: img("google/nano-banana-3/text-to-image"), icon: Sparkles, badge: "NEW" },
       { title: l("Trellis 2", "Trellis 2"), description: l("Una foto a 3D con textura, desde 0,25 USD", "One photo to textured 3D, from $0.25"), href: "/3d?model=microsoft/trellis-2/image-to-3d", icon: Box },
       { title: l("Tripo H3.5", "Tripo H3.5"), description: l("Lo nuevo de Tripo: 3D desde una foto o un texto, texturas hasta 8K", "Tripo's newest: 3D from a photo or a text, textures up to 8K"), href: "/3d?model=tripo/h3.5/image-to-3d", icon: Box },
       { title: l("Hunyuan3D 3.6", "Hunyuan3D 3.6"), description: l("El 3D más detallado de Tencent, desde una foto o un texto", "Tencent's most detailed 3D, from a photo or a text"), href: "/3d?model=tencent/hunyuan3d-3.6/image-to-3d", icon: Box },
@@ -135,7 +136,7 @@ export const MEGA_MENUS: MegaMenu[] = [
     ],
     models: [
       { title: l("Seedance 2.5", "Seedance 2.5"), description: l("Videos cinematográficos de hasta 30 segundos", "Cinematic videos up to 30 seconds"), href: vid("bytedance/seedance-2.5/text-to-video"), icon: AudioLines, badge: "TOP" },
-      { title: l("HappyWan", "HappyWan"), description: l("Hasta 45 s desde texto, fotogramas, referencias o un video (Prime: más rápido)", "Up to 45 s from text, frames, references or a video (Prime: faster)"), href: vid("alibaba/happy-wan/text-to-video"), icon: Sparkles, badge: "NEW" },
+      { title: l("HappyWan", "HappyWan"), description: l("Hasta 45 s desde texto, fotogramas, referencias o un video (Prime: más rápido)", "Up to 45 s from text, frames, references or a video (Prime: faster)"), href: vid("alibaba/happy-wan/text-to-video"), icon: Sparkles },
       { title: l("MAGI-2", "MAGI-2"), description: l("Video 1080p con sonido de 4 a 30 s, desde texto, fotogramas o referencias", "1080p video with sound, 4 to 30 s, from text, frames or references"), href: vid("sand/magi-2/text-to-video"), icon: Film },
       { title: l("Seedance 2.5 Flash", "Seedance 2.5 Flash"), description: l("Seedance 2.5 rápido y barato, hasta 30 s a 720p", "Fast, cheaper Seedance 2.5, up to 30 s at 720p"), href: vid("bytedance/seedance-2.5-flash/text-to-video"), icon: AudioLines },
       { title: l("Higgsfield Genjutsu", "Higgsfield Genjutsu"), description: l("Transfiere movimiento, cambia objetos o el estilo de un video (también en Light, más barato)", "Transfer motion, swap objects or restyle a video (also Light, cheaper)"), href: "/video?tab=genjutsu", icon: Sparkles },
