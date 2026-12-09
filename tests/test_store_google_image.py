@@ -23,6 +23,11 @@ PRICES = {
 }
 IMG = "https://cdn.test/a.png"
 ROUTES = {"apimart": g.apimart(), "kie": g.kie()}
+NB3 = {
+    "google/nano-banana-3/text-to-image",
+    "google/nano-banana-3/edit",
+    "google/nano-banana-3/layer-decomposition",
+}
 
 
 def logical(model_id: str, **extra) -> dict:
@@ -45,15 +50,16 @@ def refused(provider: str, model_id: str, **extra) -> None:
 
 def test_every_model_is_in_the_catalog_with_a_route():
     ids = {m["id"] for m in g.MODELS}
-    assert len(ids) == 13
+    assert len(ids) == 16
     for model_id in ids:
         assert get_catalog().get(model_id)["store"] is True
         assert model_id in ROUTES["apimart"] or model_id in ROUTES["kie"]
-    # Imagen 4 Fast y Ultra solo están en KIE; el resto, en las dos tiendas
+    # Imagen 4 Fast y Ultra y Nano Banana 3 solo están en KIE; el resto, en las dos tiendas
     assert set(ROUTES["kie"]) == ids
     assert set(ROUTES["apimart"]) == ids - {
         "google/imagen-4/fast/text-to-image",
         "google/imagen-4/ultra/text-to-image",
+        *NB3,
     }
     assert all(not r.official for r in ROUTES["apimart"].values())
     assert g.APIMART_IMAGE_MODELS == {r.model for r in ROUTES["apimart"].values()}
@@ -182,4 +188,98 @@ async def test_kie_sends_nano_banana_2_through_the_unified_api():
     assert sent == [("/api/v1/jobs/createTask", {
         "model": "nano-banana-2", "callBackUrl": "https://cb",
         "input": {"prompt": "a fox", "aspect_ratio": "auto", "resolution": "1K", "image_input": [IMG]},
+    })]  # fmt: skip
+
+
+# --- Nano Banana 3 (solo KIE) -------------------------------------------------------------------
+
+
+def test_nano_banana_3_schema_and_notes_say_it_runs_on_kie_only():
+    for model_id in NB3:
+        entry = get_catalog().get(model_id)
+        assert "through KIE" in entry["summary"] and "APIMart" not in entry["summary"]
+        assert entry["notes"][0] == g.KIE_ONLY_NOTE.format(name="Nano Banana 3")
+    schema = get_catalog().get("google/nano-banana-3/edit")["input_schema"]["properties"]
+    assert schema["resolution"]["enum"] == ["1k", "2k", "4k", "8k"]
+    assert schema["background"] == {**schema["background"], "enum": g.BACKGROUNDS, "default": "auto"}
+    assert schema["image_urls"]["maxItems"] == 14
+    assert schema["aspect_ratio"]["enum"] == g.RATIOS_15
+
+
+def test_nano_banana_3_bodies():
+    assert body("kie", "google/nano-banana-3/text-to-image") == {
+        "prompt": "a fox", "aspect_ratio": "1:1", "resolution": "1K", "background": "auto",
+    }  # fmt: skip
+    sent = body(
+        "kie", "google/nano-banana-3/edit", image_urls=[IMG] * 14, resolution="8k", aspect_ratio="1:8",
+        background="transparent",
+    )  # fmt: skip
+    assert sent == {
+        "prompt": "a fox", "aspect_ratio": "1:8", "resolution": "8K", "background": "transparent",
+        "image_input": [IMG] * 14,
+    }  # fmt: skip
+    assert ROUTES["kie"]["google/nano-banana-3/edit"].model == "nano-banana-3"
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"image_urls": [IMG] * 15},
+        {"image_urls": ["https://cdn.test/a.webp"], "background": "transparent"},
+        {"image_urls": [IMG, "https://cdn.test/b.WEBP?x=1"], "background": "opaque"},
+    ],
+)
+def test_nano_banana_3_refuses_what_kie_rejects(extra):
+    refused("kie", "google/nano-banana-3/edit", **extra)
+
+
+def test_nano_banana_3_takes_any_image_with_the_automatic_background():
+    for ref in ("https://cdn.test/a.webp", "https://cdn.test/no-extension", "https://cdn.test/a.JPEG"):
+        assert body("kie", "google/nano-banana-3/edit", image_urls=[ref])["image_input"] == [ref]
+    assert body(
+        "kie", "google/nano-banana-3/edit", image_urls=["https://cdn.test/no-extension"], background="transparent"
+    )["background"] == "transparent"  # fmt: skip
+
+
+def test_nano_banana_3_prices_follow_the_resolution():
+    assert price("kie", "google/nano-banana-3/text-to-image") == 0.02
+    assert price("kie", "google/nano-banana-3/edit", image_urls=[IMG], resolution="2k") == 0.03
+    assert price("kie", "google/nano-banana-3/text-to-image", resolution="4k") == 0.045
+    assert price("kie", "google/nano-banana-3/text-to-image", resolution="8k") == 0.09
+
+
+def test_nano_banana_3_layer_decomposition_is_unpriced_and_checks_its_image():
+    model_id = "google/nano-banana-3/layer-decomposition"
+    route = ROUTES["kie"][model_id]
+    assert route.model == "nano-banana-3-layer-decomposition"
+    sent = route.translate(with_defaults(get_catalog().get(model_id)["input_schema"], {"image_url": IMG}))
+    assert sent == {"image_url": IMG, "resolution": "1K"}
+    sent = route.translate(
+        with_defaults(get_catalog().get(model_id)["input_schema"],
+                      {"image_url": IMG, "prompt": "the baker", "resolution": "8k"})
+    )  # fmt: skip
+    assert sent == {"image_url": IMG, "prompt": "the baker", "resolution": "8K"}
+    assert route.price({"image_url": IMG, "resolution": "1k"}, {}, PRICES["kie"]) is None
+    assert route.notes and "unknown" in route.notes[0]
+    with pytest.raises(ProviderError) as info:
+        route.translate({"image_url": "https://cdn.test/a.webp", "resolution": "1k"})
+    assert info.value.kind == "unsupported"
+
+
+async def test_kie_sends_nano_banana_3_through_the_unified_api():
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"code": 200, "data": {"taskId": "t-3"}})
+
+    kie = KIEProvider(settings(**KEYS), mock(handler))
+    route = ROUTES["kie"]["google/nano-banana-3/edit"]
+    args = route.translate(logical("google/nano-banana-3/edit", image_urls=[IMG], resolution="2k"))
+    submitted = await kie.submit_job(route.model, args, "https://cb")
+    assert submitted.request_id == "t-3" and submitted.status_url is None
+    assert sent == [("/api/v1/jobs/createTask", {
+        "model": "nano-banana-3", "callBackUrl": "https://cb",
+        "input": {"prompt": "a fox", "aspect_ratio": "auto", "resolution": "2K", "background": "auto",
+                  "image_input": [IMG]},
     })]  # fmt: skip

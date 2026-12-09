@@ -1,4 +1,4 @@
-"""Imágenes de Google en las tiendas: Nano Banana (1, 2, 2.1, 2 Lite, Pro) e Imagen 4. Higgsfield no los vende.
+"""Imágenes de Google en las tiendas: Nano Banana (1, 2, 2.1, 2 Lite, Pro, 3) e Imagen 4. Higgsfield no los vende.
 
 Fuentes (revisadas el 2026-10-17):
 - APIMart (todos por `POST /v1/images/generations`, una imagen por tarea salvo Lite, `size` es la relación):
@@ -28,18 +28,27 @@ Fuentes (revisadas el 2026-10-17):
   - `nano-banana-pro` (texto o ≤ 8 `image_input`, 1K/2K/4K): https://docs.kie.ai/market/google/pro-image-to-image.md
   - `google/imagen4`, `google/imagen4-fast`, `google/imagen4-ultra` (`seed` es texto salvo en fast):
     https://docs.kie.ai/market/google/imagen4.md (y `imagen4-fast`, `imagen4-ultra`).
+  - `nano-banana-3` (revisado el 2026-12-09; texto o ≤ 14 `image_input`, 1K/2K/4K/8K, 15 relaciones con auto,
+    `background` auto/transparent/opaque; con transparent u opaque las referencias deben ser PNG o JPEG):
+    https://docs.kie.ai/market/google/nano-banana-3.md
+  - `nano-banana-3-layer-decomposition` (una `image_url` PNG o JPEG, prompt opcional ≤ 2000, 1K a 8K; devuelve
+    el fondo y un PNG transparente por elemento, cuántos decide el modelo):
+    https://docs.kie.ai/market/google/nano-banana-3-layer-decomposition.md
   Precios `google nano banana, text-to-image`, `google nano banana edit, image-to-image`,
   `google nano banana 2, <res>`, `nano-banana-2-1, <res>`, `nano-banana-2-lite, 1k`,
-  `google nano banana pro, 1/2k|4k`, `google imagen4, text-to-image, default|fast|ultra`.
+  `google nano banana pro, 1/2k|4k`, `google imagen4, text-to-image, default|fast|ultra`, `nano-banana-3, <res>`
+  y `nano-banana-3-layer-decomposition, layer-decomposition, <res>` (este «por imagen», sin saber cuántas).
+  Nano Banana 3 aún no está en APIMart ni en Higgsfield; fal.ai lo vende más caro (`google/nano-banana-3`).
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..providers.routes import Route, Spec, only_default, per_unit, unsupported
-from ._common import choice, model, prompt, upper, urls
+from ._common import choice, model, prompt, upper, url, urls
 
 KIE_DOCS = "https://docs.kie.ai/market/google/"
 MODES = (("text-to-image", "Text to image"), ("edit", "Edit images"))
@@ -50,6 +59,10 @@ IMAGEN_RATIOS = ["1:1", "16:9", "9:16", "4:3", "3:4", "auto"]
 
 APIMART_NOTE = "Unofficial APIMart channel (standard/ext): cheaper, may be less stable"
 STORE_NOTE = "Google's {name}. Higgsfield does not sell it on its own: it runs on APIMart or KIE."
+KIE_ONLY_NOTE = "Google's {name}. Higgsfield and APIMart do not sell it yet: it runs on KIE."
+BACKGROUNDS = ["auto", "transparent", "opaque"]
+# Con fondo transparente u opaco, Nano Banana 3 solo acepta referencias PNG o JPEG
+NOT_PNG_OR_JPEG = (".webp", ".gif", ".avif", ".heic", ".heif", ".bmp", ".tif", ".tiff", ".svg")
 
 
 def _id(family: str, mode: str) -> str:
@@ -103,6 +116,22 @@ NANO_BANANA: dict[str, dict[str, Any]] = {
             "1:4, 4:1, 1:8 and 8:1 only run on KIE; num_images above 1 and more than 10 images only on APIMart.",
         ],
     },
+    "nano-banana-3": {
+        "name": "Nano Banana 3",
+        "docs": KIE_DOCS + "nano-banana-3",
+        "ratios": RATIOS_15,
+        "resolutions": ["1k", "2k", "4k", "8k"],
+        "background": True,
+        "kie_only": True,
+        "notes": [
+            "Google's newest image model (December 2026): sharper text, object-level edits and up to 8K.",
+            "Up to 14 reference images: up to 10 objects reproduced faithfully and 4 characters kept consistent.",
+            (
+                "background=transparent returns a PNG with an alpha channel (describe only the subject); with "
+                "transparent or opaque the reference images must be PNG or JPEG."
+            ),
+        ],
+    },
     "nano-banana-pro": {
         "name": "Nano Banana Pro",
         "docs": KIE_DOCS + "pro-image-to-image",
@@ -135,6 +164,12 @@ def _nano_models() -> list[dict[str, Any]]:
                     1,
                     "Images per request (more than one only on APIMart).",
                 )
+            if spec.get("background"):
+                properties["background"] = choice(
+                    BACKGROUNDS, "auto",
+                    "auto lets the model decide; transparent returns a PNG with only the subject; opaque forces a "
+                    "solid background.",
+                )  # fmt: skip
             if spec.get("search"):
                 properties["google_search"] = {
                     "type": "boolean", "default": False,
@@ -158,8 +193,11 @@ def _nano_models() -> list[dict[str, Any]]:
                 properties=properties,
                 required=required,
                 docs_url=spec["docs"],
-                notes=[STORE_NOTE.format(name=spec["name"]), *spec["notes"]],
-            )
+                notes=[(KIE_ONLY_NOTE if spec.get("kie_only") else STORE_NOTE).format(name=spec["name"]),
+                       *spec["notes"]],
+                summary=f"{workflow} with {spec['name']} through KIE (not offered by Higgsfield)."
+                if spec.get("kie_only") else None,
+            )  # fmt: skip
             if spec.get("search"):
                 entry["input_schema"]["allOf"] = [{
                     "if": {"required": ["google_image_search"], "properties": {"google_image_search": {"const": True}}},
@@ -223,7 +261,52 @@ def _imagen_models() -> list[dict[str, Any]]:
     return found
 
 
-MODELS = _nano_models() + _imagen_models()
+# --- Nano Banana 3: descomposición en capas ----------------------------------------------------
+
+NB3_LAYERS_ID = "google/nano-banana-3/layer-decomposition"
+NB3_LAYERS_PRICE_NOTE = (
+    (
+        "KIE bills each returned image (the background and every layer) at the resolution tier, and the model "
+        "decides how many layers there are, so the price is unknown"
+    ),
+)
+
+
+def _nb3_layers_model() -> dict[str, Any]:
+    return model(
+        NB3_LAYERS_ID,
+        name="Nano Banana 3",
+        workflow="Layer decomposition",
+        family="nano-banana-3",
+        output="image",
+        capabilities=["edit"],
+        properties={
+            "image_url": url("Image to split into layers (PNG or JPEG, up to 50 MB)."),
+            "prompt": prompt(
+                2000,
+                "Optional: which elements to put on separate layers. Empty puts every visual element on its own.",
+            ),
+            "resolution": choice(["1k", "2k", "4k", "8k"], "1k", "Resolution tier of every returned layer."),
+        },
+        required=["image_url"],
+        docs_url=KIE_DOCS + "nano-banana-3-layer-decomposition",
+        notes=[
+            KIE_ONLY_NOTE.format(name="Nano Banana 3"),
+            (
+                "Splits one image into a background with the elements removed plus one transparent PNG per element, "
+                "each in its original position: stack them to rebuild the picture or edit one element alone."
+            ),
+            (
+                "Unknown price: KIE bills every returned image (0.02 USD each at 1k, 0.09 at 8k as of 2026-12) and "
+                "the number of layers is only known at the end."
+            ),
+        ],
+        summary="Split an image into a background and transparent layers with Nano Banana 3 through KIE "
+        "(not offered by Higgsfield).",
+    )
+
+
+MODELS = _nano_models() + _imagen_models() + [_nb3_layers_model()]
 
 
 # --- Piezas de traducción ----------------------------------------------------------------------
@@ -251,6 +334,37 @@ def _max_length(provider: str, limit: int) -> Callable[[Any], Any]:
 
 def _only_true(value: Any) -> Any:
     return True if value else None
+
+
+def _png_or_jpeg(provider: str, values: Any, why: str) -> None:
+    """Rechaza una URL cuya extensión dice claramente que no es PNG ni JPEG (sin extensión, pasa)."""
+    for value in [values] if isinstance(values, str) else values or []:
+        path = urlsplit(str(value)).path.lower()
+        if path.endswith(NOT_PNG_OR_JPEG):
+            raise unsupported(
+                provider, f"{provider}: {why} must be PNG or JPEG, not {path.rsplit('.', 1)[-1]}"
+            )
+
+
+def _nb3_check(provider: str) -> Callable[[dict, dict], dict]:
+    def check(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+        if out.get("background", "auto") != "auto":
+            _png_or_jpeg(
+                provider, out.get("image_input"), "with a transparent or opaque background, reference images"
+            )
+        return out
+
+    return check
+
+
+def _nb3_layers_check(provider: str) -> Callable[[dict, dict], dict]:
+    def check(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+        if not out.get("prompt"):  # opcional: vacío es que el modelo separe cada elemento
+            out.pop("prompt", None)
+        _png_or_jpeg(provider, out.get("image_url"), "the image to split")
+        return out
+
+    return check
 
 
 # --- APIMart ----------------------------------------------------------------------------------
@@ -359,6 +473,30 @@ def kie() -> dict[str, Route]:
                 allowed={"aspect_ratio": ratios, "resolution": {"1k", "2k", "4k"}},
             )  # fmt: skip
             routes[_id(family, mode)] = Route(provider, name, spec, price)
+
+    # Nano Banana 3: un modelo para los dos modos, hasta 8K y fondo transparente u opaco
+    for mode, _ in MODES:
+        spec = Spec(
+            provider, "nano-banana-3", keep=("prompt", "background"), rename={"image_urls": "image_input"},
+            convert={"image_urls": _at_most(provider, "images", 14), "resolution": upper},
+            allowed={"aspect_ratio": RATIOS_15, "resolution": {"1k", "2k", "4k", "8k"}, "background": BACKGROUNDS},
+            build=_nb3_check(provider),
+        )  # fmt: skip
+        routes[_id("nano-banana-3", mode)] = Route(
+            provider, "nano-banana-3", spec, lambda i, h, p: per_unit(p, f"nano-banana-3, {_kie_res(i)}")
+        )
+    layers = Spec(
+        provider, "nano-banana-3-layer-decomposition", keep=("image_url", "prompt"),
+        convert={"resolution": upper}, allowed={"resolution": {"1k", "2k", "4k", "8k"}},
+        build=_nb3_layers_check(provider),
+    )  # fmt: skip
+    routes[NB3_LAYERS_ID] = Route(
+        provider,
+        "nano-banana-3-layer-decomposition",
+        layers,
+        lambda i, h, p: None,
+        notes=NB3_LAYERS_PRICE_NOTE,
+    )
 
     # Nano Banana 2 Lite: `aspect_ratio` obligatorio (siempre llega con el valor por defecto lógico)
     for mode, _ in MODES:

@@ -76,6 +76,7 @@ UNPRICED = {
     ("apimart", "microsoft/mai-image-2.7-flash/text-to-image"), ("apimart", "microsoft/mai-image-2.7-flash/edit"),
     ("apimart", "bytedance/seedream-5.5/edit"), ("apimart", "bytedance/seedream-5.5/layer-decomposition"),
     ("kie", "bytedance/seedream-5.5/layer-decomposition"),
+    ("kie", "google/nano-banana-3/layer-decomposition"),
     ("apimart", "minimax/h3-image/text-to-image"), ("apimart", "minimax/h3-image/edit"),
     ("apimart", "minimax/h3-image-highspeed/text-to-image"), ("apimart", "minimax/h3-image-highspeed/edit"),
 }  # fmt: skip
