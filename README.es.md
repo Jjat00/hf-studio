@@ -54,7 +54,7 @@ cuando quieras: cada una puede abaratar las generaciones.
 | [fal.ai](https://fal.ai) | `FAL_KEY` | Modelos 3D (GLB) desde una imagen o un texto: Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y H3.5, Meshy 7.1, en la página `/3d`; Ideogram 4.6 para imágenes |
 
 - **Modelos que Higgsfield no tiene.** Con una clave de APIMart, KIE o fal.ai, el catálogo ofrece además 217 modelos
-  que solo venden esas tiendas (107 de imagen, 96 de video y 11 de 3D), marcados como de tienda en la UI y con
+  que solo venden esas tiendas (110 de imagen, 96 de video y 11 de 3D), marcados como de tienda en la UI y con
   `store: true` en la API: Nano Banana 1 a 2.1, 2 Lite y Pro, Imagen 4, GPT Image 1.5 a 2.6, GPT-4o Image, Midjourney
   (hasta v8.2 y Niji 8), Seedream 3 a 5.5, FLUX.2, FLUX 3 y Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image,
   Ideogram 3 y 4.6, canales anteriores de Grok Imagine, Veo 3.1, Gemini Omni, Seedance 1.0 a 2.5 Flash, Vidu Q3/Q4,
