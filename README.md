@@ -56,7 +56,7 @@ whenever you like: each one can make generations cheaper.
 
 - **Models Higgsfield does not have.** With an APIMart, KIE or fal.ai key, the catalog also offers 217 models that
   only those stores sell (110 image, 96 video, 11 3D), marked as store models in the UI and `store: true` in the API:
-  Nano Banana 1 to 2.1, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to v8.2 and
+  Nano Banana 1 to 3, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to v8.2 and
   Niji 8), Seedream 3 to 5.5, FLUX.2, FLUX 3 and Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image, Ideogram 3 and
   4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance 1.0 to 2.5 Flash, Vidu Q3/Q4, Hailuo 02 and 2.3,
   SkyReels V4, Zoe, Muse Video, Wan 2.2/2.5, Kling 2.1, talking avatars (Kling AI Avatar, InfiniteTalk, OmniHuman),
