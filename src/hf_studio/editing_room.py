@@ -347,6 +347,22 @@ def colour_lut(source: tuple[list, list], clip: tuple[list, list]) -> str:
     return "lutrgb=" + ":".join(parts)
 
 
+# Cómo pasarle a ffmpeg un grafo guardado en un archivo: `-/filter_complex` desde la 7.0 (la 8 quitó
+# `-filter_complex_script`), `-filter_complex_script` antes. Se prueba la forma nueva y se recuerda la que sirvió.
+_GRAPH_FROM_FILE = [True]
+
+
+def _graph_file(script: Path) -> tuple[str, str]:
+    return (
+        ("-/filter_complex", str(script)) if _GRAPH_FROM_FILE[0] else ("-filter_complex_script", str(script))
+    )
+
+
+def _unknown_graph_option(err: bytes) -> bool:
+    text = err.decode(errors="replace")
+    return "Unrecognized option" in text and "filter_complex" in text
+
+
 async def _loudnorm(path: str) -> str | None:
     """Primera pasada de loudnorm sobre el audio del origen; devuelve el filtro lineal de la segunda."""
     target = f"I={LOUDNESS_LUFS:.0f}:TP=-1.5:LRA=11"
@@ -357,7 +373,8 @@ async def _loudnorm(path: str) -> str | None:
     )  # fmt: skip
     text = err.decode(errors="replace")
     try:
-        m = json.loads(text[text.rindex("{") :])
+        # ffmpeg 7+ escribe más líneas después del JSON (estadísticas finales): leer solo el objeto.
+        m, _ = json.JSONDecoder().raw_decode(text, text.rindex("{"))
         measured = (
             f"measured_I={float(m['input_i']):.2f}:measured_TP={float(m['input_tp']):.2f}:"
             f"measured_LRA={float(m['input_lra']):.2f}:measured_thresh={float(m['input_thresh']):.2f}:"
@@ -506,12 +523,20 @@ class EditingRoomJobs(BackgroundProvider):
             audio_map = ["-map", "[aout]", "-c:a", "aac", "-b:a", "192k"]
         script = folder / "graph.txt"
         script.write_text(";\n".join(graph), "utf-8")
-        code, _, err = await _exec(
-            "ffmpeg", "-y", "-v", "error", *inputs, "-filter_complex_script", str(script),
+        rest = (
             "-map", video, *audio_map, "-c:v", "libx264", "-crf", "18", "-preset", "medium", "-pix_fmt", "yuv420p",
             "-r", f"{fps.numerator}/{fps.denominator}", "-movflags", "+faststart", str(out),
-            timeout=max(600, p.duration * 20),
         )  # fmt: skip
+        timeout = max(600, p.duration * 20)
+        code, _, err = await _exec(
+            "ffmpeg", "-y", "-v", "error", *inputs, *_graph_file(script), *rest, timeout=timeout
+        )
+        if code != 0 and _unknown_graph_option(err):
+            # El otro ffmpeg: ≥ 7 lee el grafo con `-/filter_complex` y 8 ya no tiene `-filter_complex_script`.
+            _GRAPH_FROM_FILE[0] = not _GRAPH_FROM_FILE[0]
+            code, _, err = await _exec(
+                "ffmpeg", "-y", "-v", "error", *inputs, *_graph_file(script), *rest, timeout=timeout
+            )
         script.unlink(missing_ok=True)
         if code != 0 or not out.is_file():
             raise EditingRoomError(f"Could not export the video: {err.decode(errors='replace')[-400:]}")
