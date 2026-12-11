@@ -74,7 +74,7 @@ def loudness(path) -> float:
     err = subprocess.run(
         ["ffmpeg", "-hide_banner", "-i", str(path), "-map", "0:a:0", "-af", "loudnorm=print_format=json", "-f",
          "null", "-"], capture_output=True, text=True, check=False).stderr  # fmt: skip
-    return float(json.loads(err[err.rindex("{") :])["input_i"])
+    return float(json.JSONDecoder().raw_decode(err, err.rindex("{"))[0]["input_i"])
 
 
 async def upload(http, data, name="v.mp4"):
