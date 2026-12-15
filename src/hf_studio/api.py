@@ -200,7 +200,7 @@ from .spaces import (
     graph_refs,
     input_kinds,
 )
-from .store import MEASURE_IMAGE, MEASURE_VIDEO, MEASURED_HINTS, seedance_draft
+from .store import MEASURE_IMAGE, MEASURE_VIDEO, MEASURED_HINTS, kling_45, seedance_draft
 from .styles import StyleCatalog
 from .usage import UsageRow, summarize
 from .voice import (
@@ -584,6 +584,15 @@ PRICE_REFRESH_SECONDS = 3600
 COST_TOLERANCE_USD = 1e-9
 
 
+def draft_family(job: Job):
+    """El módulo del borrador que es esta generación (`seedance_draft` o `kling_45`), o None si no es un borrador."""
+    if seedance_draft.is_draft(job.model):
+        return seedance_draft
+    if kling_45.is_draft(job.model, job.input):
+        return kling_45
+    return None
+
+
 async def refresh_prices(app: FastAPI) -> None:
     """Mantiene al día las tablas públicas de precios (una descarga al día por proveedor)."""
     while True:
@@ -653,20 +662,21 @@ def create_app(
                 return await resolve_elements(s, ids, settings.storage_dir, app.state.media.upload)
 
         async def draft_resolver(generation_id: object) -> dict | None:
-            # El borrador de Seedance 2.5 que pide un final: proveedor, id de tarea y lo que cobra el final.
+            # El borrador (Seedance 2.5 Draft o Kling 4.5 Preview a 480p) que pide un final: proveedor, id de
+            # tarea, el modelo final que le corresponde y lo que cobra el final.
             if not isinstance(generation_id, str):
                 return None
             async with app.state.sessions() as s:
                 job = await s.get(Job, generation_id)
-            if job is None or job.status != "completed" or not seedance_draft.is_draft(job.model):
-                return None
-            if not job.hf_request_id or job.provider not in seedance_draft.EXPIRES:
+            family = draft_family(job) if job is not None and job.status == "completed" else None
+            if family is None or not job.hf_request_id or job.provider not in family.EXPIRES:
                 return None
             hints = (job.plan[job.plan_index] if job.plan and job.plan_index < len(job.plan) else {}).get(
                 "hints"
             ) or {}
             return {
-                "provider": job.provider, "task_id": job.hf_request_id, "duration": job.input.get("duration") or 5,
+                "provider": job.provider, "task_id": job.hf_request_id, "final": family.FINAL_ID,
+                "duration": job.input.get("duration") or (10 if family is kling_45 else 5),
                 "has_video": bool(job.input.get("video_urls")), "input_video_seconds": hints.get("input_video_seconds"),
             }  # fmt: skip
 
@@ -1097,20 +1107,24 @@ def create_app(
                     )
         if provider and provider not in provider_registry.PROVIDERS:
             raise ServiceError(422, "unknown_provider", f"Unknown provider {provider!r}")
-        if model["id"] == seedance_draft.FINAL_ID:
-            await check_draft(session, owner, arguments.get("draft_generation_id"))
+        if model["id"] in (seedance_draft.FINAL_ID, kling_45.FINAL_ID):
+            await check_draft(session, owner, arguments.get("draft_generation_id"), model["id"])
         return await request.app.state.router.plan(model, arguments, hints, only=provider)
 
-    async def check_draft(session: AsyncSession, owner: ApiClient, generation_id: object) -> None:
-        """El final de un borrador: solo de un borrador propio, terminado y que la tienda aún guarda."""
+    async def check_draft(
+        session: AsyncSession, owner: ApiClient, generation_id: object, final_id: str
+    ) -> None:
+        """El final de un borrador: solo de un borrador propio de su familia, terminado y que la tienda aún guarda."""
         job = await session.get(Job, generation_id) if isinstance(generation_id, str) else None
         if job is None or not (owner.sees_all or job.owner_id == owner.id):
             raise ServiceError(404, "draft_not_found", "Unknown draft generation")
-        if not seedance_draft.is_draft(job.model):
-            raise ServiceError(422, "not_a_draft", "That generation is not a Seedance 2.5 draft")
+        family = draft_family(job)
+        if family is None or family.FINAL_ID != final_id:
+            name = "Kling 4.5 Preview 480p" if final_id == kling_45.FINAL_ID else "Seedance 2.5"
+            raise ServiceError(422, "not_a_draft", f"That generation is not a {name} draft")
         if job.status != "completed":
             raise ServiceError(422, "draft_not_ready", "The draft has not finished yet")
-        expires = seedance_draft.EXPIRES.get(job.provider)
+        expires = family.EXPIRES.get(job.provider)
         if expires is None or utcnow() - (job.finished_at or job.created_at) > expires - timedelta(
             minutes=10
         ):

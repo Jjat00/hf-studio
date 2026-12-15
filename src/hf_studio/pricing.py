@@ -202,10 +202,11 @@ def approximate(
     # $0.1177; 720p: $0.2647; 1080p: $0.6518. Total price = selected rate × output duration» (Kling 4.0 suma «4K:
     # $0.549»). Seedance 2.5 reference-to-video lo da en dos listas, sin y con video de entrada (como A3b).
     per_rate = re.search(r"Without video input: (.*?)\.\s*- With video input: (.*?)\.\s", text)
-    plain_rate = re.search(r"rates in USD per video second: (.*?)\.\s", text)
+    # A3e) Kling 4.5 Preview (2026-12-14): «Rates in USD per video second: 480p draft: $0.049; 1080p: $0.197».
+    plain_rate = re.search(r"[Rr]ates in USD per video second: (.*?)\.\s", text)
     if per_rate or plain_rate:
         listed = per_rate.group(2 if has_video_input else 1) if per_rate else plain_rate.group(1)
-        rates = {r.lower(): v for r, v in re.findall(r"(\d+[pK]): " + MONEY, listed)}
+        rates = {r.lower(): v for r, v in re.findall(r"(\d+[pK])(?: draft)?: " + MONEY, listed)}
         if res in rates:
             usd, basis = seconds * float(rates[res]), f"{seconds:g}s × ${rates[res]}/s at {res}"
             if str(args.get("dynamic_range") or "").lower() == "hdr":

@@ -140,6 +140,8 @@ For a Seedance 2.5 scene that is long or expensive, or when the user wants to tr
 Draft (bytedance/seedance-2.5-draft/…): a cheap 480p draft. When an update shows a completed draft and the user \
 likes it, propose bytedance/seedance-2.5-draft/final with `draft_generation_id` set to that draft's generation id: \
 the same scene at 1080p (it reuses the prompt, references, duration and seed, so do not send them again).
+Kling 4.5 Preview (kling-video/v4.5-preview/…, 3 to 45 s) works the same way: resolution 480p makes a draft, and \
+kling-video/v4.5-preview/finalize-draft with `draft_generation_id` renders it at 1080p.
 
 # References
 The user can attach images or videos (from their device or their history); each arrives as a line \

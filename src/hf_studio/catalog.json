@@ -7169,6 +7169,170 @@
       }
     },
     {
+      "id": "kling-video/v4.5-preview/text-to-video",
+      "title": "Kling 4.5 Preview — Text to video API",
+      "summary": "Kling 4.5 Preview from a text prompt: 3 to 45 s at 1080p, or a cheap 480p draft to finish later.",
+      "workflow": "text-to-video",
+      "family": "kling-4-5",
+      "output": "video",
+      "capabilities": [
+        "text-to-video"
+      ],
+      "notes": [
+        "Kling 4.5 Preview (2026-12-14): an early release of Kling's next model, 3 to 45 s at 1080p, or a cheap 480p draft.",
+        "resolution 480p makes a draft. To get the same scene at 1080p, run kling-video/v4.5-preview/finalize-draft with draft_generation_id = the draft's generation id (Higgsfield only).",
+        "Price (2026-12-14, Higgsfield and fal.ai): 480p draft $0.049/s, 1080p $0.197/s of output; finishing a draft costs $0.197/s of the draft."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/kling-video/v4.5-preview/text-to-video/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Kling 4.5 Preview Text to Video",
+        "required": [
+          "prompt"
+        ],
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "title": "Prompt",
+            "minLength": 1,
+            "maxLength": 52000
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "default": 10,
+            "minimum": 3,
+            "maximum": 45,
+            "description": "Output seconds, 3 to 45."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "1080p"
+            ],
+            "type": "string",
+            "title": "Resolution",
+            "default": "1080p",
+            "description": "480p makes a cheap draft you can finish at 1080p later."
+          },
+          "aspect_ratio": {
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "type": "string",
+            "title": "Aspect ratio",
+            "default": "16:9"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "kling-video/v4.5-preview/image-to-video",
+      "title": "Kling 4.5 Preview — Image to video API",
+      "summary": "Kling 4.5 Preview from a first frame and an optional last frame: 3 to 45 s at 1080p, or a 480p draft.",
+      "workflow": "image-to-video",
+      "family": "kling-4-5",
+      "output": "video",
+      "capabilities": [
+        "image-to-video",
+        "first-last-frame"
+      ],
+      "notes": [
+        "Kling 4.5 Preview (2026-12-14): an early release of Kling's next model, 3 to 45 s at 1080p, or a cheap 480p draft.",
+        "resolution 480p makes a draft. To get the same scene at 1080p, run kling-video/v4.5-preview/finalize-draft with draft_generation_id = the draft's generation id (Higgsfield only).",
+        "Price (2026-12-14, Higgsfield and fal.ai): 480p draft $0.049/s, 1080p $0.197/s of output; finishing a draft costs $0.197/s of the draft.",
+        "No aspect_ratio: the output follows the first frame."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/kling-video/v4.5-preview/image-to-video/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Kling 4.5 Preview Image to Video",
+        "required": [
+          "image_url"
+        ],
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "minLength": 1,
+            "maxLength": 2083,
+            "title": "First frame"
+          },
+          "prompt": {
+            "type": "string",
+            "title": "Prompt",
+            "minLength": 1,
+            "maxLength": 52000
+          },
+          "end_image_url": {
+            "type": "string",
+            "format": "uri",
+            "minLength": 1,
+            "maxLength": 2083,
+            "title": "End frame"
+          },
+          "duration": {
+            "type": "integer",
+            "title": "Duration",
+            "default": 10,
+            "minimum": 3,
+            "maximum": 45,
+            "description": "Output seconds, 3 to 45."
+          },
+          "resolution": {
+            "enum": [
+              "480p",
+              "1080p"
+            ],
+            "type": "string",
+            "title": "Resolution",
+            "default": "1080p",
+            "description": "480p makes a cheap draft you can finish at 1080p later."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "id": "kling-video/v4.5-preview/finalize-draft",
+      "title": "Kling 4.5 Preview — Finalize draft API",
+      "summary": "Renders a finished Kling 4.5 Preview 480p draft as the same scene at 1080p.",
+      "workflow": "draft-final",
+      "family": "kling-4-5",
+      "output": "video",
+      "capabilities": [
+        "draft-final"
+      ],
+      "notes": [
+        "Takes the id of a completed Kling 4.5 Preview generation made at 480p (a draft) and renders it at 1080p. Runs on Higgsfield, which made the draft, within 7 days.",
+        "Price (2026-12-14): $0.197 per second of the draft."
+      ],
+      "docs_url": "https://open.higgsfield.ai/models/kling-video/v4.5-preview/finalize-draft/api-reference",
+      "input_schema": {
+        "type": "object",
+        "title": "Kling 4.5 Preview draft final",
+        "required": [
+          "draft_generation_id"
+        ],
+        "properties": {
+          "draft_generation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "title": "Draft generation",
+            "description": "Id of a completed Kling 4.5 Preview generation made at 480p in HF Studio."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
       "id": "lightricks/ltx-2.5/image-to-video/fast",
       "title": "LTX-2.5 — Image to video fast API",
       "summary": "Image to video fast with LTX-2.5: request parameters, examples and response handling.",

@@ -13,8 +13,19 @@ import type { Generation } from "@/lib/types";
 export const DRAFT_FAMILY = "bytedance/seedance-2.5-draft/";
 export const DRAFT_FINAL = `${DRAFT_FAMILY}final`;
 
-export function isFinishableDraft(g: Pick<Generation, "model" | "status">) {
-  return g.status === "completed" && g.model.startsWith(DRAFT_FAMILY) && g.model !== DRAFT_FINAL;
+/** Kling 4.5 Preview: su borrador es el mismo modelo a 480p (ver `store/kling_45.py`). */
+const KLING_45 = ["kling-video/v4.5-preview/text-to-video", "kling-video/v4.5-preview/image-to-video"];
+const KLING_45_FINAL = "kling-video/v4.5-preview/finalize-draft";
+
+/** El modelo final que pasa este borrador a 1080p, o null si no es un borrador. */
+export function draftFinal(g: Pick<Generation, "model" | "input">): string | null {
+  if (g.model.startsWith(DRAFT_FAMILY) && g.model !== DRAFT_FINAL) return DRAFT_FINAL;
+  if (KLING_45.includes(g.model) && (g.input?.resolution === "480p" || g.input?.draft === true)) return KLING_45_FINAL;
+  return null;
+}
+
+export function isFinishableDraft(g: Pick<Generation, "model" | "status" | "input">) {
+  return g.status === "completed" && draftFinal(g) !== null;
 }
 
 /**
@@ -37,20 +48,22 @@ export function FinalizeDraft({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const key = useRef("");
-  if (!isFinishableDraft(g)) return null;
+  const final = draftFinal(g);
+  if (!isFinishableDraft(g) || !final) return null;
 
   async function finish() {
+    if (!final) return;
     setBusy(true);
     setError(null);
     const input = { draft_generation_id: g.id };
     try {
-      const estimate = await studio.estimate(DRAFT_FINAL, input);
+      const estimate = await studio.estimate(final, input);
       const known = costAllowsDirectSubmit(estimate);
       const price = costShort(estimate) ?? t.cost.unavailable;
       if (!window.confirm(known ? f.confirm(price) : f.confirmUnknown)) return;
       key.current ||= crypto.randomUUID();
       const job = await studio.generate(
-        DRAFT_FINAL,
+        final,
         input,
         key.current,
         false,

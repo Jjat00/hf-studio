@@ -34,8 +34,11 @@ from .space_tools import (
     TOOL_PROVIDER,
     is_tool,
 )
-from .store import seedance_draft
+from .store import kling_45, seedance_draft
 from .store.seedance_draft import FINAL_ID as DRAFT_FINAL
+
+# Modelos finales de un borrador y el nombre de su familia.
+DRAFT_FINALS = {DRAFT_FINAL: "Seedance 2.5 Draft", kling_45.FINAL_ID: kling_45.NAME}
 
 BALANCE_TTL = 60.0
 OUTDATED_PRICES = 3 * 24 * 3600  # una tabla sin poder actualizarse en 3 días ya no da precios exactos
@@ -211,16 +214,19 @@ class Router:
             option = Option(AUDIO_PROVIDER, "ElevenLabs", model["id"], logical, est["usd"], est["kind"],
                             basis=est["basis"])  # fmt: skip
             return Plan(model["id"], [option], [], hints, forced=only is not None)
-        if model["id"] == DRAFT_FINAL:
+        if model["id"] in DRAFT_FINALS:
             # El final va al proveedor que hizo el borrador, con el id de tarea de ese proveedor.
+            name = DRAFT_FINALS[model["id"]]
             draft = await self.drafts(arguments.get("draft_generation_id")) if self.drafts else None
+            if draft is not None and draft.get("final", DRAFT_FINAL) != model["id"]:
+                draft = None  # un borrador de otra familia
             if draft is None or (only and only != draft["provider"]):
                 reason = (
-                    "Not a completed Seedance 2.5 draft"
+                    f"Not a completed {name} draft"
                     if draft is None
                     else "The draft was made on another provider"
                 )
-                return Plan(model["id"], [], [{"provider": only or "store", "title": "Seedance 2.5 Draft",
+                return Plan(model["id"], [], [{"provider": only or "store", "title": name,
                                                "model": model["id"], "reason": reason}], hints, forced=only is not None)  # fmt: skip
             hints, only = {**hints, "draft": draft}, draft["provider"]
         ids = element_ids(arguments.get("elements"))
@@ -280,6 +286,8 @@ class Router:
         if provider.name == DEFAULT_PROVIDER:
             if seedance_draft.is_draft(model["id"]) or model["id"] == DRAFT_FINAL:
                 return await self._higgsfield_draft(provider, model, arguments, hints, excluded, route)
+            if model["id"] == kling_45.FINAL_ID:
+                return self._higgsfield_kling_final(provider, hints, route)
             if model.get("store"):
                 # Modelo que solo venden las tiendas (`store/`): Higgsfield no lo tiene.
                 excluded.append(
@@ -360,6 +368,23 @@ class Router:
             priced["basis"], credits=priced.get("credits"), discount_pct=priced.get("discount_pct"),
             missing=priced.get("missing") or [], description=priced.get("description"),
         )]  # fmt: skip
+
+    @staticmethod
+    def _higgsfield_kling_final(provider: Provider, hints: dict, route: str | None) -> list[Option]:
+        """El final de un borrador de Kling 4.5 Preview: `finalize-draft` con el `request_id` del borrador, a la
+        tarifa publicada por segundo del borrador (ver `store/kling_45.py`)."""
+        if route is not None and route != kling_45.HIGGSFIELD_FINAL:
+            return []
+        draft = hints.get("draft") or {}
+        duration = draft.get("duration")
+        usd = (
+            round(kling_45.FINAL_USD * duration, 4)
+            if isinstance(duration, int | float) and duration > 0
+            else None
+        )
+        return [Option(provider.name, provider.title, kling_45.HIGGSFIELD_FINAL, {"draft_id": draft.get("task_id")},
+                       usd, "approx" if usd is not None else "unavailable",
+                       "Higgsfield's published 1080p finalization rate per draft second")]  # fmt: skip
 
     def _route_option(
         self,
