@@ -23,10 +23,11 @@ PRICES = {
 }
 IMG = "https://cdn.test/a.png"
 ROUTES = {"apimart": g.apimart(), "kie": g.kie()}
-NB3 = {
-    "google/nano-banana-3/text-to-image",
-    "google/nano-banana-3/edit",
+# Nano Banana 3: texto a imagen y edición van por KIE y APIMart (ext); estas herramientas, solo por KIE
+NB3_KIE_ONLY = {
     "google/nano-banana-3/layer-decomposition",
+    "google/nano-banana-3/upscale",
+    "google/nano-banana-3/segment",
 }
 
 
@@ -50,16 +51,17 @@ def refused(provider: str, model_id: str, **extra) -> None:
 
 def test_every_model_is_in_the_catalog_with_a_route():
     ids = {m["id"] for m in g.MODELS}
-    assert len(ids) == 16
+    assert len(ids) == 18
     for model_id in ids:
         assert get_catalog().get(model_id)["store"] is True
         assert model_id in ROUTES["apimart"] or model_id in ROUTES["kie"]
-    # Imagen 4 Fast y Ultra y Nano Banana 3 solo están en KIE; el resto, en las dos tiendas
+    # Imagen 4 (APIMart lo retiró en 2026-12) y las herramientas de Nano Banana 3 solo están en KIE
     assert set(ROUTES["kie"]) == ids
     assert set(ROUTES["apimart"]) == ids - {
+        "google/imagen-4/text-to-image",
         "google/imagen-4/fast/text-to-image",
         "google/imagen-4/ultra/text-to-image",
-        *NB3,
+        *NB3_KIE_ONLY,
     }
     assert all(not r.official for r in ROUTES["apimart"].values())
     assert g.APIMART_IMAGE_MODELS == {r.model for r in ROUTES["apimart"].values()}
@@ -85,9 +87,6 @@ def test_every_model_is_in_the_catalog_with_a_route():
         ("google/nano-banana-pro/text-to-image",
          {"prompt": "a fox", "size": "1:1", "resolution": "1K"},
          {"prompt": "a fox", "aspect_ratio": "1:1", "resolution": "1K"}),
-        ("google/imagen-4/text-to-image",
-         {"prompt": "a fox", "size": "1:1"},
-         {"prompt": "a fox", "aspect_ratio": "1:1"}),
     ],
 )  # fmt: skip
 def test_text_to_image_bodies(model_id, apimart, kie):
@@ -130,9 +129,7 @@ def test_imagen_seed_and_negative_prompt():
     assert kie == {"prompt": "a fox", "negative_prompt": "blur", "aspect_ratio": "auto", "seed": "42"}
     assert body("kie", "google/imagen-4/fast/text-to-image", seed=42)["seed"] == 42  # entero en fast
     assert ROUTES["kie"]["google/imagen-4/ultra/text-to-image"].model == "google/imagen4-ultra"
-    refused("apimart", "google/imagen-4/text-to-image", seed=42)
-    refused("apimart", "google/imagen-4/text-to-image", negative_prompt="blur")
-    refused("apimart", "google/imagen-4/text-to-image", aspect_ratio="auto")  # APIMart caería en 16:9
+    assert "google/imagen-4/text-to-image" not in ROUTES["apimart"]
 
 
 @pytest.mark.parametrize(
@@ -162,7 +159,6 @@ def test_prices_follow_resolution_and_count():
     # Pro en APIMart: `default` vale para 1K y 2K
     assert price("apimart", "google/nano-banana-pro/text-to-image", resolution="2k") == 0.02
     assert price("apimart", "google/nano-banana-pro/text-to-image", resolution="4k") == 0.03
-    assert price("apimart", "google/imagen-4/text-to-image") == 0.04
     assert price("kie", "google/nano-banana/edit", image_urls=[IMG]) == 0.02
     assert price("kie", "google/nano-banana-2/text-to-image", resolution="2k") == 0.06
     assert price("kie", "google/nano-banana-2.1/text-to-image", resolution="4k") == 0.045
@@ -191,14 +187,18 @@ async def test_kie_sends_nano_banana_2_through_the_unified_api():
     })]  # fmt: skip
 
 
-# --- Nano Banana 3 (solo KIE) -------------------------------------------------------------------
+# --- Nano Banana 3 ---------------------------------------------------------------------------
 
 
-def test_nano_banana_3_schema_and_notes_say_it_runs_on_kie_only():
-    for model_id in NB3:
+def test_nano_banana_3_schema_and_notes_say_where_it_runs():
+    for model_id in NB3_KIE_ONLY:
         entry = get_catalog().get(model_id)
         assert "through KIE" in entry["summary"] and "APIMart" not in entry["summary"]
-        assert entry["notes"][0] == g.KIE_ONLY_NOTE.format(name="Nano Banana 3")
+        assert "KIE" in entry["notes"][0] and "Higgsfield" in entry["notes"][0]
+    for mode in ("text-to-image", "edit"):
+        entry = get_catalog().get(f"google/nano-banana-3/{mode}")
+        assert "APIMart or KIE" in entry["summary"]
+        assert entry["notes"][0] == g.STORE_NOTE.format(name="Nano Banana 3")
     schema = get_catalog().get("google/nano-banana-3/edit")["input_schema"]["properties"]
     assert schema["resolution"]["enum"] == ["1k", "2k", "4k", "8k"]
     assert schema["background"] == {**schema["background"], "enum": g.BACKGROUNDS, "default": "auto"}
@@ -283,3 +283,127 @@ async def test_kie_sends_nano_banana_3_through_the_unified_api():
         "input": {"prompt": "a fox", "aspect_ratio": "auto", "resolution": "2K", "background": "auto",
                   "image_input": [IMG]},
     })]  # fmt: skip
+
+
+# --- Nano Banana 3 Ext en APIMart (canal no oficial) --------------------------------------------
+
+
+def test_nano_banana_3_ext_bodies_use_aspect_ratio_and_background():
+    route = ROUTES["apimart"]["google/nano-banana-3/edit"]
+    assert route.model == "nano-banana-3-ext" and route.official is False
+    assert "nano-banana-3-ext" in g.APIMART_IMAGE_MODELS
+    assert body("apimart", "google/nano-banana-3/text-to-image") == {
+        "prompt": "a fox", "aspect_ratio": "1:1", "resolution": "1K", "background": "auto",
+    }  # fmt: skip
+    sent = body(
+        "apimart", "google/nano-banana-3/edit", image_urls=[IMG] * 14, resolution="8k", aspect_ratio="1:8",
+        background="transparent",
+    )  # fmt: skip
+    assert sent == {
+        "prompt": "a fox", "aspect_ratio": "1:8", "resolution": "8K", "background": "transparent",
+        "image_urls": [IMG] * 14,
+    }  # fmt: skip
+    # APIMart Ext no exige PNG o JPEG en las referencias con fondo transparente (KIE sí)
+    webp = body(
+        "apimart", "google/nano-banana-3/edit", image_urls=["https://cdn.test/a.webp"], background="opaque"
+    )
+    assert webp["image_urls"] == ["https://cdn.test/a.webp"]
+    refused("apimart", "google/nano-banana-3/edit", image_urls=[IMG] * 15)
+
+
+def test_nano_banana_3_ext_is_cheaper_than_kie_at_every_tier():
+    for res, apimart, kie in (
+        ("1k", 0.012, 0.02),
+        ("2k", 0.014, 0.03),
+        ("4k", 0.018, 0.045),
+        ("8k", 0.02, 0.09),
+    ):
+        assert price("apimart", "google/nano-banana-3/text-to-image", resolution=res) == apimart
+        assert price("apimart", "google/nano-banana-3/edit", image_urls=[IMG], resolution=res) == apimart
+        assert price("kie", "google/nano-banana-3/text-to-image", resolution=res) == kie
+
+
+async def test_apimart_sends_nano_banana_3_ext_to_the_image_endpoint():
+    sent = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"code": 200, "data": [{"status": "submitted", "task_id": "t-nb3"}]})
+
+    apimart = APIMartProvider(settings(**KEYS), mock(handler))
+    route = ROUTES["apimart"]["google/nano-banana-3/text-to-image"]
+    args = route.translate(
+        logical("google/nano-banana-3/text-to-image", resolution="2k", aspect_ratio="16:9")
+    )
+    submitted = await apimart.submit_job(route.model, args)
+    assert submitted.request_id == "t-nb3"
+    assert sent == [("/v1/images/generations", {
+        "model": "nano-banana-3-ext", "prompt": "a fox", "aspect_ratio": "16:9", "resolution": "2K",
+        "background": "auto",
+    })]  # fmt: skip
+
+
+# --- Nano Banana 3 Upscale y Segment (solo KIE) ------------------------------------------------
+
+
+def tool(model_id: str, **args) -> dict:
+    return with_defaults(get_catalog().get(model_id)["input_schema"], args)
+
+
+def test_nano_banana_3_upscale_body_and_price():
+    route = ROUTES["kie"][g.NB3_UPSCALE_ID]
+    assert route.model == "nano-banana-3-upscale"
+    assert route.translate(tool(g.NB3_UPSCALE_ID, image_url=IMG)) == {
+        "image_url": IMG, "resolution": "2K", "output_format": "jpeg",
+    }  # fmt: skip
+    assert route.translate(tool(g.NB3_UPSCALE_ID, image_url=IMG, resolution="8k", output_format="png")) == {
+        "image_url": IMG, "resolution": "8K", "output_format": "png",
+    }  # fmt: skip
+    for res, usd in (("2k", 0.03), ("4k", 0.045), ("8k", 0.09)):
+        assert route.price(tool(g.NB3_UPSCALE_ID, image_url=IMG, resolution=res), {}, PRICES["kie"]) == usd
+    with pytest.raises(ProviderError) as info:
+        route.translate(tool(g.NB3_UPSCALE_ID, image_url="https://cdn.test/a.webp"))
+    assert info.value.kind == "unsupported"
+    assert get_catalog().validate(g.NB3_UPSCALE_ID, {"image_url": IMG, "resolution": "1k"})  # sin 1K
+    assert get_catalog().validate(g.NB3_UPSCALE_ID, {"image_url": IMG, "prompt": "x"})  # sin prompt
+
+
+def test_nano_banana_3_segment_bills_one_image_per_object():
+    route = ROUTES["kie"][g.NB3_SEGMENT_ID]
+    assert route.model == "nano-banana-3-segment"
+    objects = ["the mint green bicycle", "the glass greenhouse"]
+    logical_in = tool(g.NB3_SEGMENT_ID, image_url=IMG, objects=objects)
+    assert route.translate(logical_in) == {
+        "image_url": IMG, "objects": objects, "placement": "original", "resolution": "1K",
+    }  # fmt: skip
+    assert route.price(logical_in, {}, PRICES["kie"]) == 0.04
+    six = tool(g.NB3_SEGMENT_ID, image_url=IMG, objects=["a"] * 6, resolution="8k")
+    assert route.price(six, {}, PRICES["kie"]) == 0.54
+    # Solo la imagen marcada: una imagen
+    marked = tool(g.NB3_SEGMENT_ID, image_url=IMG, marked_image_url="https://cdn.test/m.png", resolution="2k")
+    assert route.translate(marked) == {
+        "image_url": IMG, "marked_image_url": "https://cdn.test/m.png", "placement": "original", "resolution": "2K",
+    }  # fmt: skip
+    assert route.price(marked, {}, PRICES["kie"]) == 0.03
+    both = tool(g.NB3_SEGMENT_ID, image_url=IMG, objects=["the dog"], marked_image_url=IMG, prompt="no shadow",
+                placement="centered")  # fmt: skip
+    assert route.translate(both)["prompt"] == "no shadow" and route.translate(both)["placement"] == "centered"
+    assert route.price(both, {}, PRICES["kie"]) == 0.02
+
+
+def test_nano_banana_3_segment_needs_objects_or_a_marked_image():
+    catalog = get_catalog()
+    assert catalog.validate(g.NB3_SEGMENT_ID, {"image_url": IMG})
+    assert not catalog.validate(g.NB3_SEGMENT_ID, {"image_url": IMG, "objects": ["the cat"]})
+    assert not catalog.validate(g.NB3_SEGMENT_ID, {"image_url": IMG, "marked_image_url": IMG})
+    assert catalog.validate(g.NB3_SEGMENT_ID, {"image_url": IMG, "objects": ["a"] * 7})
+    assert catalog.validate(g.NB3_SEGMENT_ID, {"image_url": IMG, "objects": ["x" * 201]})
+    route = ROUTES["kie"][g.NB3_SEGMENT_ID]
+    for bad in (
+        {"image_url": IMG, "resolution": "1k"},
+        {"image_url": "https://cdn.test/a.webp", "objects": ["a"], "resolution": "1k"},
+        {"image_url": IMG, "marked_image_url": "https://cdn.test/m.gif", "resolution": "1k"},
+    ):
+        with pytest.raises(ProviderError) as info:
+            route.translate(bad)
+        assert info.value.kind == "unsupported"

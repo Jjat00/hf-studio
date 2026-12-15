@@ -1,6 +1,6 @@
 """Imágenes de Google en las tiendas: Nano Banana (1, 2, 2.1, 2 Lite, Pro, 3) e Imagen 4. Higgsfield no los vende.
 
-Fuentes (revisadas el 2026-10-17):
+Fuentes (revisadas el 2026-10-17; Nano Banana 3 el 2026-12-15):
 - APIMart (todos por `POST /v1/images/generations`, una imagen por tarea salvo Lite, `size` es la relación):
   - `gemini-2.5-flash-image-preview` (alias `nano-banana-ext`; prompt ≤ 1000, solo 1K, ≤ 14 imágenes):
     https://docs.apimart.ai/en/api-reference/images/gemini-2.5-flash/generation.md
@@ -13,8 +13,12 @@ Fuentes (revisadas el 2026-10-17):
     https://docs.apimart.ai/en/api-reference/images/gemini-3.1-flash/generation-lite.md
   - `gemini-3-pro-image-preview` (alias `nano-banana-pro-ext`; 1K/2K/4K, ≤ 14 imágenes):
     https://docs.apimart.ai/en/api-reference/images/gemini-3-pro/generation.md
-  - `imagen-4.0-apimart` (solo texto, relaciones 1:1, 4:3, 3:4, 16:9, 9:16; una relación desconocida cae
-    en 16:9 sin error): https://docs.apimart.ai/en/api-reference/images/imagen-4.0-apimart/generation.md
+  - `nano-banana-3-ext` (alias `gemini-nano-banana-3-ext`; revisado el 2026-12-15; texto o ≤ 14 `image_urls`,
+    1K/2K/4K/8K, 14 relaciones más auto en `aspect_ratio` (no en `size`), `background` auto/opaque/transparent;
+    sin `n`. También amplía y descompone en capas, que no se ofrecen aquí):
+    https://docs.apimart.ai/en/api-reference/images/gemini-nano-banana-3/generation.md#nano-banana-3-ext
+  - `imagen-4.0-apimart` salió de la tabla de precios y de la doc el 2026-12 (revisado el 2026-12-15): Imagen 4
+    va solo por KIE.
   Los ids sin `-official` son los canales «estándar»/ext (no oficiales). Los `-official` y
   `gemini-nano-banana-2.1` se cobran por tokens y no tienen precio fijo en la tabla: no se ofrecen.
   Precio por imagen `<modelo>|<RES>` o `<modelo>|default` (Pro: `default` es 1K y 2K).
@@ -34,11 +38,18 @@ Fuentes (revisadas el 2026-10-17):
   - `nano-banana-3-layer-decomposition` (una `image_url` PNG o JPEG, prompt opcional ≤ 2000, 1K a 8K; devuelve
     el fondo y un PNG transparente por elemento, cuántos decide el modelo):
     https://docs.kie.ai/market/google/nano-banana-3-layer-decomposition.md
+  - `nano-banana-3-upscale` (revisado el 2026-12-15; una `image_url` PNG o JPEG ≤ 50 MB, 2K/4K/8K, `output_format`
+    auto/jpeg/png/webp; devuelve una imagen): https://docs.kie.ai/market/google/nano-banana-3-upscale.md
+  - `nano-banana-3-segment` (revisado el 2026-12-15; una `image_url` PNG o JPEG, `objects` 1–6 de ≤ 200 caracteres
+    y/o `marked_image_url`, `placement` original/centered, 1K a 8K, prompt opcional ≤ 500; devuelve un PNG
+    transparente por objeto, o uno con la imagen marcada sola): https://docs.kie.ai/market/google/nano-banana-3-segment.md
   Precios `google nano banana, text-to-image`, `google nano banana edit, image-to-image`,
   `google nano banana 2, <res>`, `nano-banana-2-1, <res>`, `nano-banana-2-lite, 1k`,
   `google nano banana pro, 1/2k|4k`, `google imagen4, text-to-image, default|fast|ultra`, `nano-banana-3, <res>`
-  y `nano-banana-3-layer-decomposition, layer-decomposition, <res>` (este «por imagen», sin saber cuántas).
-  Nano Banana 3 aún no está en APIMart ni en Higgsfield; fal.ai lo vende más caro (`google/nano-banana-3`).
+  `nano-banana-3-layer-decomposition, layer-decomposition, <res>` (este «por imagen», sin saber cuántas),
+  `nano-banana-3-upscale, image-upscale, <res>` y `nano-banana-3-segment, segment, <res>` (por imagen: se sabe
+  cuántas, una por objeto).
+  Nano Banana 3 no está en Higgsfield; fal.ai lo vende más caro (`google/nano-banana-3`).
 """
 
 from __future__ import annotations
@@ -122,14 +133,14 @@ NANO_BANANA: dict[str, dict[str, Any]] = {
         "ratios": RATIOS_15,
         "resolutions": ["1k", "2k", "4k", "8k"],
         "background": True,
-        "kie_only": True,
         "notes": [
             "Google's newest image model (December 2026): sharper text, object-level edits and up to 8K.",
             "Up to 14 reference images: up to 10 objects reproduced faithfully and 4 characters kept consistent.",
             (
-                "background=transparent returns a PNG with an alpha channel (describe only the subject); with "
-                "transparent or opaque the reference images must be PNG or JPEG."
+                "background=transparent returns a PNG with an alpha channel (describe only the subject); on KIE, "
+                "with transparent or opaque the reference images must be PNG or JPEG."
             ),
+            "APIMart runs it on its unofficial ext channel (nano-banana-3-ext): cheaper, may be less stable.",
         ],
     },
     "nano-banana-pro": {
@@ -224,10 +235,7 @@ def _imagen_models() -> list[dict[str, Any]]:
     found = []
     for variant, spec in IMAGEN.items():
         notes = [STORE_NOTE.format(name=spec["name"]), "Text to image only; one image per request."]
-        if variant == "standard":
-            notes.append("negative_prompt, seed and auto aspect ratio only run on KIE.")
-        else:
-            notes.append("Only offered by KIE.")
+        notes.append("Only offered by KIE.")
         found.append(
             model(
                 _id(spec["path"], "text-to-image"),
@@ -306,7 +314,89 @@ def _nb3_layers_model() -> dict[str, Any]:
     )
 
 
-MODELS = _nano_models() + _imagen_models() + [_nb3_layers_model()]
+# --- Nano Banana 3: ampliar y recortar objetos (solo KIE) --------------------------------------
+
+NB3_UPSCALE_ID = "google/nano-banana-3/upscale"
+NB3_SEGMENT_ID = "google/nano-banana-3/segment"
+KIE_ONLY_TOOL_NOTE = "Google's Nano Banana 3. Higgsfield does not sell it: it runs on KIE."
+
+
+def _nb3_tool_models() -> list[dict[str, Any]]:
+    upscale = model(
+        NB3_UPSCALE_ID,
+        name="Nano Banana 3",
+        workflow="Upscale",
+        family="nano-banana-3",
+        output="image",
+        capabilities=["edit"],
+        properties={
+            "image_url": url(
+                "Image to upscale: PNG or JPEG up to 50 MB, 16 to 16,384 px per side, aspect ratio 1:8 to 8:1."
+            ),
+            "resolution": choice(["2k", "4k", "8k"], "2k", "Target resolution tier."),
+            "output_format": choice(["jpeg", "png", "webp"], "jpeg", "File format of the upscaled image."),
+        },
+        required=["image_url"],
+        docs_url=KIE_DOCS + "nano-banana-3-upscale",
+        notes=[
+            KIE_ONLY_TOOL_NOTE,
+            "Upscales one image to 2K, 4K or 8K keeping its composition and aspect ratio; no prompt.",
+            "8K works best from a source of 2K or more; smaller sources also work but take longer.",
+            "Use png to keep the transparency of a transparent PNG.",
+        ],
+        summary="Upscale an image to 2K, 4K or 8K with Nano Banana 3 through KIE (not offered by Higgsfield).",
+    )
+    segment = model(
+        NB3_SEGMENT_ID,
+        name="Nano Banana 3",
+        workflow="Segment",
+        family="nano-banana-3",
+        output="image",
+        capabilities=["edit"],
+        properties={
+            "image_url": url("Source image (PNG or JPEG, up to 50 MB)."),
+            "objects": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                "minItems": 1,
+                "maxItems": 6,
+                "description": (
+                    "Objects to cut out, one per item (up to 6): one transparent PNG comes back per item, in "
+                    "order. Describe several objects of the same kind in one item to get them in one image."
+                ),
+            },
+            "marked_image_url": url(
+                "Optional copy of the image, same size, with the target marked by a red box or circle (PNG or "
+                "JPEG). Without objects, one image of the marked object comes back."
+            ),
+            "placement": choice(
+                ["original", "centered"], "original",
+                "original keeps each object at its position on a transparent canvas with the source's aspect "
+                "ratio; centered crops it tightly and redraws it as a cleaner version.",
+            ),
+            "resolution": choice(["1k", "2k", "4k", "8k"], "1k", "Resolution tier of every returned image."),
+            "prompt": prompt(500, "Optional extra instructions, e.g. leave out the reflection in the water."),
+        },
+        required=["image_url"],
+        docs_url=KIE_DOCS + "nano-banana-3-segment",
+        notes=[
+            KIE_ONLY_TOOL_NOTE,
+            "Cuts objects out of an image: give objects, a marked copy of the image, or both.",
+            (
+                "KIE bills every returned image at the resolution tier: one per item in objects, or one for the "
+                "marked object alone."
+            ),
+        ],
+        summary="Cut objects out of an image as transparent PNGs with Nano Banana 3 through KIE "
+        "(not offered by Higgsfield).",
+    )  # fmt: skip
+    # `objects` o `marked_image_url`: sin objetos, la imagen marcada es obligatoria
+    segment["input_schema"]["if"] = {"not": {"required": ["objects"]}}
+    segment["input_schema"]["then"] = {"required": ["marked_image_url"]}
+    return [upscale, segment]
+
+
+MODELS = _nano_models() + _imagen_models() + [_nb3_layers_model(), *_nb3_tool_models()]
 
 
 # --- Piezas de traducción ----------------------------------------------------------------------
@@ -367,6 +457,37 @@ def _nb3_layers_check(provider: str) -> Callable[[dict, dict], dict]:
     return check
 
 
+def _nb3_images_check(provider: str, fields: tuple[str, ...]) -> Callable[[dict, dict], dict]:
+    """Upscale y Segment en KIE: solo PNG o JPEG en las imágenes de entrada."""
+
+    def check(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+        for name in fields:
+            _png_or_jpeg(provider, out.get(name), name)
+        return out
+
+    return check
+
+
+def _nb3_segment_check(provider: str) -> Callable[[dict, dict], dict]:
+    images = _nb3_images_check(provider, ("image_url", "marked_image_url"))
+
+    def check(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
+        if not out.get("prompt"):  # opcional
+            out.pop("prompt", None)
+        if not out.get("objects"):
+            out.pop("objects", None)
+            if not out.get("marked_image_url"):
+                raise unsupported(provider, f"{provider}: segment needs objects or a marked image")
+        return images(source, out)
+
+    return check
+
+
+def _nb3_segment_count(source: dict[str, Any]) -> int:
+    """Imágenes que devuelve Segment (y que KIE cobra): una por objeto o, sin objetos, la del marcado."""
+    return len(source.get("objects") or []) or 1
+
+
 # --- APIMart ----------------------------------------------------------------------------------
 
 APIMART: dict[str, dict[str, Any]] = {
@@ -379,8 +500,10 @@ APIMART: dict[str, dict[str, Any]] = {
     "nano-banana-2-lite": {"model": "gemini-3.1-flash-lite-image-ext", "ratios": RATIOS_11, "num_images": True},
     "nano-banana-pro": {"model": "gemini-3-pro-image-preview", "ratios": RATIOS_11,
                         "resolutions": {"1k", "2k", "4k"}},
+    # Nano Banana 3 Ext: la relación va en `aspect_ratio` (no en `size`) y admite fondo transparente u opaco
+    "nano-banana-3": {"model": "nano-banana-3-ext", "ratios": RATIOS_15, "resolutions": {"1k", "2k", "4k", "8k"},
+                      "ratio_field": "aspect_ratio", "background": True},
 }  # fmt: skip
-APIMART_IMAGEN = "imagen-4.0-apimart"
 
 
 def _apimart_price(name: str) -> Callable[[dict, dict, dict], float | None]:
@@ -411,25 +534,19 @@ def apimart() -> dict[str, Route]:
                 allowed["resolution"] = cfg["resolutions"]
             if cfg.get("prompt_max"):
                 convert["prompt"] = _max_length(provider, cfg["prompt_max"])
-            spec = Spec(
-                provider, name, keep=("prompt",), convert=convert, allowed=allowed,
-                rename={"aspect_ratio": "size", "num_images": "n"} if cfg.get("num_images") else {"aspect_ratio": "size"},
-            )  # fmt: skip
+            if cfg.get("background"):
+                allowed["background"] = BACKGROUNDS
+            rename = {} if cfg.get("ratio_field") == "aspect_ratio" else {"aspect_ratio": "size"}
+            if cfg.get("num_images"):
+                rename["num_images"] = "n"
+            spec = Spec(provider, name, keep=("prompt",), convert=convert, allowed=allowed, rename=rename)
             routes[_id(family, mode)] = Route(
                 provider, name, spec, _apimart_price(name), official=False, notes=(APIMART_NOTE,)
             )
-    imagen = Spec(
-        provider, APIMART_IMAGEN, keep=("prompt",), rename={"aspect_ratio": "size"},
-        allowed={"aspect_ratio": {"1:1", "16:9", "9:16", "4:3", "3:4"}},
-    )  # fmt: skip
-    routes[_id("imagen-4", "text-to-image")] = Route(
-        provider, APIMART_IMAGEN, imagen, _apimart_price(APIMART_IMAGEN), official=False,
-        notes=("Unofficial APIMart channel: cheaper, may be less stable",),
-    )  # fmt: skip
     return routes
 
 
-APIMART_IMAGE_MODELS = frozenset({cfg["model"] for cfg in APIMART.values()} | {APIMART_IMAGEN})
+APIMART_IMAGE_MODELS = frozenset(cfg["model"] for cfg in APIMART.values())
 
 
 # --- KIE --------------------------------------------------------------------------------------
@@ -496,6 +613,27 @@ def kie() -> dict[str, Route]:
         layers,
         lambda i, h, p: None,
         notes=NB3_LAYERS_PRICE_NOTE,
+    )
+    upscale = Spec(
+        provider, "nano-banana-3-upscale", keep=("image_url", "output_format"), convert={"resolution": upper},
+        allowed={"resolution": {"2k", "4k", "8k"}}, build=_nb3_images_check(provider, ("image_url",)),
+    )  # fmt: skip
+    routes[NB3_UPSCALE_ID] = Route(
+        provider,
+        "nano-banana-3-upscale",
+        upscale,
+        lambda i, h, p: per_unit(p, f"nano-banana-3-upscale, image-upscale, {i.get('resolution', '2k')}"),
+    )
+    segment = Spec(
+        provider, "nano-banana-3-segment", keep=("image_url", "objects", "marked_image_url", "placement", "prompt"),
+        convert={"resolution": upper}, allowed={"resolution": {"1k", "2k", "4k", "8k"}},
+        build=_nb3_segment_check(provider),
+    )  # fmt: skip
+    routes[NB3_SEGMENT_ID] = Route(
+        provider,
+        "nano-banana-3-segment",
+        segment,
+        lambda i, h, p: per_unit(p, f"nano-banana-3-segment, segment, {_kie_res(i)}", _nb3_segment_count(i)),
     )
 
     # Nano Banana 2 Lite: `aspect_ratio` obligatorio (siempre llega con el valor por defecto lógico)
