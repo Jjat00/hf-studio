@@ -1,4 +1,4 @@
-"""Avatares que hablan en KIE (`store/avatars.py`): InfiniteTalk y OmniHuman 1.5 y 2.0. Sin gastar créditos."""
+"""Avatares que hablan en KIE (`store/avatars.py`): InfiniteTalk, OmniHuman 1.5 y 2.0 y LongCat Avatar 1.6. Sin gastar créditos."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def refused(model_id: str, **extra) -> None:
 
 
 def test_models_are_in_the_catalog_on_kie():
-    assert {m["id"] for m in a.MODELS} == set(ROUTES) == {INFINITE, OMNI, a.OMNIHUMAN2}
+    assert {m["id"] for m in a.MODELS} == set(ROUTES) == {INFINITE, OMNI, a.OMNIHUMAN2, a.LONGCAT}
     for model_id in ROUTES:
         model = get_catalog().get(model_id)
         assert model["store"] is True and "audio-input" in model["capabilities"]
@@ -93,4 +93,25 @@ def test_omnihuman_2():
             route.check({}, {"input_audio_seconds": seconds})
     route.check({}, {"input_audio_seconds": 4})
     route.check({}, {"input_audio_seconds": 300})
+    route.check({}, {})
+
+
+def test_longcat_avatar_16():
+    route = ROUTES[a.LONGCAT]
+    assert route.model == "longcat/avatar-1-6"
+    assert body(a.LONGCAT, image_url=IMG, audio_url=WAV) == {
+        "image_url": IMG, "audio_url": WAV, "resolution": "720p"}  # fmt: skip
+    out = body(a.LONGCAT, image_url=IMG, audio_url=WAV, prompt="sings", resolution="480p", seed=7)
+    assert out == {"image_url": IMG, "audio_url": WAV, "prompt": "sings", "resolution": "480p", "seed": 7}
+    assert price(a.LONGCAT, image_url=IMG, audio_url=WAV) is None  # sin la duración del audio
+    assert price(a.LONGCAT, {"input_audio_seconds": 30}, image_url=IMG, audio_url=WAV) == 1.8
+    assert (
+        price(a.LONGCAT, {"input_audio_seconds": 30}, image_url=IMG, audio_url=WAV, resolution="480p") == 0.9
+    )
+    refused(a.LONGCAT, image_url=IMG, audio_url=WAV, duration=5)  # la duración la pone el audio
+    for seconds in (0.5, 181):  # audio de 1 a 180 s
+        with pytest.raises(ProviderError):
+            route.check({}, {"input_audio_seconds": seconds})
+    route.check({}, {"input_audio_seconds": 1})
+    route.check({}, {"input_audio_seconds": 180})
     route.check({}, {})

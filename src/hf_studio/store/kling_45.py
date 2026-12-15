@@ -1,7 +1,8 @@
-"""Kling 4.5 Preview (2026-12-14): borrador a 480p y su final a 1080p, en Higgsfield y fal.ai.
+"""Kling 4.5 Preview (2026-12-14): borrador a 480p y su final a 1080p, en Higgsfield; 1080p también en fal.ai y APIMart.
 
 Los tres modelos (texto e imagen a video y el final que pasa un borrador a 1080p) son de Higgsfield y están escritos a
-mano en `catalog.json`; este módulo añade la ruta de fal.ai y lo que el router y la API necesitan del borrador. APIMart y KIE no lo tienen todavía.
+mano en `catalog.json`; este módulo añade las rutas de fal.ai y APIMart y lo que el router y la API necesitan del
+borrador. KIE no lo tiene todavía.
 
 Fuentes (revisadas el 2026-12-14):
 - Higgsfield: https://open.higgsfield.ai/models/kling-video/v4.5-preview/text-to-video/playground (y
@@ -12,6 +13,16 @@ Fuentes (revisadas el 2026-12-14):
 - fal.ai: https://fal.ai/models/kling/v4.5-preview/text-to-video/llms.txt (e `image-to-video`, `draft-to-video`).
   Mismo precio. Su borrador devuelve un `draft_id` en la salida (no es el id de la petición) que HF Studio no
   guarda: por eso fal.ai solo hace aquí la versión a 1080p y los borradores van a Higgsfield.
+- APIMart (revisado el 2026-12-15): https://docs.apimart.ai/en/api-reference/videos/kling-v4.5-preview/generation.md
+  (`kling-v4.5-preview` en `/v1/videos/generations`, la única página de este modelo en el índice
+  https://docs.apimart.ai/_llms/en/api-manual.txt). Texto e imagen a video (primer fotograma y último opcional,
+  `first_frame_image` y `last_frame_image`), 3 a 45 s (por defecto 5, así que la duración se envía siempre),
+  `resolution` 480p o 1080p, `aspect_ratio` solo en texto a video, `prompt` obligatorio también en imagen a video,
+  y el audio sale siempre con el video. Su 480p es solo una resolución: no hay `draft`, ni id de borrador, ni ruta
+  para terminarlo a 1080p. Como en HF Studio 480p es un borrador que se termina en Higgsfield, un 480p de APIMart
+  sería un borrador sin final: APIMart solo hace aquí la versión a 1080p, como fal.ai. Tabla pública (por segundo
+  de salida): `kling-v4.5-preview|1080P` 0,1985296 USD (y `|default`, la misma), `|480P` 0,0529416. Higgsfield cobra
+  0,197 a 1080p: APIMart queda de respaldo.
 """
 
 from __future__ import annotations
@@ -19,7 +30,7 @@ from __future__ import annotations
 from datetime import timedelta
 from typing import Any
 
-from ..providers.routes import Route, Spec, unsupported
+from ..providers.routes import Route, Spec, per_second, unsupported
 
 FAMILY = "kling-video/v4.5-preview"
 NAME = "Kling 4.5 Preview"
@@ -34,6 +45,7 @@ FAL_1080P_USD = 0.197
 FAL_RATES = {0.049, 0.197}  # tarifas publicadas por segundo: la de fal debe ser una de ellas
 FAL_TEXT = "kling/v4.5-preview/text-to-video"
 FAL_IMAGE = "kling/v4.5-preview/image-to-video"
+APIMART = "kling-v4.5-preview"
 
 
 def is_draft(model_id: str, arguments: dict[str, Any] | None) -> bool:
@@ -45,6 +57,15 @@ def is_draft(model_id: str, arguments: dict[str, Any] | None) -> bool:
 def _only_1080p(logical: dict[str, Any], hints: dict[str, Any]) -> None:
     if logical.get("resolution") != "1080p":
         raise unsupported("fal", "fal.ai drafts can't be finished here yet; 480p drafts run on Higgsfield")
+
+
+def _apimart_check(logical: dict[str, Any], hints: dict[str, Any]) -> None:
+    if logical.get("resolution", "1080p") != "1080p":
+        raise unsupported(
+            "apimart", "APIMart's 480p can't be finished at 1080p; 480p drafts run on Higgsfield"
+        )
+    if not logical.get("prompt"):
+        raise unsupported("apimart", "APIMart needs a prompt for Kling 4.5 Preview")
 
 
 def _price(endpoint: str):
@@ -70,5 +91,27 @@ def fal() -> dict[str, Route]:
             Spec("fal", FAL_IMAGE, rename={"image_url": "start_image_url"},
                  keep=("prompt", "end_image_url", "duration", "resolution")),
             _price(FAL_IMAGE), notes=notes, check=_only_1080p,
+        ),
+    }  # fmt: skip
+
+
+def _apimart_price(i: dict, hints: dict, prices: dict) -> float | None:
+    return per_second(prices, f"{APIMART}|1080P", int(i.get("duration") or 10))
+
+
+def apimart() -> dict[str, Route]:
+    notes = ("APIMart makes the 1080p version only, always with audio; 480p drafts go to Higgsfield",)
+    keep = ("prompt", "duration", "resolution")
+    defaults = {"duration": 10}  # 10 s como Higgsfield, no los 5 de APIMart
+    return {
+        TEXT: Route(
+            "apimart", APIMART, Spec("apimart", APIMART, keep=(*keep, "aspect_ratio"), defaults=defaults),
+            _apimart_price, notes=notes, check=_apimart_check,
+        ),
+        IMAGE: Route(
+            "apimart", APIMART,
+            Spec("apimart", APIMART, keep=keep, defaults=defaults,
+                 rename={"image_url": "first_frame_image", "end_image_url": "last_frame_image"}),
+            _apimart_price, notes=notes, check=_apimart_check,
         ),
     }  # fmt: skip

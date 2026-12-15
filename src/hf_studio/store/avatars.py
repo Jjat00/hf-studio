@@ -1,4 +1,5 @@
-"""Avatares que hablan (imagen + audio → video) en KIE: MeiGen InfiniteTalk y OmniHuman 1.5 y 2.0 (ByteDance).
+"""Avatares que hablan (imagen + audio → video) en KIE: MeiGen InfiniteTalk, OmniHuman 1.5 y 2.0 (ByteDance) y
+LongCat Avatar 1.6 (Meituan).
 
 Fuentes (revisadas el 2026-10-17):
 - KIE, API unificada (`jobs/createTask`):
@@ -13,6 +14,13 @@ Fuentes (revisadas el 2026-10-17):
   caracteres; `enable_watermark`, que por defecto es true y aquí se envía false). Salida 720p. Precio
   `omnihuman-2-0, avatar video, 720p`, 14 créditos por segundo (`creditUnit` «per second»); https://kie.ai/omnihuman-2-0
   dice que se cobra por la duración del video de salida, que es la del audio.
+- KIE `longcat/avatar-1-6` (revisado el 2026-12-15): https://docs.kie.ai/market/longcat/avatar-1-6.md (una imagen
+  JPG, PNG o WEBP de hasta 20 MB y al menos 256 px por lado; audio de 1 a 180 s y hasta 50 MB, que queda como pista
+  del video; prompt opcional de 2000 caracteres; `resolution` 480p o 720p, por defecto 720p; `seed` de 0 a
+  2147483647; 25 fps y la proporción de la imagen, recortada al centro). La revisión de contenido se hace siempre,
+  así que `nsfw_checker` no se envía. Precio `longcat avatar 1.6, avatar video, <res>`, por segundo de video (que
+  dura lo que el audio, al centésimo): 0,03 USD a 480p y 0,06 a 720p. Es el primer LongCat de HF Studio: no había
+  una versión anterior que actualizar.
 
 El precio depende de la duración del audio, que la entrada no dice: se lee de `hints["input_audio_seconds"]`
 (sin ella, el precio queda pendiente y el proveedor no se descarta).
@@ -30,6 +38,8 @@ INFINITETALK_MAX_AUDIO = 15
 OMNIHUMAN_MAX_AUDIO = 60
 OMNIHUMAN2_AUDIO = (4, 300)
 OMNIHUMAN2 = "bytedance/omnihuman-2.0/image-to-video"
+LONGCAT = "meituan/longcat-avatar-1.6/image-to-video"
+LONGCAT_AUDIO = (1, 180)
 
 
 def audio_seconds(hints: dict[str, Any]) -> float | None:
@@ -109,6 +119,23 @@ MODELS = [
                 "as the audio, up to 5 minutes, without watermark. KIE only."),
                "Billed per second of audio; audio must last 4 to 300 s."],
     ),
+    model(
+        LONGCAT, name="LongCat Avatar 1.6", workflow="Talking video",
+        family="longcat-avatar", output="video", capabilities=["image-to-video", "audio-input"],
+        properties={
+            "image_url": url("One speaking subject: person, cartoon or 3D character (JPG, PNG or WEBP, at least "
+                             "256 px per side, up to 20 MB). The video keeps its aspect ratio, center-cropped."),
+            "audio_url": url("Speech or song that drives the video: 1 to 180 s, up to 50 MB. It stays as the soundtrack."),
+            "prompt": prompt(2000, "Optional direction (English works best): expression, head and hand movement, camera."),
+            "resolution": choice(["480p", "720p"], "720p", "Output resolution (25 fps)."),
+            "seed": {"type": "integer", "minimum": 0, "maximum": 2147483647,
+                     "description": "Same seed and inputs give the same video; empty for random."},
+        },
+        required=["image_url", "audio_url"], docs_url="https://docs.kie.ai/market/longcat/avatar-1-6",
+        notes=[("Meituan LongCat Avatar 1.6: one image and one audio become a talking or singing video as long as "
+                "the audio, up to 3 minutes. KIE only."),
+               "Billed per second of audio (2026-12-15: $0.03/s at 480p, $0.06/s at 720p); audio must last 1 to 180 s."],
+    ),
 ]  # fmt: skip
 
 
@@ -150,5 +177,14 @@ def kie() -> dict[str, Route]:
             lambda i, h, p: per_second(p, "omnihuman-2-0, avatar video, 720p", audio_seconds(h)),
             notes=("Billed per second of audio",),
             check=audio_range(K, *OMNIHUMAN2_AUDIO),
+        ),
+        LONGCAT: Route(
+            K, "longcat/avatar-1-6",
+            Spec(K, "longcat/avatar-1-6", keep=("image_url", "audio_url", "resolution", "seed"),
+                 convert={"prompt": lambda v: v or None}),
+            lambda i, h, p: per_second(
+                p, f"longcat avatar 1.6, avatar video, {i.get('resolution', '720p')}", audio_seconds(h)),
+            notes=("Billed per second of audio",),
+            check=audio_range(K, *LONGCAT_AUDIO),
         ),
     }  # fmt: skip

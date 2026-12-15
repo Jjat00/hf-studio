@@ -7181,7 +7181,7 @@
       "notes": [
         "Kling 4.5 Preview (2026-12-14): an early release of Kling's next model, 3 to 45 s at 1080p, or a cheap 480p draft.",
         "resolution 480p makes a draft. To get the same scene at 1080p, run kling-video/v4.5-preview/finalize-draft with draft_generation_id = the draft's generation id (Higgsfield only).",
-        "Price (2026-12-14, Higgsfield and fal.ai): 480p draft $0.049/s, 1080p $0.197/s of output; finishing a draft costs $0.197/s of the draft."
+        "Price (2026-12-14, Higgsfield and fal.ai): 480p draft $0.049/s, 1080p $0.197/s of output; finishing a draft costs $0.197/s of the draft. APIMart (2026-12-15) makes the 1080p version only, at $0.1985/s, always with audio."
       ],
       "docs_url": "https://open.higgsfield.ai/models/kling-video/v4.5-preview/text-to-video/api-reference",
       "input_schema": {
@@ -7246,7 +7246,7 @@
       "notes": [
         "Kling 4.5 Preview (2026-12-14): an early release of Kling's next model, 3 to 45 s at 1080p, or a cheap 480p draft.",
         "resolution 480p makes a draft. To get the same scene at 1080p, run kling-video/v4.5-preview/finalize-draft with draft_generation_id = the draft's generation id (Higgsfield only).",
-        "Price (2026-12-14, Higgsfield and fal.ai): 480p draft $0.049/s, 1080p $0.197/s of output; finishing a draft costs $0.197/s of the draft.",
+        "Price (2026-12-14, Higgsfield and fal.ai): 480p draft $0.049/s, 1080p $0.197/s of output; finishing a draft costs $0.197/s of the draft. APIMart (2026-12-15) makes the 1080p version only, at $0.1985/s, always with audio.",
         "No aspect_ratio: the output follows the first frame."
       ],
       "docs_url": "https://open.higgsfield.ai/models/kling-video/v4.5-preview/image-to-video/api-reference",
