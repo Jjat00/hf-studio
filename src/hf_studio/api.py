@@ -1033,7 +1033,8 @@ def create_app(
                         hints[f"input_video_{key}"] = probe[key]
         else:
             if wanted and "input_video_seconds" not in hints:
-                hints["input_video_seconds"] = round(seconds, 2)
+                # Milésimas: KIE redondea la suma hacia arriba (PixVerse V7) y 7,004 s no debe quedar en 7.
+                hints["input_video_seconds"] = round(seconds, 3)
         audios = video_urls(arguments, AUDIO_FIELDS)
         if "input_audio_seconds" not in hints and audios:
             seconds = 0.0
@@ -1045,7 +1046,7 @@ def create_app(
                     break
                 seconds += measured
             else:
-                hints["input_audio_seconds"] = round(seconds, 2)
+                hints["input_audio_seconds"] = round(seconds, 3)
         image = arguments.get("image_url")
         if (
             model_id in MEASURE_IMAGE
@@ -1070,9 +1071,12 @@ def create_app(
             sizes = await session.scalars(
                 select(Upload.size).where(Upload.owner_id == owner.id, Upload.url.in_(images))
             )
-            total = sum(s or 0 for s in sizes)
+            weights = [s or 0 for s in sizes]
+            total = sum(weights)
             if total:
                 hints["input_image_bytes"] = max(total, hints.get("input_image_bytes") or 0)
+                # La más pesada: Nano Banana 3 Ext (APIMart) acepta hasta 10 MB por imagen y KIE 50 MB.
+                hints["input_image_max_bytes"] = max(max(weights), hints.get("input_image_max_bytes") or 0)
         return hints
 
     async def make_plan(

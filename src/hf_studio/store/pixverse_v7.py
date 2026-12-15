@@ -13,6 +13,7 @@ Fuentes (revisadas el 2026-12-15):
   `image_references` (hasta 30), `video_references` (hasta 5, 30 s en total) y `audio_references` (hasta 5, 30 s en
   total), cada una `{url, ref_name}`, y `auto` como relación. Sin semilla, prompt negativo ni último fotograma.
   Precio: https://api.apimart.ai/api/pricing/model?model=pixverse-v7, `pixverse-v7|720P` y `|720P-audio` (iguales).
+  Solo cobra la salida: «Reference clips add no billable seconds» (https://apimart.ai/model/pixverse-v7).
 - KIE, API unificada (`jobs/createTask`): https://docs.kie.ai/market/pixverse/v7-text-to-video.md
   (`pixverse-v7/text-to-video`), .../v7-image-to-video.md (`pixverse-v7/image-to-video`, una imagen en
   `image_urls`) y .../v7-reference-to-video.md (`pixverse-v7/reference-to-video`, `image_references[].image_url`,
@@ -38,6 +39,7 @@ RESOLUTIONS = ["480p", "720p", "1080p", "2k"]
 RATIOS = ["16:9", "4:3", "3:2", "21:9", "1:1", "9:16", "3:4", "2:3"]
 PROMPT_MAX = 20000
 REFS_MAX_SECONDS = 30  # suma de los videos (y, aparte, de los audios) de referencia, en las dos tiendas
+REF_MIN_SECONDS = 3  # por clip
 T2V = "pixverse/v7/text-to-video"
 I2V = "pixverse/v7/image-to-video"
 R2V = "pixverse/v7/reference-to-video"
@@ -60,7 +62,8 @@ def _models() -> list[dict[str, Any]]:
     t2v = model(
         T2V, name="PixVerse V7", workflow="Text to video", family="pixverse-v7", output="video",
         capabilities=["text-to-video"],
-        properties={"prompt": prompt(PROMPT_MAX, "What happens in the video: subject, scene and camera."),
+        properties={"prompt": {**prompt(PROMPT_MAX, "What happens in the video: subject, scene and camera."),
+                               "pattern": r"\S"},
                     **common, "aspect_ratio": choice(RATIOS, "16:9", "Output aspect ratio.")},
         required=["prompt"], docs_url=DOCS.format("text-to-video"), notes=list(base_notes),
     )  # fmt: skip
@@ -78,8 +81,8 @@ def _models() -> list[dict[str, Any]]:
         R2V, name="PixVerse V7", workflow="Reference to video", family="pixverse-v7", output="video",
         capabilities=["reference-to-video"],
         properties={
-            "prompt": prompt(PROMPT_MAX, "How to use each reference. Cite them as @image1, @video1, @audio1… "
-                                         "(in order, followed by a space)."),
+            "prompt": {**prompt(PROMPT_MAX, "How to use each reference. Cite them as @image1, @video1, "
+                                            "@audio1… (in order, followed by a space)."), "pattern": r"\S"},
             **common,
             "aspect_ratio": choice(["auto", *RATIOS], "auto", "Output aspect ratio; auto lets the model choose."),
             "image_urls": urls(1, 30, "Reference images (up to 30; JPEG, PNG or WebP, up to 10 MB, 4096 px). "
@@ -123,10 +126,18 @@ def _check_refs(provider: str):
 
     def check(i: dict, hints: dict) -> None:
         for field, hint in (("video_urls", "input_video_seconds"), ("audio_urls", "input_audio_seconds")):
-            seconds = hints.get(hint)
-            if i.get(field) and isinstance(seconds, int | float) and seconds > REFS_MAX_SECONDS:
-                raise unsupported(provider, f"PixVerse V7 takes up to {REFS_MAX_SECONDS} s of reference "
-                                            f"{field.removesuffix('_urls')} in total")  # fmt: skip
+            seconds, clips = hints.get(hint), len(i.get(field) or ())
+            if not clips or not isinstance(seconds, int | float):
+                continue
+            kind = field.removesuffix("_urls")
+            if seconds > REFS_MAX_SECONDS:
+                raise unsupported(provider, f"PixVerse V7 takes up to {REFS_MAX_SECONDS} s of reference {kind} "
+                                            "in total")  # fmt: skip
+            # Cada clip dura al menos 3 s: con solo la suma, una suma menor que 3 s por clip ya lo incumple.
+            if seconds < REF_MIN_SECONDS * clips:
+                raise unsupported(
+                    provider, f"Each reference {kind} clip must last at least {REF_MIN_SECONDS} s"
+                )
 
     return check
 
@@ -145,15 +156,12 @@ def _billed_seconds(i: dict, hints: dict) -> float | None:
 
 A = "apimart"
 A_MODEL = "pixverse-v7"
-REF_BILLING_NOTE = (
-    "APIMart does not say whether reference videos are billed; quoted like KIE (output plus reference video "
-    "seconds) to stay on the safe side"
-)
 
 
 def _apimart_price(i: dict, hints: dict, prices: dict) -> float | None:
+    """Solo la salida: según https://apimart.ai/model/pixverse-v7, «Reference clips add no billable seconds»."""
     key = f"{A_MODEL}|{str(i.get('resolution', '720p')).upper()}{'-audio' if i.get('generate_audio') else ''}"
-    return per_second(prices, key, _billed_seconds(i, hints))
+    return per_second(prices, key, i.get("duration"))
 
 
 def apimart() -> dict[str, Route]:
@@ -169,8 +177,7 @@ def apimart() -> dict[str, Route]:
                    Spec(A, A_MODEL, keep=(*keep, "aspect_ratio", "image_urls", "video_urls", "audio_urls"),
                         rename=rename,
                         build=_references(A, {"image": "url", "video": "url", "audio": "url"})),
-                   _apimart_price, check=_check_refs(A),
-                   notes=(REF_BILLING_NOTE,)),
+                   _apimart_price, check=_check_refs(A)),
     }  # fmt: skip
 
 

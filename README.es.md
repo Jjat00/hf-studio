@@ -50,7 +50,7 @@ cuando quieras: cada una puede abaratar las generaciones.
 | --- | --- | --- |
 | [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Sus 125 modelos, incluidos los propios (Soul, Genjutsu, AI Influencer, Ads Studio…); además aloja gratis tus archivos de entrada |
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 y modelos que solo vende él o KIE, como Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu y SkyReels |
-| [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image, y vende modelos de tienda como Nano Banana (por ahora es el único con Nano Banana 3), GPT Image, Veo 3.1, Seedream, Ideogram 3 y avatares que hablan |
+| [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image, y vende modelos de tienda como Nano Banana, GPT Image, Veo 3.1 Lite, Seedream, Ideogram 3 y avatares que hablan |
 | [fal.ai](https://fal.ai) | `FAL_KEY` | Modelos 3D (GLB) desde una imagen o un texto: Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y H3.5, Meshy 7.1, en la página `/3d`; Ideogram 4.6 para imágenes |
 
 - **Modelos que Higgsfield no tiene.** Con una clave de APIMart, KIE o fal.ai, el catálogo ofrece además 222 modelos

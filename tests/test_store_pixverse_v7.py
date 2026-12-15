@@ -115,8 +115,24 @@ def test_reference_videos_add_their_seconds():
     assert price("kie", R2V, video_urls=[VID]) is None  # falta el largo de los videos
     # 5 s de salida + 7,2 s de referencia redondeados a 8 = 13 s
     assert price("kie", R2V, {"input_video_seconds": 7.2}, video_urls=[VID]) == round(0.071 * 13, 4)
-    assert price("apimart", R2V, {"input_video_seconds": 7.2}, video_urls=[VID]) == round(0.0568 * 13, 4)
-    assert ROUTES["apimart"][R2V].notes  # APIMart no documenta ese cobro: se explica
+    # 7,004 s (medido en milésimas) también sube a 8
+    assert price("kie", R2V, {"input_video_seconds": 7.004}, video_urls=[VID]) == round(0.071 * 13, 4)
+    # APIMart solo cobra la salida, aunque no se sepa el largo de las referencias
+    assert price("apimart", R2V, {"input_video_seconds": 7.2}, video_urls=[VID]) == round(0.0568 * 5, 4)
+    assert price("apimart", R2V, video_urls=[VID]) == round(0.0568 * 5, 4)
     assert price("kie", R2V, {"input_video_seconds": 30}, video_urls=[VID], duration=60) == round(
         0.071 * 90, 4
     )
+
+
+@pytest.mark.parametrize("provider", ["apimart", "kie"])
+def test_reference_clips_last_at_least_three_seconds(provider):
+    route = ROUTES[provider][R2V]
+    one = {**logical(R2V, video_urls=[VID])}
+    with pytest.raises(ProviderError):
+        route.check(one, {"input_video_seconds": 2})
+    with pytest.raises(ProviderError):  # dos videos que suman 5 s: alguno dura menos de 3
+        route.check({**one, "video_urls": [VID, VID]}, {"input_video_seconds": 5})
+    with pytest.raises(ProviderError):
+        route.check({**logical(R2V, image_urls=[IMG], audio_urls=[VID])}, {"input_audio_seconds": 2})
+    route.check(one, {"input_video_seconds": 3})

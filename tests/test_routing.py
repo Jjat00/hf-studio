@@ -908,3 +908,25 @@ async def test_reseller_limits_on_input_video_length_exclude_the_provider(env):
                                                    "hints": {"input_video_seconds": 12}})).json()  # fmt: skip
     assert "apimart" not in {o["provider"] for o in body["options"]}
     assert any(e["provider"] == "apimart" and "10 s" in e["reason"] for e in body["excluded"])
+
+
+async def test_a_job_whose_model_was_retired_is_not_sent_nor_approved(env):
+    """Un trabajo guardado de un modelo que salió del catálogo (Veo 3.1 Fast con referencias, 2026-12): aprobarlo
+    responde 409 sin 500, y uno pendiente falla como no disponible sin enviar el plan viejo."""
+    app, http, fakes = env
+    waiting = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO})).json()
+    other = {**VIDEO, "prompt": "A kite over a beach"}
+    pending = (await http.post("/v1/generations", json={"model": T2V, "input": other})).json()
+    assert pending["id"] != waiting["id"]
+    async with app.state.sessions() as s:
+        await s.execute(update(Job).values(model="google/veo-3.1/fast/reference-to-video"))
+        await s.execute(
+            update(Job).where(Job.id == waiting["id"]).values(status="awaiting_approval", next_check_at=None)
+        )
+        await s.commit()
+    answer = await http.post(f"/v1/generations/{waiting['id']}/approve", json={"max_usd": 5})
+    assert answer.status_code == 409 and answer.json()["error"]["code"] == "provider_unavailable"
+    await tick(app)
+    state = (await http.get(f"/v1/generations/{pending['id']}")).json()
+    assert state["status"] == "failed" and state["error_kind"] == "unavailable"
+    assert fakes.sent == {"higgsfield": [], "apimart": [], "kie": []}

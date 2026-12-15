@@ -461,9 +461,11 @@ def stale(option: dict) -> bool:
     return time.time() - float(option.get("quoted_at") or 0) > QUOTE_MAX_AGE
 
 
-async def requote(router: Router, model: dict, arguments: dict, option: dict) -> dict | None:
+async def requote(router: Router, model: dict | None, arguments: dict, option: dict) -> dict | None:
     """Vuelve a cotizar una opción guardada en su proveedor (con los mismos datos de cotización). None si
-    ese proveedor ya no puede hacer el pedido."""
+    ese proveedor ya no puede hacer el pedido o si el modelo salió del catálogo (un proveedor lo retiró)."""
+    if model is None:
+        return None
     hints = option.get("hints") or {}
     # Mismo canal (`model`): si un proveedor tiene uno oficial y otro no, no se cambia de uno a otro aquí.
     plan = await router.plan(model, arguments, hints, only=option["provider"], route=option["model"])

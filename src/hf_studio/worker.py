@@ -344,7 +344,10 @@ class Worker:
             return True
         model = self.router.catalog.get(job.model)
         if model is None:
-            return True
+            # Retirado del catálogo después de encolarlo (p. ej. Veo 3.1 Fast con referencias, 2026-12): no
+            # se envía un plan viejo a un proveedor que ya no lo sirve.
+            self._finish(job, "failed", "unavailable", "This model is no longer offered by any provider")
+            return False
         first_try = job.plan_index == 0 and not job.attempts_log
         chosen = option.get("forced") or option.get("unknown_accepted") or option.get("approved")
         if first_try and not chosen:

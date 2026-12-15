@@ -234,8 +234,10 @@ IMAGEN: dict[str, dict[str, Any]] = {
 def _imagen_models() -> list[dict[str, Any]]:
     found = []
     for variant, spec in IMAGEN.items():
-        notes = [STORE_NOTE.format(name=spec["name"]), "Text to image only; one image per request."]
-        notes.append("Only offered by KIE.")
+        notes = [
+            f"Google's {spec['name']}. Higgsfield and APIMart do not sell it: it runs on KIE.",
+            "Text to image only; one image per request.",
+        ]
         found.append(
             model(
                 _id(spec["path"], "text-to-image"),
@@ -264,6 +266,7 @@ def _imagen_models() -> list[dict[str, Any]]:
                 required=["prompt"],
                 docs_url=KIE_DOCS + spec["kie"].removeprefix("google/"),
                 notes=notes,
+                summary=f"Text to image with {spec['name']} through KIE (not offered by Higgsfield).",
             )
         )
     return found
@@ -331,10 +334,15 @@ def _nb3_tool_models() -> list[dict[str, Any]]:
         capabilities=["edit"],
         properties={
             "image_url": url(
-                "Image to upscale: PNG or JPEG up to 50 MB, 16 to 16,384 px per side, aspect ratio 1:8 to 8:1."
+                "Image to upscale: PNG or JPEG up to 50 MB, 16 to 16,384 px per side and 67,108,864 px in "
+                "total (e.g. 8192 x 8192), aspect ratio 1:8 to 8:1."
             ),
             "resolution": choice(["2k", "4k", "8k"], "2k", "Target resolution tier."),
-            "output_format": choice(["jpeg", "png", "webp"], "jpeg", "File format of the upscaled image."),
+            "output_format": choice(
+                ["auto", "jpeg", "png", "webp"],
+                "jpeg",
+                "File format of the upscaled image (auto gives JPEG).",
+            ),
         },
         required=["image_url"],
         docs_url=KIE_DOCS + "nano-banana-3-upscale",
@@ -357,7 +365,7 @@ def _nb3_tool_models() -> list[dict[str, Any]]:
             "image_url": url("Source image (PNG or JPEG, up to 50 MB)."),
             "objects": {
                 "type": "array",
-                "items": {"type": "string", "minLength": 1, "maxLength": 200},
+                "items": {"type": "string", "minLength": 1, "maxLength": 200, "pattern": r"\S"},
                 "minItems": 1,
                 "maxItems": 6,
                 "description": (
@@ -502,8 +510,22 @@ APIMART: dict[str, dict[str, Any]] = {
                         "resolutions": {"1k", "2k", "4k"}},
     # Nano Banana 3 Ext: la relación va en `aspect_ratio` (no en `size`) y admite fondo transparente u opaco
     "nano-banana-3": {"model": "nano-banana-3-ext", "ratios": RATIOS_15, "resolutions": {"1k", "2k", "4k", "8k"},
-                      "ratio_field": "aspect_ratio", "background": True},
+                      "ratio_field": "aspect_ratio", "background": True, "max_image_mb": 10},
 }  # fmt: skip
+
+
+def _max_image_size(provider: str, megabytes: int) -> Callable[[dict, dict], None]:
+    """Rechaza al cotizar una imagen subida a HF Studio que pase del límite por imagen del proveedor (las
+    ajenas no se miden): así el router elige otro, p. ej. KIE para Nano Banana 3 (50 MB)."""
+
+    def check(_: dict, hints: dict) -> None:
+        heaviest = hints.get("input_image_max_bytes") or 0
+        if heaviest > megabytes * 1024 * 1024:
+            raise unsupported(
+                provider, f"Takes images up to {megabytes} MB each; one weighs {heaviest / 1048576:.1f} MB"
+            )
+
+    return check
 
 
 def _apimart_price(name: str) -> Callable[[dict, dict, dict], float | None]:
@@ -541,8 +563,9 @@ def apimart() -> dict[str, Route]:
                 rename["num_images"] = "n"
             spec = Spec(provider, name, keep=("prompt",), convert=convert, allowed=allowed, rename=rename)
             routes[_id(family, mode)] = Route(
-                provider, name, spec, _apimart_price(name), official=False, notes=(APIMART_NOTE,)
-            )
+                provider, name, spec, _apimart_price(name), official=False, notes=(APIMART_NOTE,),
+                check=_max_image_size(provider, cfg["max_image_mb"]) if cfg.get("max_image_mb") else None,
+            )  # fmt: skip
     return routes
 
 

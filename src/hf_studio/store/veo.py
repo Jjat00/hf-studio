@@ -36,6 +36,7 @@ from ..providers.routes import Route, Spec, only_default, per_second, per_unit
 from ._common import choice, model, prompt, url, urls
 
 DOCS = "https://docs.kie.ai/veo3-api/generate-veo-3-video"
+OFFICIAL_DOCS = "https://docs.apimart.ai/en/api-reference/videos/veo3/generation-official"
 TIERS = {"lite": "Lite", "fast": "Fast", "quality": "Quality"}
 KIE_TIERS = {"lite": "veo3_lite", "fast": "veo3_fast", "quality": "veo3"}
 # Modos por nivel: fast y quality solo van por el canal oficial de APIMart, que no tiene referencias.
@@ -78,9 +79,8 @@ def _models() -> list[dict[str, Any]]:
                     "description": "Generate the soundtrack. Only APIMart's official channel can turn it off.",
                 },
             }  # fmt: skip
-            notes = [
-                "Google's Veo 3.1. Higgsfield does not sell it on its own: it runs on APIMart or KIE.",
-            ]
+            where = "APIMart or KIE" if tier == "lite" else "APIMart's official channel"
+            notes = [f"Google's Veo 3.1. Higgsfield does not sell it on its own: it runs on {where}."]
             if mode != "reference-to-video" and tier != "lite":
                 properties["negative_prompt"] = {
                     "type": "string", "description": "What to avoid (only APIMart's official channel)."
@@ -89,7 +89,7 @@ def _models() -> list[dict[str, Any]]:
                     "type": "integer", "minimum": 0, "maximum": 4294967295,
                     "description": "Seed for reproducible results (only APIMart's official channel).",
                 }  # fmt: skip
-                notes.append("Runs on APIMart's official channel only (KIE retired Fast and Quality).")
+                notes.append("KIE retired Fast and Quality on 2026-12-09.")
             required = ["prompt"]
             if mode == "image-to-video":
                 properties["image_url"] = url("First frame of the video.")
@@ -111,8 +111,11 @@ def _models() -> list[dict[str, Any]]:
                     capabilities=capabilities,
                     properties=properties,
                     required=required,
-                    docs_url=DOCS,
+                    docs_url=DOCS if tier == "lite" else OFFICIAL_DOCS,
                     notes=notes,
+                    summary=None
+                    if tier == "lite"
+                    else f"{workflow} with Veo 3.1 {label} through APIMart (not offered by Higgsfield).",
                 )
             )
     return found
