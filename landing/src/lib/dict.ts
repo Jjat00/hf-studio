@@ -49,7 +49,7 @@ const es = {
     title: "Cada forma de crear video e imagen",
     body: "350 modelos: los 128 de Higgsfield y 222 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
     items: [
-      { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance, Kling, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
+      { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "Inicio y final", desc: "Das el primer y el último fotograma; el modelo anima el resto." },
       { art: "references", title: "Referencias", desc: "Personajes, productos y lugares que se mantienen en cada toma, también como elementos @nombre en Kling 3.0." },
       { art: "video-edit", title: "Editar video", desc: "Cambia el estilo o la escena conservando cortes y movimiento." },
@@ -281,7 +281,7 @@ const en: Dict = {
     title: "Every way to make video and images",
     body: "350 models: Higgsfield's 128 plus 222 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
     items: [
-      { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance, Kling, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
+      { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "First & last frame", desc: "Give the first and last frame; the model animates the rest." },
       { art: "references", title: "References", desc: "Characters, products and places that stay consistent across shots, also as @name elements in Kling 3.0." },
       { art: "video-edit", title: "Video edit", desc: "Change the style or the scene while keeping cuts and motion." },
