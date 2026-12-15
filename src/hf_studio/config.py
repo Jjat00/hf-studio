@@ -22,7 +22,9 @@ class Settings(BaseSettings):
     # ElevenLabs (cambio de voz). Opcional: sin clave, las rutas /v1/voice responden 503.
     elevenlabs_api_key: SecretStr = SecretStr("")
     elevenlabs_base_url: str = "https://api.elevenlabs.io"
-    elevenlabs_sts_model: str = "eleven_multilingual_sts_v2"
+    # Voice Changer v2 (2026-12): más natural, 48 kHz y canto; misma tarifa que el v1 (`model_rates` 1,0). Sin
+    # `cadence_strength` conserva el ritmo del hablante, así que el tramo sigue cuadrando con el video.
+    elevenlabs_sts_model: str = "eleven_voice_changer_v2"
     # Tarifa de pago por uso del Voice Changer por API (a 2026-09-24); con plan se descuenta de sus minutos.
     elevenlabs_usd_per_minute: float = 0.12
 
