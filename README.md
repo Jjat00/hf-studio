@@ -12,7 +12,7 @@
 
 **A self-hosted AI studio for video, image, audio and 3D on top of the [Higgsfield](https://docs.higgsfield.ai),
 [APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai) and
-[ElevenLabs](https://elevenlabs.io/docs) APIs.** 342 models, each generation sent to the cheapest provider you have a
+[ElevenLabs](https://elevenlabs.io/docs) APIs.** 345 models, each generation sent to the cheapest provider you have a
 key for. One backend gives you a REST API, an **MCP server** so your agents (Claude Code, Codex, Claude Desktop,
 ChatGPT…) can generate for you, and a **web UI** to do it by hand. Everything lands in the same library. Bring your
 own keys: no subscription, you only pay the providers for what you generate.
@@ -26,7 +26,7 @@ so it always has a price to show you before it generates.
 
 - **The cheapest provider for each video and image:** the same model through Higgsfield, APIMart or KIE, quoted on all of
   them, with a safe fallback (see [Cheaper with more providers](#cheaper-with-more-providers)).
-- **One place for 125 Higgsfield models** (Seedance 2.5, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX, Grok Imagine,
+- **One place for 128 Higgsfield models** (Seedance 2.5, Kling 4.5 Preview, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX, Grok Imagine,
   Soul, Ideogram, Recraft…), searchable by what they do (text-to-video, first/last frame, video edit, motion
   transfer…) instead of by brand, **plus 217 models that only APIMart, KIE and fal.ai sell** (Nano Banana, GPT Image,
   Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6 and 3D models such as Trellis 2, Hunyuan3D, Tripo and Meshy).
@@ -127,7 +127,8 @@ whenever you like: each one can make generations cheaper.
   GLB models open in a 3D viewer; Tripo's quad mesh comes as an FBX to download. For the best mesh, use a photo of a single object on
   a clean background.
 - **Draft first, then 1080p:** Seedance 2.5 Draft makes a cheap 480p draft, and "Finalize" renders that same scene
-  at 1080p (Higgsfield, APIMart or KIE).
+  at 1080p (Higgsfield, APIMart or KIE). Kling 4.5 Preview does the same: at 480p it makes a draft that
+  "Finalize" renders at 1080p on Higgsfield.
 - **Spaces, a node canvas to generate step by step** (`/spaces`, inspired by Magnific Spaces): connect texts,
   media, lists and any catalog model, and each step's output feeds the next one. Every node shows its cost in USD
   before you generate and keeps its run history. Right-click or press `/` to add a node; drag an output to an empty
@@ -151,7 +152,7 @@ whenever you like: each one can make generations cheaper.
   yours, or with other video models and 8 movements. Every step is quoted before it runs.
 - **One-click Apps:** relight, change color palette, face swap, character swap, reframe, video relight, video color
   grade and ad multiplier, each a built-in preset over a catalog model: upload, adjust and generate.
-- **125 Higgsfield models** (100 video, 24 image, 1 custom references), each with its JSON Schema taken from the
+- **128 Higgsfield models** (103 video, 24 image, 1 custom references), each with its JSON Schema taken from the
   official docs (`hf-studio sync-catalog`; the newest ones, only on open.higgsfield.ai, are written by hand and kept by
   the sync), and 217 store-only models from APIMart, KIE and fal.ai.
 - **Every video and image capability:** text-to-video, image-to-video, first and last frame, reference videos, video
@@ -393,7 +394,7 @@ Next.js 16 and Tailwind 4, with a look inspired by higgsfield.ai. The logo, name
   with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), 3D (`/3d`), Voices (`/voices`), Elements (`/elements`), Providers (`/providers`), Use cases, Presets and Apps (with
   published flows at `/flows/<id>`), Spaces (`/spaces`), Library (with detail at `/history/<id>`), Usage (`/usage`:
   spend by day, provider and model, plus each provider's balance), Models (`/models`) and MCP.
-- **Forms** are generated from each model's `input_schema`, so all 342 models work without model-specific code.
+- **Forms** are generated from each model's `input_schema`, so all 345 models work without model-specific code.
 - **Voice** (`/voice`): pick a video, mark the segment on the timeline, search a voice (your account or the ElevenLabs
   public library, with preview), add an effect and choose how much of the original audio stays.
 - **Audio** (`/audio`): text-to-speech (expressive v3, stable v2 or cheap Flash, with language), sound effects, music

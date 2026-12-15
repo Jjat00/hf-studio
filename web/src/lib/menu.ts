@@ -82,7 +82,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Crear 3D", "Create 3D"), description: l("Un modelo 3D (GLB) desde una foto o un texto", "A 3D model (GLB) from a photo or a text"), href: "/3d", icon: Box, badge: "NEW" },
     ],
     models: [
-      { title: l("Nano Banana 3", "Nano Banana 3"), description: l("Hasta 14 referencias, fondo transparente y 8K, desde 0,02 USD", "Up to 14 references, transparent backgrounds and 8K, from $0.02"), href: img("google/nano-banana-3/text-to-image"), icon: Sparkles, badge: "NEW" },
+      { title: l("Nano Banana 3", "Nano Banana 3"), description: l("Hasta 14 referencias, fondo transparente y 8K, desde 0,02 USD", "Up to 14 references, transparent backgrounds and 8K, from $0.02"), href: img("google/nano-banana-3/text-to-image"), icon: Sparkles },
       { title: l("Trellis 2", "Trellis 2"), description: l("Una foto a 3D con textura, desde 0,25 USD", "One photo to textured 3D, from $0.25"), href: "/3d?model=microsoft/trellis-2/image-to-3d", icon: Box },
       { title: l("Tripo H3.5", "Tripo H3.5"), description: l("Lo nuevo de Tripo: 3D desde una foto o un texto, texturas hasta 8K", "Tripo's newest: 3D from a photo or a text, textures up to 8K"), href: "/3d?model=tripo/h3.5/image-to-3d", icon: Box },
       { title: l("Hunyuan3D 3.6", "Hunyuan3D 3.6"), description: l("El 3D más detallado de Tencent, desde una foto o un texto", "Tencent's most detailed 3D, from a photo or a text"), href: "/3d?model=tencent/hunyuan3d-3.6/image-to-3d", icon: Box },
@@ -117,7 +117,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Cinema Studio", "Cinema Studio"), href: "/cinema", art: "/art/use-cases/director-scene.webp", icon: Clapperboard },
       { title: l("Genjutsu", "Genjutsu"), href: "/video?tab=genjutsu", art: "/art/explore/genjutsu.webp", icon: Sparkles },
     ],
-    promo: { title: l("HappyWan", "HappyWan"), description: l("Lo nuevo de Alibaba: hasta 45 s en una sola toma, con referencias, edición y extensión", "Alibaba's newest: up to 45 s in one take, with references, editing and extension"), href: vid("alibaba/happy-wan/text-to-video"), icon: Sparkles },
+    promo: { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Lo nuevo de Kling: hasta 45 s desde texto o fotogramas, con borrador barato a 480p y final a 1080p", "Kling's newest: up to 45 s from text or frames, with a cheap 480p draft and a 1080p final"), href: vid("kling-video/v4.5-preview/text-to-video"), icon: Sparkles },
     features: [
       { title: l("Crear video", "Create Video"), description: l("Genera videos con IA", "Generate AI videos"), href: "/video", icon: Video },
       { title: l("Cinema Studio", "Cinema Studio"), description: l("Video cinematográfico con referencias", "Cinematic video from your references"), href: vid("higgsfield/cinema-studio/4.0"), icon: Clapperboard },
@@ -136,6 +136,7 @@ export const MEGA_MENUS: MegaMenu[] = [
     ],
     models: [
       { title: l("Seedance 2.5", "Seedance 2.5"), description: l("Videos cinematográficos de hasta 30 segundos", "Cinematic videos up to 30 seconds"), href: vid("bytedance/seedance-2.5/text-to-video"), icon: AudioLines, badge: "TOP" },
+      { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Hasta 45 s a 1080p, o un borrador a 480p desde 0,049 USD/s", "Up to 45 s at 1080p, or a 480p draft from $0.049/s"), href: vid("kling-video/v4.5-preview/text-to-video"), icon: Sparkles, badge: "NEW" },
       { title: l("HappyWan", "HappyWan"), description: l("Hasta 45 s desde texto, fotogramas, referencias o un video (Prime: más rápido)", "Up to 45 s from text, frames, references or a video (Prime: faster)"), href: vid("alibaba/happy-wan/text-to-video"), icon: Sparkles },
       { title: l("MAGI-2", "MAGI-2"), description: l("Video 1080p con sonido de 4 a 30 s, desde texto, fotogramas o referencias", "1080p video with sound, 4 to 30 s, from text, frames or references"), href: vid("sand/magi-2/text-to-video"), icon: Film },
       { title: l("Seedance 2.5 Flash", "Seedance 2.5 Flash"), description: l("Seedance 2.5 rápido y barato, hasta 30 s a 720p", "Fast, cheaper Seedance 2.5, up to 30 s at 720p"), href: vid("bytedance/seedance-2.5-flash/text-to-video"), icon: AudioLines },
