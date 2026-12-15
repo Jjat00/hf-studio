@@ -24,9 +24,9 @@ export const BANNERS: Feature[] = [
 export const TILES: Feature[] = [
   { title: l("Seedance 2.5", "Seedance 2.5"), description: l("El modelo de video más avanzado", "The most advanced video model"), href: "/video?model=bytedance/seedance-2.5/text-to-video", kind: "Video", badge: "TOP", icon: "bars", art: "" },
   { title: l("Editing Room", "Editing Room"), description: l("Cambia la luz, el ángulo o la persona de cualquier momento", "Change the light, angle or person of any moment"), href: "/editing-room", kind: "Video", badge: "NEW", icon: "wand", art: "" },
-  { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Lo nuevo de Kling: hasta 45 s, con borrador a 480p desde 0,049 USD/s", "Kling's newest: up to 45 s, with 480p drafts from $0.049/s"), href: "/video?model=kling-video/v4.5-preview/text-to-video", kind: "Video", badge: "NEW", icon: "frames", art: "" },
+  { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Lo nuevo de Kling: hasta 45 s, con borrador a 480p desde 0,049 USD/s", "Kling's newest: up to 45 s, with 480p drafts from $0.049/s"), href: "/video?model=kling-video/v4.5-preview/text-to-video", kind: "Video", icon: "frames", art: "" },
   { title: l("Crear 3D", "Create 3D"), description: l("Tripo, Hunyuan3D, Meshy y Trellis: de una foto o un texto a un GLB", "Tripo, Hunyuan3D, Meshy and Trellis: from a photo or a text to a GLB"), href: "/3d", kind: "Image", badge: "NEW", icon: "layers", art: "" },
-  { title: l("Nano Banana 3", "Nano Banana 3"), description: l("Lo nuevo de Google: texto nítido, hasta 14 referencias y 8K", "Google's newest: sharp text, up to 14 references and 8K"), href: "/image?model=google/nano-banana-3/text-to-image", kind: "Image", icon: "sparkles", art: "" },
+  { title: l("PixVerse V7", "PixVerse V7"), description: l("Hasta 60 s a 2K con audio, desde texto, una imagen o referencias", "Up to 60 s at 2K with audio, from text, an image or references"), href: "/video?model=pixverse/v7/text-to-video", kind: "Video", badge: "NEW", icon: "sparkles", art: "" },
   { title: l("MCP para agentes", "MCP for Agents"), description: l("Claude Code y Codex crean por ti", "Claude Code and Codex create for you"), href: "/mcp", kind: "Agents", icon: "terminal", art: "" },
 ];
 
