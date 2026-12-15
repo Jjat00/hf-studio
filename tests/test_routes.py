@@ -296,7 +296,7 @@ def test_image_routes_refuse_seeds_sizes_and_edits_they_cannot_match():
     edit = {**logical, "image_urls": ["https://x/a.png", "https://x/b.png"]}
     out = grok.translate(edit, frozenset(edit))
     assert "quality" not in out and out["aspect_ratio"] == "auto"
-    assert grok.price(edit, {}, _prices("apimart")) == round(0.048 + 2 * 0.008, 4)
+    assert grok.price(edit, {}, _prices("apimart")) == round(0.057 + 2 * 0.0095, 4)
     _unsupported(grok, {**edit, "quality": "low"})
     _unsupported(grok, {**edit, "image_urls": ["https://x/a.png"] * 4})
 

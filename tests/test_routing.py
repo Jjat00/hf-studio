@@ -715,7 +715,7 @@ async def test_an_unofficial_channel_is_its_own_cheaper_option(env):
         ("grok-imagine-video-1.5", True),
     ]
     assert body["options"][0]["model"] == "grok-imagine-1.5-video-ext" and body["usd"] == 0.0612
-    assert apimart[1]["usd"] == 0.384
+    assert apimart[1]["usd"] == 0.456
     assert any(e["provider"] == "kie" for e in body["excluded"])  # KIE pide al menos una imagen
 
 
@@ -738,11 +738,11 @@ async def test_a_failed_unofficial_channel_falls_back_to_the_official_one_with_a
     assert (
         state["status"] == "awaiting_approval"
         and state["provider"] == "apimart"
-        and state["cost_usd"] == 0.384
+        and state["cost_usd"] == 0.456
     )
     fakes.apimart_task = "processing"
-    approved = (await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 0.4})).json()
-    assert approved["status"] == "pending" and approved["cost_usd"] == 0.384
+    approved = (await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 0.5})).json()
+    assert approved["status"] == "pending" and approved["cost_usd"] == 0.456
     await tick(app)
     assert fakes.sent["apimart"][1]["model"] == "grok-imagine-video-1.5"
 
@@ -757,7 +757,7 @@ async def test_an_approved_channel_is_sent_even_if_another_gets_cheaper(env):
     await tick(app)
     state = (await http.get(f"/v1/generations/{job['id']}")).json()
     assert state["status"] == "awaiting_approval" and state["provider_model"] == "grok-imagine-video-1.5"
-    approved = (await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 0.384})).json()
+    approved = (await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 0.456})).json()
     assert approved["provider_model"] == "grok-imagine-video-1.5"
     app.state.prices.store("apimart", prices)  # el -ext vuelve a su tarifa barata
     await tick(app)

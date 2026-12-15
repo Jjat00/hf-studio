@@ -59,7 +59,7 @@ def test_flux_2_runs_on_apimart_only():
     assert run("apimart", mid, image_urls=IMG, resolution="4mp", seed=9) == (
         "flux-2-pro",
         {"prompt": "a fox", "size": "auto", "resolution": "4MP", "image_urls": IMG, "seed": 9},
-        0.06,
+        0.075,
     )
     # KIE no publica cuántos megapíxeles son sus 1K/2K: FLUX.2 no se ruta allí (revisión 87).
     for tier in ("pro", "flex"):
@@ -70,7 +70,7 @@ def test_flux_2_runs_on_apimart_only():
 def test_flux_2_max_runs_on_apimart_only():
     mid = f"{BFL}/flux-2-max/text-to-image"
     assert not routes_for(PROVIDERS["kie"].routes(), mid)
-    assert run("apimart", mid, resolution="2mp")[2] == 0.08
+    assert run("apimart", mid, resolution="2mp")[2] == 0.1
     unsupported("apimart", mid, negative_prompt="blur")
 
 
@@ -78,9 +78,9 @@ def test_flux_3_image_prices_by_tier():
     assert run("apimart", f"{BFL}/flux-3/edit", image_urls=IMG, resolution="4k") == (
         "flux-3-image",
         {"prompt": "a fox", "aspect_ratio": "auto", "resolution": "4K", "image_urls": IMG},
-        0.4856,
+        0.607,
     )
-    assert run("apimart", f"{BFL}/flux-3/text-to-image", resolution="768sq")[2] == 0.0328
+    assert run("apimart", f"{BFL}/flux-3/text-to-image", resolution="768sq")[2] == 0.041
     unsupported("apimart", f"{BFL}/flux-3/text-to-image", seed=1)
 
 
@@ -97,7 +97,7 @@ def test_flux_3_video_modes_and_per_second_prices():
             "audio": True,
             "mode": "t2v",
         },
-        round(0.232 * 8, 4),
+        round(0.24 * 8, 4),
     )
     _, body, usd = run(
         "apimart",
@@ -108,7 +108,7 @@ def test_flux_3_video_modes_and_per_second_prices():
     )
     assert body == {"prompt": "a fox", "duration": 5, "resolution": "hd", "aspect_ratio": "auto", "audio": False,
                     "mode": "i2v", "image_urls": IMG}  # fmt: skip
-    assert usd == round(0.136 * 5, 4)
+    assert usd == round(0.15 * 5, 4)
     _, body, usd = run("apimart", f"{BFL}/flux-3/video-extend", video_url="https://cdn.test/v.mp4")
     assert body == {"prompt": "a fox", "duration": 5, "resolution": "hd", "audio": True, "mode": "v2v",
                     "video_url": "https://cdn.test/v.mp4"}  # fmt: skip
@@ -121,7 +121,7 @@ def test_kontext_on_apimart_and_on_kie_unified_api():
     assert run("apimart", mid, image_urls=IMG) == (
         "flux-kontext-max",
         {"prompt": "a fox", "size": "auto", "output_format": "png", "image_urls": IMG},
-        0.064,
+        0.08,
     )
     # KIE: una sola imagen en `input_image`; auto es no enviar relación (KIE conserva la de la imagen).
     assert run("kie", mid, image_urls=IMG[:1]) == (
@@ -162,7 +162,7 @@ def test_flux_3_klein_on_both_stores():
         "flux-3-image-klein",
         {"prompt": "a fox", "aspect_ratio": "auto", "resolution": "1.5K", "output_format": "jpeg",
          "seed": 4000000000, "image_urls": IMG},
-        0.0088,  # las referencias no suman
+        0.011,  # las referencias no suman
     )  # fmt: skip
     assert run("kie", mid, image_urls=IMG, resolution="4k", seed=7) == (
         "flux-3/klein-edit-image",
@@ -177,7 +177,7 @@ def test_flux_3_klein_on_both_stores():
          "enhance_prompt": True},
     )  # fmt: skip
     assert run("kie", t2i, resolution="2k")[2] == 0.0125
-    assert run("apimart", t2i, resolution="768sq")[2] == 0.0064
+    assert run("apimart", t2i, resolution="768sq")[2] == 0.008
     # 768sq, 1.5k, ratios fuera de las 9 de KIE, auto al generar y semillas grandes solo en APIMart.
     unsupported("kie", t2i, resolution="1.5k")
     unsupported("kie", t2i, resolution="768sq")

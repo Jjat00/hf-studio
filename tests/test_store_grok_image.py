@@ -27,7 +27,7 @@ def test_official_grok_image_on_apimart_body_and_input_surcharge():
     assert route.translate(logical) == {"prompt": "a red fox running through snow", "aspect_ratio": "auto",
                                         "resolution": "2k", "n": 2,
                                         "image_urls": ["https://x/a.png", "https://x/b.png"]}  # fmt: skip
-    assert route.price(logical, {}, _prices("apimart")) == round(0.016 * 2 + 0.0016 * 2, 4)
+    assert route.price(logical, {}, _prices("apimart")) == round(0.019 * 2 + 0.0019 * 2, 4)
     quality = route_of("apimart", "xai/grok-imagine-image-quality/text-to-image")
     assert (
         quality.price(sample("xai/grok-imagine-image-quality/text-to-image"), {}, _prices("apimart")) == 0.04

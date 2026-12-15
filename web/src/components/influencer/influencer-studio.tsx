@@ -58,7 +58,7 @@ const MOTION_MODELS = [
   { id: "minimax/h3-lite/image-to-video", name: "MiniMax H3 Lite" },
   { id: "alibaba/happy-horse/v1.1/image-to-video", name: "HappyHorse 1.1" },
   // Modelos de tienda (solo APIMart o KIE).
-  { id: "google/veo-3.1/fast/reference-to-video", name: "Veo 3.1 Fast · Ref" },
+  { id: "google/veo-3.1/lite/reference-to-video", name: "Veo 3.1 Lite · Ref" },
   { id: "bytedance/seedance-2.5-flash/reference-to-video", name: "Seedance 2.5 Flash · Ref" },
   { id: "bytedance/seedance-2.0-fast/reference-to-video", name: "Seedance 2.0 Fast · Ref" },
   { id: "vidu/q4/reference-to-video", name: "Vidu Q4 · Ref" },

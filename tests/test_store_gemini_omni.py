@@ -83,10 +83,11 @@ def test_kie_bodies_and_prices():
         "first_frame_url": IMG, "last_frame_url": END, "seed": 5,
     }  # fmt: skip
     assert body("kie", REF, image_urls=[IMG, END])["image_urls"] == [IMG, END]
-    assert price("kie", T2V, duration=6, resolution="4k") == 0.84
+    # Por segundo desde el 2026-12: 4k 0,11 USD/s
+    assert price("kie", T2V, duration=6, resolution="4k") == pytest.approx(0.66)
     v1 = "google/gemini-omni-flash/text-to-video"
     assert ROUTES["kie"][v1].model == "gemini-omni-video"
-    assert price("kie", v1) == 0.525
+    assert price("kie", v1) == pytest.approx(0.36)
 
 
 def test_fields_without_equivalent_are_refused():

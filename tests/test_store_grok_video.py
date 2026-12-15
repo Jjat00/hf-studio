@@ -41,7 +41,7 @@ def test_base_text_to_video_on_both_stores():
     am = APIMART[f"{V1}/text-to-video"]
     assert am.translate(logical) == {"prompt": "a fox in the snow", "duration": 8, "resolution": "480p",
                                      "aspect_ratio": "16:9"}  # fmt: skip
-    assert am.price(logical, {}, PRICES["apimart"]) == pytest.approx(0.04 * 8)
+    assert am.price(logical, {}, PRICES["apimart"]) == pytest.approx(0.0475 * 8)
     kie = KIE[f"{V1}/text-to-video"]
     assert kie.translate(logical) == {"prompt": "a fox in the snow", "duration": 8, "resolution": "480p",
                                       "aspect_ratio": "16:9", "mode": "normal"}  # fmt: skip
@@ -59,7 +59,7 @@ def test_base_image_to_video():
                                   "resolution": "480p", "mode": "normal"}  # fmt: skip
     am = APIMART[f"{V1}/image-to-video"]
     assert am.translate(one)["aspect_ratio"] == "auto"
-    assert am.price(one, {}, PRICES["apimart"]) == pytest.approx(0.04 * 8 + 0.0016)
+    assert am.price(one, {}, PRICES["apimart"]) == pytest.approx(0.0475 * 8 + 0.0019)
     # Una imagen manda el formato en KIE; con varias el formato es explícito.
     unsupported(kie, {**one, "aspect_ratio": "16:9"})
     two = {**one, "image_urls": [IMG, IMG2], "aspect_ratio": "9:16"}
@@ -76,7 +76,7 @@ def test_base_video_edit_on_apimart():
         "video": {"url": "https://cdn.test/v.mp4"},
     }
     assert route.price(logical, {"input_video_seconds": 6}, PRICES["apimart"]) == pytest.approx(
-        (0.056 + 0.008) * 6
+        (0.0665 + 0.0095) * 6
     )
     assert route.price(logical, {}, PRICES["apimart"]) is None
     assert f"{V1}/video-edit" not in KIE
@@ -86,7 +86,7 @@ def test_v15_text_to_video_channels():
     logical = sample(f"{V15}/text-to-video", resolution="720p")
     official = channel(f"{V15}/text-to-video", "grok-imagine-video-1.5")
     assert official.official and official.translate(logical)["aspect_ratio"] == "16:9"
-    assert official.price(logical, {}, PRICES["apimart"]) == pytest.approx(0.112 * 8)
+    assert official.price(logical, {}, PRICES["apimart"]) == pytest.approx(0.133 * 8)
     ext = channel(f"{V15}/text-to-video", "grok-imagine-1.5-video-ext")
     assert not ext.official
     assert ext.translate(logical) == {"prompt": "a fox in the snow", "duration": 8, "resolution": "720p",
@@ -110,7 +110,7 @@ def test_v15_image_to_video_channels():
     logical = sample(f"{V15}/image-to-video", image_urls=[IMG, IMG2])
     official = channel(f"{V15}/image-to-video", "grok-imagine-video-1.5")
     assert official.translate(logical)["image_urls"] == [IMG, IMG2]
-    assert official.price(logical, {}, PRICES["apimart"]) == pytest.approx(0.064 * 8 + 0.008 * 2)
+    assert official.price(logical, {}, PRICES["apimart"]) == pytest.approx(0.076 * 8 + 0.0095 * 2)
     ext = channel(f"{V15}/image-to-video", "grok-imagine-1.5-video-ext")
     assert "size" not in ext.translate(logical)  # el formato sale de las imágenes
     assert ext.translate(logical)["image_urls"] == [IMG, IMG2]  # varias imágenes son referencias

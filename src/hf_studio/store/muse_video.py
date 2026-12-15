@@ -8,8 +8,8 @@ Fuentes (revisadas el 2026-11-11):
   eso el modo con imágenes es «reference-to-video», no «image-to-video». `aspect_ratio` con 7 relaciones; sin ella,
   texto a video da 16:9 y con referencias sigue su composición (no se manda `"auto"`). No acepta `seed`,
   `negative_prompt`, fotogramas inicial y final, video ni audio de referencia.
-- Precio (revisado el 2026-11-12): la tabla pública de APIMart (`/api/pricing/models/all`) cobra por segundo de
-  salida con una sola fila, `muse-video-ext|720P` (0,002352 USD/s). Hasta el 2026-11-11 traía además
+- Precio (revisado el 2026-12-15): la tabla pública de APIMart (`/api/pricing/models/all`) cobra por segundo de
+  salida con una sola fila, `muse-video-ext|720P` (0,012 USD/s; hasta el 2026-12 era 0,002352). Hasta el 2026-11-11 traía además
   `muse-video-ext|default` a 0,024 USD/s y el precio quedaba desconocido; esa fila ya no está.
 - APIMart no dice quién hace el modelo; el id lógico usa `muse/` como Muse Image (`store/muse.py`).
 """

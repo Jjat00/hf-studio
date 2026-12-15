@@ -58,8 +58,8 @@ def test_bodies():
 def test_price_per_second_of_output():
     """Una sola tarifa por segundo (720P) desde el 2026-11-12: la fila `default` ya no está."""
     assert "muse-video-ext|default" not in PRICES
-    assert ROUTES[T2V].price(logical(T2V), {}, PRICES) == 0.0118  # 5 s × 0,002352, redondeado
-    assert ROUTES[REF].price(logical(REF, image_urls=[IMG], duration=10), {}, PRICES) == 0.0235
+    assert ROUTES[T2V].price(logical(T2V), {}, PRICES) == 0.06  # 5 s × 0,012 (era 0,002352 hasta el 2026-12)
+    assert ROUTES[REF].price(logical(REF, image_urls=[IMG], duration=10), {}, PRICES) == 0.12
     for model_id, route in ROUTES.items():
         assert not route.notes
         assert not any("cannot be known" in n for n in get_catalog().get(model_id)["notes"])

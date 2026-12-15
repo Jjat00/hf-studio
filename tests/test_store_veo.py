@@ -49,19 +49,20 @@ def refused(provider: str, model_id: str, name: str | None = None, **extra) -> N
 
 def test_models_and_channels():
     ids = {m["id"] for m in veo.MODELS}
-    assert len(ids) == 8 and "google/veo-3.1/quality/reference-to-video" not in ids
-    assert set(ROUTES["kie"]) == ids
-    # APIMart: lite solo texto (canal no oficial); fast y quality con canal oficial y no oficial
+    assert len(ids) == 7 and "google/veo-3.1/fast/reference-to-video" not in ids
+    lite = {i for i in ids if "/lite/" in i}
+    # KIE solo conserva lite desde el 2026-12-09
+    assert set(ROUTES["kie"]) == lite
+    # APIMart: lite solo texto (canal no oficial); fast y quality solo por el oficial
     assert set(ROUTES["apimart"]) == ids - {
         "google/veo-3.1/lite/image-to-video",
         "google/veo-3.1/lite/reference-to-video",
     }
     fast = routes_for(ROUTES["apimart"], "google/veo-3.1/fast/text-to-video")
-    assert [(r.model, r.official) for r in fast] == [("veo3.1-fast-official", True), ("veo3.1-fast", False)]
-    assert [r.model for r in routes_for(ROUTES["apimart"], "google/veo-3.1/fast/reference-to-video")] == [
-        "veo3.1-fast"
-    ]
-    assert APIMartProvider._submit_path("veo3.1-fast") == "/v1/videos/generations"
+    assert [(r.model, r.official) for r in fast] == [("veo3.1-fast-official", True)]
+    lite_t2v = routes_for(ROUTES["apimart"], "google/veo-3.1/lite/text-to-video")
+    assert [(r.model, r.official) for r in lite_t2v] == [("veo3.1-lite", False)]
+    assert APIMartProvider._submit_path("veo3.1-lite") == "/v1/videos/generations"
 
 
 def test_apimart_official_body_and_price():
@@ -84,24 +85,16 @@ def test_apimart_official_body_and_price():
 
 
 def test_apimart_unofficial_body_price_and_limits():
-    mid = "google/veo-3.1/fast/image-to-video"
-    assert body("apimart", mid, "veo3.1-fast", image_url=IMG, end_image_url=END) == {
-        "prompt": "a fox", "aspect_ratio": "16:9", "resolution": "720p", "duration": 8,
-        "image_urls": [IMG, END], "generation_type": "frame",
-    }  # fmt: skip
-    ref = "google/veo-3.1/fast/reference-to-video"
-    assert body("apimart", ref, image_urls=[IMG])["generation_type"] == "reference"
-    # Por segundo desde el 2026-11-28, siempre 8 s (720p 0,075, 1080p 0,09375 y 4K 0,225 USD/s)
-    assert price("apimart", mid, "veo3.1-fast", image_url=IMG) == 0.6
-    assert price("apimart", mid, "veo3.1-fast", image_url=IMG, resolution="1080p") == 0.75
-    assert price("apimart", mid, "veo3.1-fast", image_url=IMG, resolution="4k") == 1.8
-    # Solo 8 s, siempre con audio y sin semilla
-    refused("apimart", mid, "veo3.1-fast", image_url=IMG, duration=6)
-    refused("apimart", mid, "veo3.1-fast", image_url=IMG, generate_audio=False)
-    refused("apimart", mid, "veo3.1-fast", image_url=IMG, seed=3)
-    assert body("apimart", "google/veo-3.1/lite/text-to-video") == {
+    mid = "google/veo-3.1/lite/text-to-video"
+    assert body("apimart", mid) == {
         "prompt": "a fox", "aspect_ratio": "16:9", "resolution": "720p", "duration": 8,
     }  # fmt: skip
+    # Por segundo, siempre 8 s (720p 0,0375, 1080p 0,05625 y 4K 0,1875 USD/s)
+    assert price("apimart", mid) == pytest.approx(0.3)
+    assert price("apimart", mid, resolution="4k") == pytest.approx(1.5)
+    # Solo 8 s, siempre con audio
+    refused("apimart", mid, duration=6)
+    refused("apimart", mid, generate_audio=False)
 
 
 def test_kie_body_price_and_limits():
@@ -109,26 +102,26 @@ def test_kie_body_price_and_limits():
         "prompt": "a fox", "aspect_ratio": "16:9", "resolution": "720p", "duration": 6,
         "model": "veo3_lite", "generation_type": "TEXT_2_VIDEO",
     }  # fmt: skip
-    i2v = "google/veo-3.1/quality/image-to-video"
+    i2v = "google/veo-3.1/lite/image-to-video"
     assert body("kie", i2v, image_url=IMG, end_image_url=END, resolution="1080p") == {
         "prompt": "a fox", "aspect_ratio": "16:9", "resolution": "1080p", "duration": 8,
-        "image_urls": [IMG, END], "model": "veo3", "generation_type": "FIRST_AND_LAST_FRAMES_2_VIDEO",
+        "image_urls": [IMG, END], "model": "veo3_lite", "generation_type": "FIRST_AND_LAST_FRAMES_2_VIDEO",
     }  # fmt: skip
-    ref = body("kie", "google/veo-3.1/fast/reference-to-video", image_urls=[IMG, END])
+    ref = body("kie", "google/veo-3.1/lite/reference-to-video", image_urls=[IMG, END])
     assert (ref["model"], ref["generation_type"], ref["image_urls"]) == (
-        "veo3_fast",
+        "veo3_lite",
         "REFERENCE_2_VIDEO",
         [IMG, END],
     )
-    assert price("kie", i2v, image_url=IMG, resolution="1080p") == 1.275
-    assert price("kie", "google/veo-3.1/fast/reference-to-video", image_urls=[IMG], resolution="4k") == 0.9
+    assert price("kie", i2v, image_url=IMG, resolution="1080p") == 0.175
+    assert price("kie", "google/veo-3.1/lite/reference-to-video", image_urls=[IMG], resolution="4k") == 0.75
     refused("kie", i2v, image_url=IMG, generate_audio=False)
     refused("kie", i2v, image_url=IMG, seed=1)
 
 
 def test_kie_endpoint_body_and_parse():
     endpoint = veo.KIE_ENDPOINTS["veo-3-1"]
-    args = body("kie", "google/veo-3.1/fast/text-to-video")
+    args = body("kie", "google/veo-3.1/lite/text-to-video")
     assert endpoint.body("veo-3-1", args, "https://cb") == {
         "model": "veo-3-1",
         "input": args,
@@ -160,13 +153,13 @@ async def test_kie_submits_and_polls_through_the_unified_api():
         seen.append((request.method, request.url.path))
         if request.method == "POST":
             sent = json.loads(request.content)
-            assert sent["model"] == "veo-3-1" and sent["input"]["model"] == "veo3_fast"
+            assert sent["model"] == "veo-3-1" and sent["input"]["model"] == "veo3_lite"
             return httpx.Response(200, json={"code": 200, "data": {"taskId": "veo_task_1"}})
         return httpx.Response(200, json={"code": 200, "data": {
             "state": "success", "resultJson": '{"resultUrls":["https://cdn.test/v.mp4"]}'}})  # fmt: skip
 
     kie = KIEProvider(settings(**KEYS), mock(handler))
-    submitted = await kie.submit_job("veo-3-1", body("kie", "google/veo-3.1/fast/text-to-video"))
+    submitted = await kie.submit_job("veo-3-1", body("kie", "google/veo-3.1/lite/text-to-video"))
     assert submitted.status_url == "kie:veo-3-1"
     polled = await kie.poll_job(submitted.request_id, submitted.status_url)
     assert polled.outputs[0]["url"] == "https://cdn.test/v.mp4"

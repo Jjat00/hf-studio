@@ -3,9 +3,10 @@
 Fuentes (revisadas el 2026-10-17):
 - KIE `google/gemini-omni-flash-1-1`: https://docs.kie.ai/market/google/gemini-omni-flash-1-1.md (`duration`
   "4"|"6"|"8"|"10" obligatorio, 16:9|9:16, 360p–4k, `first_frame_url` + `last_frame_url` o hasta 7
-  `image_urls`, `seed`). Precio por video: `google/gemini-omni-flash-1-1, video, <d>s <res> no video input`.
+  `image_urls`, `seed`). Precio por segundo de salida: `google/gemini-omni-flash-1-1, video, <res>` (hasta el
+  2026-12 era por video, `…, video, <d>s <res> no video input`; revisado el 2026-12-15).
 - KIE `gemini-omni-video` (Gemini Omni Flash): https://docs.kie.ai/market/gemini-omni-video.md (igual, pero
-  720p–4k y sin fotograma inicial). Precio `gemini-omni-video, video, <d>s <res> no video input`.
+  720p–4k y sin fotograma inicial). Precio por segundo `gemini-omni-video, video, <res>`.
 - APIMart `gemini-omni-1.1-flash-ext` (canal no oficial; en la tabla de precios `Omni-Flash-Ext`):
   https://docs.apimart.ai/en/api-reference/videos/omni-flash-ext/generation.md (4/6/8/10 s, 360p–4k, una
   imagen como primer fotograma o 1 o 3 referencias, sin último fotograma). Precio por video
@@ -362,9 +363,8 @@ def apimart() -> dict[str, Route | tuple[Route, ...]]:
 
 def _kie_price(row: str):
     def price(i: dict, hints: dict, prices: dict) -> float | None:
-        return per_unit(
-            prices, f"{row}, video, {i.get('duration')}s {i.get('resolution', '720p')} no video input"
-        )
+        # Por segundo de salida desde el 2026-12 (antes, una fila por duración).
+        return per_second(prices, f"{row}, video, {i.get('resolution', '720p')}", i.get("duration"))
 
     return price
 

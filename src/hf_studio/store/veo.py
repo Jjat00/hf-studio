@@ -1,7 +1,7 @@
 """Veo 3.1 (Google) en las tiendas: Higgsfield no lo vende como modelo propio.
 
 Fuentes (revisadas el 2026-10-17):
-- APIMart `veo3.1-lite` / `veo3.1-fast` / `veo3.1-quality` (canal no oficial, alias `-ext`):
+- APIMart `veo3.1-lite` (canal no oficial, alias `-ext`; hasta 2026-12 también `veo3.1-fast` y `-quality`):
   https://docs.apimart.ai/en/api-reference/videos/veo3/generation.md. Solo 8 s, 16:9 o 9:16, 720p/1080p/4k,
   hasta 3 `image_urls` con `generation_type` frame|reference (quality no tiene reference; lite no acepta
   imágenes). Precio por segundo desde el 2026-11-28: `veo3.1-<tier>|720P`, `|1080P` y `|4K` (antes era por
@@ -17,6 +17,12 @@ Fuentes (revisadas el 2026-10-17):
   Lleva `KIE_ENDPOINTS` solo para leer el resultado: en 1080p/4k la URL puede venir en
   `resultJson.data.result_urls` en vez de `resultUrls`.
 No se ofrecen la extensión ni la mejora posterior a 1080p/4K.
+
+Retirada de Fast y Quality (revisado el 2026-12-15): KIE dejó solo `veo3_lite` desde el 2026-12-09 (la doc
+dice que `veo3_fast` y `veo3` «are no longer available») y las filas de fast y quality salieron de su tabla.
+APIMart quitó `veo3.1-fast` y `veo3.1-quality` del canal no oficial (la doc solo describe `veo3.1-lite`, texto
+a video). Fast y Quality siguen por el canal oficial de APIMart (texto y fotogramas); Fast con referencias se
+quedó sin proveedor y salió del catálogo.
 """
 
 from __future__ import annotations
@@ -32,10 +38,10 @@ from ._common import choice, model, prompt, url, urls
 DOCS = "https://docs.kie.ai/veo3-api/generate-veo-3-video"
 TIERS = {"lite": "Lite", "fast": "Fast", "quality": "Quality"}
 KIE_TIERS = {"lite": "veo3_lite", "fast": "veo3_fast", "quality": "veo3"}
-# Modos por nivel: quality no tiene referencias en ninguna tienda.
+# Modos por nivel: fast y quality solo van por el canal oficial de APIMart, que no tiene referencias.
 MODES = {
     "lite": ("text-to-video", "image-to-video", "reference-to-video"),
-    "fast": ("text-to-video", "image-to-video", "reference-to-video"),
+    "fast": ("text-to-video", "image-to-video"),
     "quality": ("text-to-video", "image-to-video"),
 }
 WORKFLOWS = {
@@ -83,9 +89,7 @@ def _models() -> list[dict[str, Any]]:
                     "type": "integer", "minimum": 0, "maximum": 4294967295,
                     "description": "Seed for reproducible results (only APIMart's official channel).",
                 }  # fmt: skip
-                notes.append(
-                    "4 and 6 second clips, a fixed seed and silent video skip APIMart's unofficial channel."
-                )
+                notes.append("Runs on APIMart's official channel only (KIE retired Fast and Quality).")
             required = ["prompt"]
             if mode == "image-to-video":
                 properties["image_url"] = url("First frame of the video.")
@@ -118,25 +122,6 @@ MODELS = _models()
 
 
 # --- APIMart ------------------------------------------------------------------------------------
-
-
-def _ext_build(mode: str):
-    """Canal no oficial: primer y último fotograma (`frame`) o referencias (`reference`) en `image_urls`."""
-
-    def build(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
-        if mode == "image-to-video":
-            out["image_urls"] = [
-                source["image_url"],
-                *([source["end_image_url"]] if source.get("end_image_url") else []),
-            ]
-            out.pop("image_url", None)
-            out.pop("end_image_url", None)
-            out["generation_type"] = "frame"
-        elif mode == "reference-to-video":
-            out["generation_type"] = "reference"
-        return out
-
-    return build
 
 
 def _ext_price(name: str):
@@ -179,18 +164,13 @@ def _official_route(tier: str, mode: str) -> Route:
     return Route("apimart", name, spec, _official_price(name))
 
 
-def _ext_route(tier: str, mode: str) -> Route:
+def _ext_route(tier: str) -> Route:
+    """Canal no oficial: solo texto a video (la doc pide omitir `generation_type` e `image_urls`)."""
     name = f"veo3.1-{tier}"
-    keep = ("prompt", "duration", "aspect_ratio", "resolution")
-    if mode == "image-to-video":
-        keep = (*keep, "image_url", "end_image_url")
-    elif mode == "reference-to-video":
-        keep = (*keep, "image_urls")
     spec = Spec(
-        "apimart", name, keep=keep,
+        "apimart", name, keep=("prompt", "duration", "aspect_ratio", "resolution"),
         convert={"generate_audio": only_default("generate_audio", True)},
         allowed={"duration": {8}, "aspect_ratio": set(RATIOS)},
-        build=_ext_build(mode),
     )  # fmt: skip
     return Route("apimart", name, spec, _ext_price(name), official=False, notes=(EXT_NOTE,))
 
@@ -203,11 +183,9 @@ def apimart() -> dict[str, Route | tuple[Route, ...]]:
             # Oficial: fast y quality, sin referencias.
             if tier != "lite" and mode != "reference-to-video":
                 found.append(_official_route(tier, mode))
-            # No oficial: lite solo texto; quality sin referencias.
-            if mode == "text-to-video" or (
-                tier != "lite" and not (tier == "quality" and mode == "reference-to-video")
-            ):
-                found.append(_ext_route(tier, mode))
+            # No oficial: desde el 2026-12 solo lite, y solo texto.
+            if tier == "lite" and mode == "text-to-video":
+                found.append(_ext_route(tier))
             if found:
                 routes[_id(tier, mode)] = found[0] if len(found) == 1 else tuple(found)
     return routes
@@ -243,7 +221,8 @@ def _kie_price(tier: str, mode: str):
 
 def kie() -> dict[str, Route]:
     routes = {}
-    for tier in TIERS:
+    # KIE solo conserva lite (fast y quality, retirados el 2026-12-09).
+    for tier in ("lite",):
         for mode in MODES[tier]:
             keep = ("prompt", "duration", "aspect_ratio", "resolution")
             if mode == "image-to-video":
