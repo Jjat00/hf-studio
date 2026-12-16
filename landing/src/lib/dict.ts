@@ -6,7 +6,7 @@ export const AUTHOR = "https://jaimeaza.tech";
 /** Textos de la landing. Misma forma en los dos idiomas: el tipo sale del español. */
 const es = {
   tagline: "Tu estudio de IA para video, imagen y audio",
-  nav: { models: "Modelos", spaces: "Spaces", audio: "Audio", agents: "Agentes", start: "Instalar", docs: "Docs", star: "Estrella en GitHub" },
+  nav: { news: "Novedades", models: "Modelos", spaces: "Spaces", audio: "Audio", agents: "Agentes", start: "Instalar", docs: "Docs", star: "Estrella en GitHub" },
   hero: {
     eyebrow: "Open source · MIT · en tu máquina o tu nube",
     title1: "Todos los modelos de IA",
@@ -26,6 +26,39 @@ const es = {
     { value: "93", label: "herramientas MCP para tus agentes" },
     { value: "$0", label: "de suscripción" },
   ],
+  news: {
+    kicker: "Novedades",
+    title: "Lo último que llegó al estudio",
+    body: "HF Studio crece cada semana: modelos nuevos en cuanto los proveedores los publican, funciones nuevas y rutas más baratas para los que ya estaban.",
+    updated: "Al 16 de diciembre de 2026",
+    types: { model: "Modelo", feature: "Función", skill: "Skill", provider: "Proveedor" },
+    anime: {
+      date: "16 dic",
+      title: "Anime desde una idea simple",
+      desc: "Escribe /escena-anime y tu idea. Supercomputer crea contigo los personajes, el escenario, las tomas con su cámara, el estilo, la luz y el sonido, y arma el prompt por bloques para Kling 4.5.",
+      idea: "una pelea de fuego contra hielo en una piscina abandonada",
+      cta: "Ver la skill",
+    },
+    names: {
+      date: "16 dic",
+      title: "Tus creaciones, con nombre",
+      desc: "Nombra un personaje, un escenario o un producto desde cualquier resultado y llámalo con @nombre en Supercomputer, Cinema Studio o tu agente por MCP. El modelo recibe sus imágenes y su descripción: @jake es siempre el mismo.",
+      button: "Nombrar",
+      saved: "Guardado como @jake",
+      message: "Pon a @jake corriendo por @bosque al atardecer, 9:16",
+      reply: "Uso las imágenes de @jake y de @bosque como referencias…",
+    },
+    items: [
+      { date: "15 dic", type: "model", name: "PixVerse V7", desc: "Hasta 60 s a 2K con audio, desde texto, una imagen o referencias citadas con @nombre. Por APIMart y KIE." },
+      { date: "15 dic", type: "model", name: "Nano Banana 3", desc: "La imagen nueva de Google, hasta 8K. En KIE, también su upscale y su separación por capas." },
+      { date: "15 dic", type: "model", name: "LongCat Avatar 1.6", desc: "Una persona que habla desde una foto y un audio de hasta 3 minutos. Por KIE, desde 0,03 USD/s." },
+      { date: "14 dic", type: "model", name: "Kling 4.5 Preview", desc: "De 3 a 45 s. Borrador barato a 480p y final a 1080p; a 1080p también por fal.ai, APIMart y KIE, desde 0,177 USD/s." },
+      { date: "8 dic", type: "model", name: "HappyWan y HappyWan Prime", desc: "Texto, fotogramas, referencias, edición y extensión de video, de 2 a 45 s hasta 1080p. Por Higgsfield, APIMart y KIE." },
+      { date: "4 dic", type: "provider", name: "fal.ai", desc: "El cuarto proveedor: modelos 3D (Trellis 2, Hunyuan3D, Tripo y Meshy), Ideogram 4.6 y Topaz." },
+      { date: "2 dic", type: "feature", name: "Editing Room", desc: "Cambia la luz, el ángulo, la cámara, el lugar o la persona de un momento de tu video, y lo vuelve a montar con su audio." },
+      { date: "28 nov", type: "model", name: "MAGI-2", desc: "El video de Sand AI: de 4 a 30 s a 1080p con audio y hasta 10 referencias. También por APIMart, al mismo precio." },
+    ],
+  },
   models: {
     title: "Modelos",
     body: "Precio de la ruta más barata con las tres claves, al 4 de diciembre de 2026. El estudio vuelve a cotizar antes de cada generación.",
@@ -238,7 +271,7 @@ export type Dict = typeof es;
 
 const en: Dict = {
   tagline: "Your AI studio for video, image and audio",
-  nav: { models: "Models", spaces: "Spaces", audio: "Audio", agents: "Agents", start: "Install", docs: "Docs", star: "Star on GitHub" },
+  nav: { news: "What's new", models: "Models", spaces: "Spaces", audio: "Audio", agents: "Agents", start: "Install", docs: "Docs", star: "Star on GitHub" },
   hero: {
     eyebrow: "Open source · MIT · on your machine or your cloud",
     title1: "Every AI model",
@@ -258,6 +291,39 @@ const en: Dict = {
     { value: "93", label: "MCP tools for your agents" },
     { value: "$0", label: "subscription" },
   ],
+  news: {
+    kicker: "What's new",
+    title: "The latest in the studio",
+    body: "HF Studio grows every week: new models as soon as the providers release them, new features and cheaper routes for the ones already here.",
+    updated: "As of December 16, 2026",
+    types: { model: "Model", feature: "Feature", skill: "Skill", provider: "Provider" },
+    anime: {
+      date: "Dec 16",
+      title: "Anime from a simple idea",
+      desc: "Type /escena-anime and your idea. Supercomputer builds the characters, the location, the shots with their camera, the style, the light and the sound with you, and writes the prompt in blocks for Kling 4.5.",
+      idea: "a fire versus ice fight in an abandoned swimming pool",
+      cta: "See the skill",
+    },
+    names: {
+      date: "Dec 16",
+      title: "Your creations, by name",
+      desc: "Name a character, a location or a product from any result and call it with @name in Supercomputer, Cinema Studio or your agent through MCP. The model gets its images and its description: @jake is always the same.",
+      button: "Name",
+      saved: "Saved as @jake",
+      message: "Put @jake running through @forest at sunset, 9:16",
+      reply: "I'm using the images of @jake and @forest as references…",
+    },
+    items: [
+      { date: "Dec 15", type: "model", name: "PixVerse V7", desc: "Up to 60 s at 2K with audio, from text, an image or references cited as @name. Through APIMart and KIE." },
+      { date: "Dec 15", type: "model", name: "Nano Banana 3", desc: "Google's new image model, up to 8K. On KIE, also its upscale and its layer split." },
+      { date: "Dec 15", type: "model", name: "LongCat Avatar 1.6", desc: "A person talking from a photo and up to 3 minutes of audio. Through KIE, from $0.03/s." },
+      { date: "Dec 14", type: "model", name: "Kling 4.5 Preview", desc: "3 to 45 s. A cheap 480p draft and a final at 1080p; at 1080p also through fal.ai, APIMart and KIE, from $0.177/s." },
+      { date: "Dec 8", type: "model", name: "HappyWan and HappyWan Prime", desc: "Text, frames, references, video edit and extend, 2 to 45 s up to 1080p. Through Higgsfield, APIMart and KIE." },
+      { date: "Dec 4", type: "provider", name: "fal.ai", desc: "The fourth provider: 3D models (Trellis 2, Hunyuan3D, Tripo and Meshy), Ideogram 4.6 and Topaz." },
+      { date: "Dec 2", type: "feature", name: "Editing Room", desc: "Change the light, angle, camera, place or person of a moment of your video, and it cuts it back in with its audio." },
+      { date: "Nov 28", type: "model", name: "MAGI-2", desc: "Sand AI's video model: 4 to 30 s at 1080p with audio and up to 10 references. Also through APIMart, at the same price." },
+    ],
+  },
   models: {
     title: "Models",
     body: "Price of the cheapest route with all three keys, as of December 4, 2026. The studio quotes again before every generation.",

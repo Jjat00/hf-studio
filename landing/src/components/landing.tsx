@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, BookOpen, Bot, Check, Clapperboard, Cloud, Coins, Copy, Film, Globe, Image as ImageIcon, Layers, Library, Repeat, Scissors, Shapes, ShieldCheck, Sparkles, Star, Terminal, User, Wand2, Zap } from "lucide-react";
+import { ArrowRight, AtSign, BookOpen, Bot, Check, Clapperboard, Cloud, Coins, Copy, Film, Globe, Image as ImageIcon, Layers, Library, Repeat, Scissors, Shapes, ShieldCheck, Sparkles, Star, Terminal, User, Wand2, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { REPO, AUTHOR } from "@/lib/dict";
 import { SITE } from "@/lib/site";
@@ -28,6 +28,7 @@ const WRAP = "mx-auto w-full max-w-[1440px] px-5 md:px-10 xl:px-14";
 function Nav() {
   const { t, locale, setLocale } = useI18n();
   const links = [
+    ["#novedades", t.nav.news],
     ["#modelos", t.nav.models],
     ["#spaces", t.nav.spaces],
     ["#audio", t.nav.audio],
@@ -247,6 +248,152 @@ function Models() {
           );
         })}
       </div>
+    </section>
+  );
+}
+
+const NEWS_BLOCKS = ["SCENE CONTEXT", "CHARACTERS", "LOCATION MAP", "FIRST FRAME", "CAMERA LIFE", "SHOTS", "PHYSICS", "LIGHTING", "AUDIO", "STYLE"];
+const NEWS_SHOTS = [
+  ["0:00", "0:02"],
+  ["0:02", "0:06"],
+  ["0:06", "0:10"],
+  ["0:10", "0:13"],
+  ["0:13", "0:16"],
+  ["0:16", "0:20"],
+  ["0:20", "0:23"],
+  ["0:23", "0:27"],
+  ["0:27", "0:30"],
+];
+const TYPE_STYLE: Record<string, string> = {
+  model: "border-white/10 bg-white/[0.06] text-fg-2",
+  feature: "border-lime/20 bg-lime/10 text-lime",
+  skill: "border-lime/20 bg-lime/10 text-lime",
+  provider: "border-pink/25 bg-pink/10 text-pink-400",
+};
+
+function TypeTag({ type }: { type: string }) {
+  const { t } = useI18n();
+  return (
+    <span className={clsx("rounded border px-1.5 py-0.5 font-mono text-[11px] font-medium tracking-[0.04em] uppercase", TYPE_STYLE[type])}>
+      {t.news.types[type as keyof typeof t.news.types]}
+    </span>
+  );
+}
+
+/** Texto con las menciones @nombre resaltadas, como en el chat del estudio. */
+function Mentions({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(/(@\w+)/).map((part, i) =>
+        part.startsWith("@") ? (
+          <span key={i} className="rounded bg-lime/15 px-1 font-mono text-lime">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
+
+/** Novedades: las dos funciones más recientes con una maqueta de cómo se usan y la lista fechada de lo que llegó. */
+function News() {
+  const { t } = useI18n();
+  const n = t.news;
+  return (
+    <section id="novedades" className={clsx(WRAP, "scroll-mt-6")}>
+      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Kicker>{n.kicker}</Kicker>
+          <h2 className="headline mt-3 text-[36px] md:text-[44px]">{n.title}</h2>
+          <p className="mt-2.5 max-w-[620px] text-[16px] leading-normal text-fg-2">{n.body}</p>
+        </div>
+        <p className="flex items-center gap-2 font-mono text-[12.5px] text-fg-3">
+          <i className="inline-block size-1.5 animate-pulse rounded-full bg-lime" /> {n.updated}
+        </p>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <article className="flex flex-col overflow-hidden rounded-xl bg-surface-2">
+          <div className="border-b border-line bg-black/40 p-5 font-mono text-[12.5px] leading-[1.7]">
+            <p className="text-fg-2">
+              <span className="text-lime">/escena-anime</span> {n.anime.idea}
+            </p>
+            <div className="mt-4 flex flex-wrap gap-1.5">
+              {NEWS_BLOCKS.map((b) => (
+                <span key={b} className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-fg-2">
+                  {b}
+                </span>
+              ))}
+            </div>
+            <div className="mt-4 flex gap-1" aria-hidden>
+              {NEWS_SHOTS.map(([a, b], i) => (
+                <span key={a} className={clsx("h-6 flex-1 rounded-[3px]", i === 6 ? "bg-white/[0.06]" : i % 2 ? "bg-lime/35" : "bg-lime/60")} title={`${a}-${b}`} />
+              ))}
+            </div>
+            <p className="mt-2 flex justify-between text-[11px] text-fg-3">
+              <span>0:00</span>
+              <span>Kling 4.5 · 480p → 1080p</span>
+              <span>0:30</span>
+            </p>
+          </div>
+          <div className="flex flex-1 flex-col px-5 pt-5 pb-[22px]">
+            <p className="flex flex-wrap items-center gap-2.5">
+              <TypeTag type="skill" />
+              <span className="font-mono text-[12px] text-fg-3">{n.anime.date}</span>
+            </p>
+            <h3 className="mt-3 text-[21px] font-[650] tracking-[-0.02em]">{n.anime.title}</h3>
+            <p className="mt-2.5 text-[14.5px] leading-normal text-fg-2">{n.anime.desc}</p>
+            <a href={`${REPO}/blob/main/src/hf_studio/builtin_skills/escena-anime/SKILL.md`} className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-fg-2 hover:text-fg">
+              {n.anime.cta} <ArrowRight className="size-4" />
+            </a>
+          </div>
+        </article>
+
+        <article className="flex flex-col overflow-hidden rounded-xl bg-surface-2">
+          <div className="space-y-3 border-b border-line bg-black/40 p-5">
+            <div className="flex items-center gap-3">
+              <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-[linear-gradient(135deg,#2a2d32,#484e56)]">
+                <User className="absolute inset-0 m-auto size-7 text-fg-3" />
+              </span>
+              <span className="flex items-center gap-1.5 rounded-lg bg-white/[0.08] px-2.5 py-1.5 text-[13px] text-fg-2">
+                <AtSign className="size-3.5" /> {n.names.button}
+              </span>
+              <span className="flex items-center gap-1 text-[13px] text-lime">
+                <Check className="size-4" /> <Mentions text={n.names.saved} />
+              </span>
+            </div>
+            <p className="ml-auto max-w-[88%] rounded-xl rounded-br-sm bg-surface-4 px-3.5 py-2.5 text-[14px] text-fg">
+              <Mentions text={n.names.message} />
+            </p>
+            <p className="max-w-[88%] rounded-xl rounded-bl-sm bg-surface-3 px-3.5 py-2.5 text-[14px] text-fg-2">
+              <Mentions text={n.names.reply} />
+            </p>
+          </div>
+          <div className="flex flex-1 flex-col px-5 pt-5 pb-[22px]">
+            <p className="flex flex-wrap items-center gap-2.5">
+              <TypeTag type="feature" />
+              <span className="font-mono text-[12px] text-fg-3">{n.names.date}</span>
+            </p>
+            <h3 className="mt-3 text-[21px] font-[650] tracking-[-0.02em]">{n.names.title}</h3>
+            <p className="mt-2.5 text-[14.5px] leading-normal text-fg-2">{n.names.desc}</p>
+          </div>
+        </article>
+      </div>
+
+      <ol className="mt-4 divide-y divide-line overflow-hidden rounded-xl bg-surface-2">
+        {n.items.map((item) => (
+          <li key={item.name} className="grid gap-x-6 gap-y-1.5 px-5 py-4 md:grid-cols-[190px_220px_1fr] md:items-baseline">
+            <span className="flex items-center gap-3">
+              <span className="w-[52px] font-mono text-[12.5px] text-fg-3">{item.date}</span>
+              <TypeTag type={item.type} />
+            </span>
+            <span className="text-[16px] font-[650] tracking-[-0.01em]">{item.name}</span>
+            <span className="text-[14.5px] leading-normal text-fg-2">{item.desc}</span>
+          </li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -969,6 +1116,7 @@ export function Landing() {
       <Hero />
       <Stats />
       <main className="flex flex-col gap-24 pt-24 md:gap-[110px] md:pt-[110px]">
+        <News />
         <Models />
         <Providers />
         <Feats />
