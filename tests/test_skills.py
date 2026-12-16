@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import re
+from itertools import pairwise
 
 import pytest
 
-from hf_studio.skills import SkillError, invoked, parse_skill_md
+from hf_studio.skills import SkillError, builtin, invoked, parse_skill_md
 
 from .test_supercomputer import env, send, tool  # noqa: F401  (fixture)
 
@@ -116,6 +118,21 @@ async def test_builtin_skills_are_installed_once(env):  # noqa: F811
     await http.delete("/v1/skills/character-sheet")
     listed = [s["slug"] for s in (await http.get("/v1/skills")).json()["skills"]]
     assert "character-sheet" not in listed  # borrada por el usuario: no vuelve
+
+
+def test_anime_skill_ships_with_its_example():
+    description, body, files, card = builtin()["escena-anime"]
+    assert "Kling 4.5" in description and card["category"] == "video"
+    example = files["references/ejemplo-tormenta.md"]
+    assert "references/ejemplo-tormenta.md" in body and "CAMERA LIFE" in example
+    # Las tomas del ejemplo van seguidas y suman los 30 s que anuncia.
+    spans = [
+        (int(a) * 60 + int(b), int(c) * 60 + int(d))
+        for a, b, c, d in re.findall(r"^(\d):(\d\d)-(\d):(\d\d) ", example, re.MULTILINE)
+    ]
+    assert spans[0][0] == 0 and spans[-1][1] == 30
+    assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
+    assert all(2 <= end - start <= 4 for start, end in spans)
 
 
 async def test_skill_card_for_the_gallery(env):  # noqa: F811
