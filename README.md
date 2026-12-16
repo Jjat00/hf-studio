@@ -185,6 +185,27 @@ whenever you like: each one can make generations cheaper.
 | **3D studio** | **[Website](https://hf-studio.jjato.com)** |
 | ![3D studio: a GLB model from a photo or a text](docs/img/3d.webp) | ![HF Studio website: every AI model at the lowest price](docs/img/landing.webp) |
 
+## Included skills
+
+HF Studio ships with 14 skills in Claude's SKILL.md format, in [`src/hf_studio/builtin_skills/`](src/hf_studio/builtin_skills/). Each installation receives them once and keeps them in `/skills`, where you can edit or delete them (a deleted one does not come back on restart) and add your own. Call one with `/name` in the Supercomputer chat.
+
+| Skill | What it does |
+| --- | --- |
+| [`/escena-anime`](src/hf_studio/builtin_skills/escena-anime/SKILL.md) | From a simple idea to a hand-drawn 2D anime scene for Kling 4.5 Preview: characters, location, shots, camera, light and sound. |
+| [`/tratamiento`](src/hf_studio/builtin_skills/tratamiento/SKILL.md) | Turns a vague idea into a director's treatment and the project brief. |
+| [`/desglose-guion`](src/hf_studio/builtin_skills/desglose-guion/SKILL.md) | Breaks a script into scenes, characters, locations and props to produce it. |
+| [`/lista-de-tomas`](src/hf_studio/builtin_skills/lista-de-tomas/SKILL.md) | Turns an idea into a numbered shot list with its storyboard. |
+| [`/plan-de-cobertura`](src/hf_studio/builtin_skills/plan-de-cobertura/SKILL.md) | The angles of a scene (master, shots, inserts) so it can be edited. |
+| [`/puesta-en-escena`](src/hf_studio/builtin_skills/puesta-en-escena/SKILL.md) | Where each character and the camera stand so the shots match. |
+| [`/look-y-color`](src/hf_studio/builtin_skills/look-y-color/SKILL.md) | Sets the visual look and palette of the project with test frames. |
+| [`/character-sheet`](src/hf_studio/builtin_skills/character-sheet/SKILL.md) | A 16:9 character sheet (body and face) to reuse the same character. |
+| [`/biblia-continuidad`](src/hf_studio/builtin_skills/biblia-continuidad/SKILL.md) | Keeps faces, wardrobe and props the same from one shot to the next. |
+| [`/revision-dailies`](src/hf_studio/builtin_skills/revision-dailies/SKILL.md) | Reviews what was generated, picks the best take and proposes only what needs redoing. |
+| [`/spot-publicitario`](src/hf_studio/builtin_skills/spot-publicitario/SKILL.md) | A 6, 15 or 30 s commercial with a hook, hero product and brand close. |
+| [`/trailer-teaser`](src/hf_studio/builtin_skills/trailer-teaser/SKILL.md) | A trailer or teaser for a story in three acts of intensity. |
+| [`/videoclip`](src/hf_studio/builtin_skills/videoclip/SKILL.md) | A music video with shots synced to the sections and tempo of the song. |
+| [`/entregables-plataforma`](src/hf_studio/builtin_skills/entregables-plataforma/SKILL.md) | The versions of a piece for Reels, TikTok, Shorts, YouTube or cinema. |
+
 ## Requirements
 
 Runs natively on Windows, macOS and Linux (and in WSL). CI tests the backend on all three.

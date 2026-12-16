@@ -189,6 +189,27 @@ cuando quieras: cada una puede abaratar las generaciones.
 | **Estudio 3D** | **[Web](https://hf-studio.jjato.com)** |
 | ![Estudio 3D: un modelo GLB desde una foto o un texto](docs/img/3d.webp) | ![Web de HF Studio: todos los modelos de IA al precio más bajo](docs/img/landing-es.webp) |
 
+## Skills incluidas
+
+HF Studio trae 14 skills en el formato SKILL.md de Claude, en [`src/hf_studio/builtin_skills/`](src/hf_studio/builtin_skills/). Cada instalación las recibe una vez y quedan en `/skills`, donde puedes editarlas o borrarlas (una borrada no vuelve al reiniciar) y sumar las tuyas. Se llaman con `/nombre` en el chat del Supercomputer.
+
+| Skill | Qué hace |
+| --- | --- |
+| [`/escena-anime`](src/hf_studio/builtin_skills/escena-anime/SKILL.md) | De una idea simple a una escena de anime 2D dibujada a mano para Kling 4.5 Preview: personajes, lugar, tomas, cámara, luz y sonido. |
+| [`/tratamiento`](src/hf_studio/builtin_skills/tratamiento/SKILL.md) | Aterriza una idea vaga en un tratamiento de director y el brief del proyecto. |
+| [`/desglose-guion`](src/hf_studio/builtin_skills/desglose-guion/SKILL.md) | Parte un guion en escenas, personajes, lugares y props para producirlo. |
+| [`/lista-de-tomas`](src/hf_studio/builtin_skills/lista-de-tomas/SKILL.md) | Convierte una idea en una lista de tomas numerada con su storyboard. |
+| [`/plan-de-cobertura`](src/hf_studio/builtin_skills/plan-de-cobertura/SKILL.md) | Los ángulos de una escena (maestro, planos, insertos) para montarla. |
+| [`/puesta-en-escena`](src/hf_studio/builtin_skills/puesta-en-escena/SKILL.md) | Dónde está cada personaje y la cámara para que las tomas casen. |
+| [`/look-y-color`](src/hf_studio/builtin_skills/look-y-color/SKILL.md) | Define el look visual y la paleta del proyecto con fotogramas de prueba. |
+| [`/character-sheet`](src/hf_studio/builtin_skills/character-sheet/SKILL.md) | Una hoja de personaje 16:9 (cuerpo y rostro) para reutilizar el mismo personaje. |
+| [`/biblia-continuidad`](src/hf_studio/builtin_skills/biblia-continuidad/SKILL.md) | Mantiene iguales caras, vestuario y props de una toma a otra. |
+| [`/revision-dailies`](src/hf_studio/builtin_skills/revision-dailies/SKILL.md) | Revisa lo generado, elige la mejor toma y propone solo lo que hay que rehacer. |
+| [`/spot-publicitario`](src/hf_studio/builtin_skills/spot-publicitario/SKILL.md) | Un comercial de 6, 15 o 30 s con gancho, producto héroe y cierre de marca. |
+| [`/trailer-teaser`](src/hf_studio/builtin_skills/trailer-teaser/SKILL.md) | Tráiler o teaser de una historia en tres actos de intensidad. |
+| [`/videoclip`](src/hf_studio/builtin_skills/videoclip/SKILL.md) | Un video musical con tomas sincronizadas a las secciones y el tempo de la canción. |
+| [`/entregables-plataforma`](src/hf_studio/builtin_skills/entregables-plataforma/SKILL.md) | Las versiones de una pieza para Reels, TikTok, Shorts, YouTube o cine. |
+
 ## Requisitos
 
 Funciona nativo en Windows, macOS y Linux (y en WSL). El CI prueba el backend en los tres.
