@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -33,6 +34,9 @@ MAX_ROUNDS = 10  # llamadas a Claude por mensaje del usuario (herramientas inclu
 MAX_ATTACHMENTS = 6
 MAX_REFS = 10  # medios del chat citados con @imagenN, @videoN, @audioN en un mensaje
 REF_NAME = r"^(imagen|image|video|audio)[1-9][0-9]{0,2}$"
+MAX_ELEMENTS = 6  # elementos citados con @nombre en un mensaje que viajan con sus imágenes
+# @nombre de un elemento (sin distinguir mayúsculas: @Jake es @jake); no las citas a medios del chat (@imagen2).
+ELEMENT_MENTION = re.compile(r"(?:^|(?<=[\s(\[\"'¿¡,]))@([A-Za-z][A-Za-z0-9_]{1,31})(?![A-Za-z0-9_])")
 MODES = ("ask", "auto")
 EFFORTS = ("low", "medium", "high")
 
@@ -98,6 +102,15 @@ and production notes (palette, tone, characters, formats) unless the user asks o
 characters, locations and props (`list_elements`); with Kling 3.0 pass their ids in `elements` and cite \
 @name (Kling needs 2+ images); with other models that take image references put their `image_urls` in the \
 reference field and describe them in the prompt.
+Elements are how the user names their creations. When their message cites a saved element as @name (any case: \
+@Jake is @jake), a <studio_elements> block says who each name is (id, category, description, current image URLs) \
+and you see its images: that is the character, place or object they mean. Use it in the proposal: pass those \
+exact image URLs as the references of the model (or its id in `elements` on Kling 3.0), refer to it in the \
+prompt by its role and look ("the man from image 1, Jake: …"), and never ask who @name is. A cited name that is \
+not in the block is not saved: say so and offer to name one. When the user wants to name a result ("llámalo \
+Jake", "guarda este escenario como @bosque"), or after a character sheet, a location or a product shot they \
+like, offer `create_element_from_generation` with that name in lowercase (letters, digits and _) and its \
+category. The user can also name any result themselves with its "Nombrar" button.
 
 # Director
 Inside a project you are its AI Director and run it like a film production. The index of the project's \
@@ -776,6 +789,7 @@ def user_content(
     documents: list[dict] | None = None,
     context: list[str] | None = None,
     refs: list[dict] | None = None,
+    elements: list[dict] | None = None,
 ) -> list[dict]:
     """Bloques del mensaje del usuario: modo, hora actual, novedades de sus generaciones, adjuntos (las imágenes
     también como imagen, para que Claude las vea), los medios del chat que cita con @imagenN (qué URL es cada
@@ -805,6 +819,8 @@ def user_content(
                 seen.add(r["url"])
                 blocks.append({"type": "image", "source": {"type": "url", "url": r["url"]}})
         blocks.append({"type": "text", "text": "<chat_media>\n" + "\n".join(lines) + "\n</chat_media>"})
+    if elements:
+        blocks.extend(elements_blocks(elements))
     for slug, body, files in skills or []:  # las que el usuario llamó con /nombre
         blocks.append({"type": "text", "text": skill_block(slug, body, files)})
     for doc in (documents or [])[:MAX_DOCUMENTS]:  # archivos de texto que el usuario adjuntó (.md, .txt)
@@ -813,6 +829,33 @@ def user_content(
             {"type": "text", "text": f'<document name="{name}">\n{doc.get("content", "")}\n</document>'}
         )
     blocks.append({"type": "text", "text": text})
+    return blocks
+
+
+def element_mentions(text: str) -> list[str]:
+    """Nombres citados con @nombre en el texto, en minúsculas, en orden y sin repetir (sin las citas a medios del
+    chat como @imagen2); quién es cada uno lo decide quien llama, con los elementos que existen."""
+    found: list[str] = []
+    for name in ELEMENT_MENTION.findall(text or ""):
+        name = name.lower()
+        if not re.match(REF_NAME, name) and name not in found:
+            found.append(name)
+    return found
+
+
+def elements_blocks(elements: list[dict]) -> list[dict]:
+    """Los elementos que el usuario cita con @nombre: quién es cada nombre (id, categoría, descripción y URLs
+    vigentes de sus imágenes) y sus imágenes, para que Claude los vea y sepa a qué se refiere."""
+    blocks: list[dict] = []
+    lines = []
+    for e in elements[:MAX_ELEMENTS]:
+        urls = e.get("image_urls") or []
+        lines.append(
+            f"@{e['name']} = element {e['id']} ({e.get('category') or 'other'}): {e.get('description') or ''}"
+            + "".join(f"\n  image {i}: {u}" for i, u in enumerate(urls, 1))
+        )
+        blocks.extend({"type": "image", "source": {"type": "url", "url": u}} for u in urls[:2])
+    blocks.append({"type": "text", "text": "<studio_elements>\n" + "\n".join(lines) + "\n</studio_elements>"})
     return blocks
 
 

@@ -74,6 +74,10 @@ cuando quieras: cada una puede abaratar las generaciones.
   siempre, y una vez apruebas un canal, se envía ese.
 - **Cada generación dice cuánto costó.** El historial muestra el proveedor, el modelo en el proveedor (y si el canal
   es no oficial) y el costo en USD (`~` si es estimado); las fallidas no muestran costo.
+- **Creaciones con nombre (`@nombre`).** El botón **Nombrar** de cualquier imagen o video generado lo guarda como
+  elemento (personaje, lugar o prop) con un nombre; de un video se toma un fotograma. Cítalo con `@nombre` (sin
+  importar mayúsculas) en Supercomputer, Cinema Studio o por MCP (`get_element`, `name_generation`) y el modelo
+  recibe sus imágenes como referencia y su descripción: `@jake` es siempre el mismo personaje.
 - **Elementos de Kling 3.0.** Guarda personajes, productos o lugares en la página **Elementos** (o con
   `create_element`): nombre, descripción y de 2 a 4 imágenes JPG/PNG, guardadas en local y compartidas entre la UI y
   tus agentes. Elígelos en Kling 3.0 (hasta 3) y cítalos en el prompt con `@nombre`. Salen por APIMart y KIE (KIE
@@ -457,6 +461,7 @@ Todas las rutas `/v1` requieren `Authorization: Bearer hfs_…`.
 | DELETE | `/v1/voice/voices/{voice_id}` | Borra de la cuenta una voz clonada o diseñada |
 | GET/PATCH | `/v1/sounds?category=&q=` · `/v1/sounds/{id}` | Sonoteca con recuento por categoría; corregir título, categoría y etiquetas |
 | GET/POST/DELETE | `/v1/elements` · `/v1/elements/{id}` | Elementos de Kling 3.0: listar, crear (multipart `name`, `description`, 2 a 4 `files` o `image_urls` propias) y borrar |
+| POST | `/v1/elements/from-generations` | Nombrar una creación: un elemento con 1 a 4 salidas terminadas (`name`, `category`, `sources` con `generation_id`, `output_index` y `frame` si es video); gratis |
 | POST | `/v1/sounds/import-elevenlabs` | Trae a la sonoteca las voces del historial de ElevenLabs (gratis) |
 | POST | `/v1/audio/{servicio}/estimate` · `/v1/audio/{servicio}` | `text-to-speech`, `sound-effects`, `music`, `voice-isolator`: cotiza (`audio_quote`) y lanza con ella |
 | GET/POST/PUT/DELETE | `/v1/spaces` · `/v1/spaces/{id}` | Lienzos de nodos (grafo validado, guardado con `version`); `flow` publica uno |

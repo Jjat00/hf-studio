@@ -317,7 +317,7 @@ export function ChatPanel({ chatId, onChatId, projectId, variant = "page", onAct
   // Menú de skills: la palabra «/algo» que se está escribiendo (sin la barra) y la opción marcada.
   const [slash, setSlash] = useState<{ query: string; start: number; end: number } | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
-  // Menú «@»: los medios del chat (@imagen2, @video1) y, en `panel`, los elementos. La palabra «@algo» que se escribe.
+  // Menú «@»: los medios del chat (@imagen2, @video1) y los elementos (las creaciones con nombre). La palabra «@algo» que se escribe.
   const [elements, setElements] = useState<StudioElement[] | null>(null);
   const [at, setAt] = useState<{ query: string; start: number; end: number } | null>(null);
   const [atIndex, setAtIndex] = useState(0);
@@ -409,7 +409,7 @@ export function ChatPanel({ chatId, onChatId, projectId, variant = "page", onAct
         .slice(-20)
         .reverse() // lo más reciente arriba
     : [];
-  const elementMatches = at && panel ? (elements ?? []).filter((el) => el.name.includes(atQuery)).slice(0, 8) : [];
+  const elementMatches = at ? (elements ?? []).filter((el) => el.name.includes(atQuery)).slice(0, 8) : [];
   const atMatches: ({ type: "media"; media: ChatMedia } | { type: "element"; element: StudioElement })[] = [
     ...mediaMatches.map((m) => ({ type: "media" as const, media: m })),
     ...elementMatches.map((el) => ({ type: "element" as const, element: el })),
@@ -428,7 +428,7 @@ export function ChatPanel({ chatId, onChatId, projectId, variant = "page", onAct
     } else setSlash(null);
     const a = /(^|\s)@([\w]*)$/.exec(before);
     if (a) {
-      if (panel && elements === null) studio.elements().then((r) => setElements(r.elements), () => setElements([]));
+      if (elements === null) studio.elements().then((r) => setElements(r.elements), () => setElements([]));
       setAt({ query: a[2], start: caret - a[2].length - 1, end: caret });
       setAtIndex(0);
     } else setAt(null);
@@ -933,20 +933,18 @@ export function ChatPanel({ chatId, onChatId, projectId, variant = "page", onAct
                 </button>
               </li>
             ))}
-            {panel && (
-              <li role="presentation" className="flex items-center justify-between border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-fg-4 uppercase">
-                {s.director.elementsMenu}
-                <a href="/elements" className="font-normal tracking-normal text-fg-3 normal-case hover:text-fg">
-                  {s.director.manageElements}
-                </a>
-              </li>
-            )}
-            {panel && elements === null && (
+            <li role="presentation" className="flex items-center justify-between border-t border-line px-3 pt-2 pb-1 text-[11px] font-semibold tracking-wider text-fg-4 uppercase">
+              {s.director.elementsMenu}
+              <a href="/elements" className="font-normal tracking-normal text-fg-3 normal-case hover:text-fg">
+                {s.director.manageElements}
+              </a>
+            </li>
+            {elements === null && (
               <li role="presentation">
                 <Loader2 className="mx-3 mb-2 size-4 animate-spin text-fg-3" />
               </li>
             )}
-            {panel && elements !== null && elementMatches.length === 0 && (
+            {elements !== null && elementMatches.length === 0 && (
               <li role="presentation" className="px-3 pb-2 text-sm text-fg-3">
                 {s.director.noElements}
               </li>

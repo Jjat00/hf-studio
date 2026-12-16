@@ -4,9 +4,11 @@ import clsx from "clsx";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { NameCreation, type NameSource } from "@/components/elements/name-creation";
 import { useI18n } from "@/components/i18n-provider";
 
-export type Viewable = { src: string; kind: "image" | "video" };
+/** `source`: la salida de una generación propia; con ella el visor ofrece «Nombrar» (para citarla con @nombre). */
+export type Viewable = { src: string; kind: "image" | "video"; source?: NameSource };
 
 /** Imágenes o videos a pantalla completa, sobre todo lo demás. Con varios, flechas (y ← →) pasan de uno a otro.
  * Se cierra con Esc, con la X o tocando el fondo. */
@@ -49,7 +51,8 @@ export function Lightbox({ items, start, onClose }: { items: Viewable[]; start: 
       onDoubleClick={(e) => e.stopPropagation()}
       onKeyDown={onKey}
       className="nokey fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 outline-none backdrop-blur-sm sm:p-8">
-      <div className="absolute top-3 right-3 flex items-center gap-2">
+      <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+        {items[i]?.source && <NameCreation key={src} source={items[i].source} />}
         {many && (
           <span className="rounded-lg bg-surface-2/90 px-2.5 py-1.5 font-mono text-sm text-fg-2">
             {i + 1}/{items.length}

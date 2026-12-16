@@ -346,9 +346,16 @@ export function ProposalCard({ chatId, proposal }: { chatId: string; proposal: C
   const chosen = estimate?.options?.find((o) => o.provider === estimate.provider) ?? estimate?.options?.[0];
   const others = (estimate?.options?.length ?? 0) - 1;
   // Todas las salidas de cada generación: una serie (Kling Image Series) o un lote (batch_size) trae varias.
-  const viewable: Viewable[] = jobIds
-    .flatMap((id) => (jobs[id]?.status === "completed" ? jobs[id].outputs.filter((o) => o.kind === "video" || o.kind === "image") : []))
-    .map((o) => ({ src: outputSrc(o), kind: o.kind === "video" ? "video" : "image" }));
+  const viewable: Viewable[] = jobIds.flatMap((id) =>
+    jobs[id]?.status === "completed"
+      ? jobs[id].outputs.flatMap((o, index) => {
+          if (o.kind !== "video" && o.kind !== "image") return [];
+          const kind = o.kind === "video" ? "video" : "image";
+          // Con `source` el visor ofrece «Nombrar»: la creación se cita luego como @nombre.
+          return [{ src: outputSrc(o), kind, source: { generationId: id, index, kind } } as Viewable];
+        })
+      : [],
+  );
 
   function openJob(id: string, index = 0) {
     const out = jobs[id]?.outputs.filter((o) => o.kind === "video" || o.kind === "image")[index];

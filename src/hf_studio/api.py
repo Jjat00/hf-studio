@@ -283,6 +283,23 @@ class GenerationIn(BaseModel):
     folder_id: str | None = Field(None, max_length=36, description="Carpeta del proyecto (opcional)")
 
 
+class OutputSource(BaseModel):
+    generation_id: str = Field(min_length=1, max_length=36)
+    output_index: int = Field(0, ge=0, le=99)
+    frame: Literal["first", "last"] = Field(
+        "last", description="Fotograma que se toma si la salida es un video"
+    )
+
+
+class NameGenerationIn(BaseModel):
+    """Nombrar una creación: la convierte en un elemento que se cita con @nombre en cualquier parte."""
+
+    name: str = Field(min_length=2, max_length=32, description="Se cita como @name; se guarda en minúsculas")
+    category: Literal["character", "location", "prop", "other"] = "other"
+    description: str = Field("", max_length=500, description="Vacía: se usa el prompt de la generación")
+    sources: list[OutputSource] = Field(min_length=1, max_length=4)
+
+
 class MoveIn(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=2000)
     project_id: str | None = Field(None, max_length=36, description="null: fuera de todo proyecto")
@@ -2231,6 +2248,25 @@ def create_app(
             raise
         return element_out(element)
 
+    @app.post("/v1/elements/from-generations", status_code=201, tags=["elementos"])
+    async def name_generation(
+        body: NameGenerationIn, request: Request, session: Session, owner: Owner
+    ) -> dict:
+        """Pone nombre a una creación (una hoja de personaje, un escenario, un producto): crea un elemento con 1 a
+        4 salidas propias (imágenes, o un fotograma de un video) que luego se cita con @nombre en Supercomputer,
+        Cinema Studio o el MCP. Gratis."""
+        images = []
+        for src in body.sources:
+            source = {"job_id": src.generation_id, "output_index": src.output_index, "frame": src.frame}
+            images.append((await output_bytes(session, owner, source), ""))
+        description = body.description.strip()
+        if not description:
+            job = await get_owned_job(session, owner, body.sources[0].generation_id)
+            prompt = (job.input or {}).get("prompt")
+            description = " ".join(prompt.split())[:500] if isinstance(prompt, str) and prompt.strip() else ""
+        description = description or f"{body.category} named {body.name}"
+        return await store_element(request, session, owner, body.name, description, body.category, images)
+
     @app.get("/v1/elements", tags=["elementos"])
     async def list_elements(session: Session, owner: Owner) -> dict:
         rows = await session.scalars(
@@ -3607,6 +3643,23 @@ def create_app(
             director=director_tools(request, owner, catalog, project_id),
         )  # fmt: skip
 
+    async def cited_elements(session: AsyncSession, request: Request, text: str) -> list[dict]:
+        """Elementos que el mensaje cita con @nombre (en su orden), con las URLs vigentes de sus imágenes."""
+        names = sc.element_mentions(text)[: sc.MAX_ELEMENTS]
+        if not names:
+            return []
+        rows = {e.name: e for e in await session.scalars(
+            select(Element).where(Element.name.in_(names), Element.deleted_at.is_(None)))}  # fmt: skip
+        found = []
+        for name in names:
+            if (e := rows.get(name)) is not None:
+                urls = await fresh_element_urls(e, settings.storage_dir, request.app.state.media.upload)
+                found.append({"id": e.id, "name": e.name, "category": e.category,
+                              "description": e.description, "image_urls": urls})  # fmt: skip
+        if found:
+            await session.commit()  # guarda las URLs renovadas
+        return found
+
     @app.post("/v1/chats/{chat_id}/messages", tags=["supercomputer"])
     async def send_chat_message(
         chat_id: str,
@@ -3641,6 +3694,7 @@ def create_app(
         called = skill_files.invoked(body.text, known)
         bodies = {r.slug: (r.body, sorted(r.files or {}))
                   for r in await session.scalars(select(Skill).where(Skill.slug.in_(called)))}  # fmt: skip
+        cited = await cited_elements(session, request, body.text)
         project = await session.get(Project, chat.project_id) if chat.project_id else None
         context = [projects.brief_block(project.name, project.brief)] if project else []
         if project:
@@ -3651,7 +3705,8 @@ def create_app(
         user_msg = {"role": "user", "content": sc.user_content(
             body.text, body.mode, [a.model_dump() for a in body.attachments], updates, now,
             [(slug, *bodies[slug]) for slug in called if slug in bodies],
-            [d.model_dump() for d in body.documents], context, [r.model_dump() for r in body.refs])}  # fmt: skip
+            [d.model_dump() for d in body.documents], context, [r.model_dump() for r in body.refs],
+            cited)}  # fmt: skip
         history = sc.with_user_turn(sc.strip_images(chat.messages), user_msg)
         first = not chat.messages
         chat_key, owner_id, project_key = chat.id, owner.id, chat.project_id

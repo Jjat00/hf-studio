@@ -111,7 +111,12 @@ function viewerItems(list: Generation[], locale: Locale, models?: Map<string, Mo
     const caption = typeof x.input.prompt === "string" && x.input.prompt ? x.input.prompt : undefined;
     const title = modelName(x.model, locale, models);
     const poster = previewOf(x.outputs);
-    return x.outputs.flatMap((out, j) => (out.kind === "audio" || out.preview ? [] : [{ key: `${x.id}:${j}`, out, title, caption, poster }]));
+    return x.outputs.flatMap((out, j) => {
+      if (out.kind === "audio" || out.preview) return [];
+      // Imágenes y videos se pueden nombrar (un video, por uno de sus fotogramas).
+      const source = out.kind === "image" || out.kind === "video" ? { generationId: x.id, index: j, kind: out.kind as "image" | "video" } : undefined;
+      return [{ key: `${x.id}:${j}`, out, title, caption, poster, source }];
+    });
   });
 }
 

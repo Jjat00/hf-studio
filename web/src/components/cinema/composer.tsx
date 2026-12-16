@@ -316,7 +316,7 @@ export function Composer({
   useImperativeHandle(ref, () => ({ addFiles }));
 
   /** Un elemento: sus imágenes van a la casilla de imágenes y se cita en el prompt (`range`: el @texto a sustituir). */
-  async function addElement(el: StudioElement, range?: { start: number; end: number }) {
+  async function addElement(el: StudioElement, range?: { start: number; end: number }, typed?: string) {
     if (!imageSlot || !ready) return;
     try {
       const r = await studio.elementUrls(el.id);
@@ -325,8 +325,10 @@ export function Composer({
       if (!fresh.length) return setError(c.full);
       setValue(imageSlot.key, [...current, ...fresh]);
       const mention = elementMention(el, ready.id, current.length + 1);
-      const text = (values.prompt as string) ?? "";
-      const next = range ? `${text.slice(0, range.start)}${mention} ${text.slice(range.end)}` : text ? `${text.trimEnd()} ${mention}` : mention;
+      // `typed`: el texto tal como quedó al cerrar el @nombre a mano (conserva el espacio o el signo que lo cerró).
+      const text = typed ?? (values.prompt as string) ?? "";
+      const gap = typed === undefined ? " " : "";
+      const next = range ? `${text.slice(0, range.start)}${mention}${gap}${text.slice(range.end)}` : text ? `${text.trimEnd()} ${mention}` : mention;
       setValue("prompt", next);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -486,6 +488,14 @@ export function Composer({
   function checkAt(el: HTMLTextAreaElement) {
     if (!imageSlot && !refs.length) return setAt(null);
     const caret = el.selectionStart ?? 0;
+    // @nombre escrito a mano y cerrado con un espacio o un signo: si es un elemento, entra como si se eligiera del menú.
+    const typed = /(^|\s)@(\w{2,32})[\s.,;:!?)]$/.exec(el.value.slice(0, caret));
+    const named = typed && imageSlot ? elements?.find((x) => x.name === typed[2].toLowerCase()) : undefined;
+    if (typed && named) {
+      const start = caret - typed[2].length - 2;
+      void addElement(named, { start, end: caret - 1 }, el.value);
+      return setAt(null);
+    }
     const m = /(^|\s)@(\w*)$/.exec(el.value.slice(0, caret));
     if (!m) return setAt(null);
     loadElements();

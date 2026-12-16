@@ -75,6 +75,10 @@ whenever you like: each one can make generations cheaper.
   approve a channel that is the one sent.
 - **Every generation says what it cost.** The history shows the provider, the provider's model (and whether the
   channel is unofficial) and the cost in USD (`~` when estimated); failed generations show no cost.
+- **Named creations (`@name`).** The **Name** button on any image or video result saves it as an element (a
+  character, a location, a prop) with a name; a video gives one of its frames. Cite it as `@name` (any case) in
+  Supercomputer, Cinema Studio or through MCP (`get_element`, `name_generation`) and the model gets its images as
+  references and its description, so `@jake` is always the same character.
 - **Kling 3.0 elements.** Save characters, products or locations on the **Elements** page (or with
   `create_element`): a name, a description and 2 to 4 JPG/PNG images, stored locally and shared by the UI and your
   agents. Pick them in Kling 3.0 (up to 3) and cite them in the prompt as `@name`. They run on APIMart and KIE
@@ -453,6 +457,7 @@ Every `/v1` route requires `Authorization: Bearer hfs_…`. Interactive docs at 
 | DELETE | `/v1/voice/voices/{voice_id}` | Delete a cloned or designed voice from the account |
 | GET/PATCH | `/v1/sounds?category=&q=` · `/v1/sounds/{id}` | Sound library with counts per category; fix title, category and tags |
 | GET/POST/DELETE | `/v1/elements` · `/v1/elements/{id}` | Kling 3.0 elements: list, create (multipart `name`, `description`, 2–4 `files` or own `image_urls`) and delete |
+| POST | `/v1/elements/from-generations` | Name a creation: an element from 1 to 4 finished outputs (`name`, `category`, `sources` with `generation_id`, `output_index` and `frame` for a video); free |
 | POST | `/v1/sounds/import-elevenlabs` | Imports the voices in your ElevenLabs history (free) |
 | POST | `/v1/audio/{service}/estimate` · `/v1/audio/{service}` | `text-to-speech`, `sound-effects`, `music`, `voice-isolator`: quote (`audio_quote`) and run with it |
 | GET/POST/PUT/DELETE | `/v1/spaces` · `/v1/spaces/{id}` | Node canvases (graph validated, saved with `version`); `flow` publishes one |

@@ -1,0 +1,56 @@
+"""Creaciones con nombre: una generación se guarda como elemento y se cita con @nombre en el chat."""
+
+from __future__ import annotations
+
+from hf_studio import supercomputer as sc
+
+from .test_director import finished_job
+from .test_supercomputer import env, send  # noqa: F401  (fixture)
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+
+async def test_a_generation_gets_a_name_and_the_chat_knows_who_it_is(env):  # noqa: F811
+    app, http, claude = env
+    job_id = await finished_job(app, "image", PNG)
+    named = await http.post(
+        "/v1/elements/from-generations",
+        json={"name": "Jake", "category": "character", "sources": [{"generation_id": job_id}]},
+    )
+    assert named.status_code == 201, named.text
+    element = named.json()
+    # El nombre se guarda en minúsculas y, sin descripción, vale el prompt de la generación.
+    assert (
+        element["name"] == "jake" and element["description"] == "fox" and element["category"] == "character"
+    )
+
+    claude.script = [([{"type": "text", "text": "Listo."}], "end_turn")]
+    chat = (await http.post("/v1/chats", json={})).json()
+    await send(http, chat["id"], "Pon a @Jake corriendo por @bosque, como en @imagen1")
+    content = claude.requests[0]["messages"][-1]["content"]
+    block = next(b["text"] for b in content if b["type"] == "text" and "<studio_elements>" in b["text"])
+    assert f"@jake = element {element['id']} (character): fox" in block
+    assert "@bosque" not in block  # no existe: el agente lo dice, no lo inventa
+    assert any(b["type"] == "image" for b in content)  # Claude ve a Jake
+
+
+async def test_naming_checks_the_name_and_the_output(env):  # noqa: F811
+    app, http, _ = env
+    job_id = await finished_job(app, "image", PNG)
+    bad = await http.post(
+        "/v1/elements/from-generations", json={"name": "9x", "sources": [{"generation_id": job_id}]}
+    )
+    assert bad.status_code == 422
+    missing = await http.post(
+        "/v1/elements/from-generations",
+        json={"name": "jake", "sources": [{"generation_id": job_id, "output_index": 3}]},
+    )
+    assert missing.status_code == 404
+    ok = {"name": "jake", "sources": [{"generation_id": job_id}]}
+    assert (await http.post("/v1/elements/from-generations", json=ok)).status_code == 201
+    assert (await http.post("/v1/elements/from-generations", json=ok)).status_code == 409
+
+
+def test_element_mentions_skip_chat_media_and_repeats():
+    text = "@Jake y @jake con @imagen2, @video1 y (@Bosque_Oscuro). correo a@b.com"
+    assert sc.element_mentions(text) == ["jake", "bosque_oscuro"]

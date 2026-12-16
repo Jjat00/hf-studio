@@ -3,13 +3,14 @@
 import { ChevronLeft, ChevronRight, Download, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { NameCreation, type NameSource } from "@/components/elements/name-creation";
 import { useI18n } from "@/components/i18n-provider";
 import { outputSrc } from "@/lib/studio";
 import type { Output } from "@/lib/types";
 import { ModelViewer } from "./model-3d";
 
 /** Un resultado en el visor, con el modelo y el prompt de la generación de la que sale. */
-export type ViewerItem = { key: string; out: Output; title: string; caption?: string; poster?: Output };
+export type ViewerItem = { key: string; out: Output; title: string; caption?: string; poster?: Output; source?: NameSource };
 
 /** Visor a pantalla completa: Esc cierra y las flechas (botones o ← →) pasan al resultado anterior o siguiente,
  * también de otras generaciones si el visor recibe la lista entera. */
@@ -56,6 +57,7 @@ export function MediaViewer({ items, start, onClose }: { items: ViewerItem[]; st
           {count > 1 && <span className="font-mono text-xs text-white/60">{index + 1} / {count}</span>}
         </div>
         <div className="flex items-center gap-2">
+          {item.source && <NameCreation key={item.key} source={item.source} />}
           <a href={src} download target="_blank" rel="noreferrer" title={t.generation.download} aria-label={t.generation.download} className={nav}>
             <Download className="size-5" />
           </a>

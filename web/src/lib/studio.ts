@@ -383,6 +383,18 @@ export const studio = {
     return call<StudioElement>("/v1/elements", { method: "POST", body: form });
   },
   deleteElement: (id: string) => call<void>(`/v1/elements/${id}`, { method: "DELETE" }),
+  /** Nombrar una creación: crea un elemento con sus salidas (imágenes o un fotograma de un video) que se cita como @name. */
+  nameGeneration: (body: {
+    name: string;
+    category: ElementCategory;
+    description?: string;
+    sources: { generation_id: string; output_index: number; frame?: "first" | "last" }[];
+  }) =>
+    call<StudioElement>("/v1/elements/from-generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
   /** URLs públicas y vigentes de las imágenes de un elemento, para usarlas como referencias en cualquier modelo. */
   elementUrls: (id: string) =>
     call<{ id: string; mention: string; description: string; image_urls: string[] }>(`/v1/elements/${id}/urls`, { method: "POST" }),
