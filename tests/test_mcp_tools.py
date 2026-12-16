@@ -49,6 +49,10 @@ TOOLS = {
     "use_output": (False, False, True, True),  # sube la copia local a Higgsfield; misma URL 5 días
     "create_element": (False, False, False, True),  # sube las imágenes a Higgsfield
     "delete_element": (False, True, True, False),
+    "get_element": READ_EXT,  # renueva gratis las URLs de sus imágenes en el proveedor que las aloja
+    "name_generation": (False, False, False, True),  # gratis; aloja sus imágenes en un proveedor
+    "list_skills": READ,
+    "get_skill": READ,
     "list_spaces": READ,
     "get_space": READ,
     "create_space": (False, False, False, False),
@@ -195,6 +199,11 @@ READS = [
     (lambda: mcp_server.list_free_voices("en"), "GET", "/v1/voice/free-voices", {"lang": "en"}),
     (lambda: mcp_server.delete_preset("mi-receta"), "DELETE", "/v1/presets/mi-receta", None),
     (lambda: mcp_server.delete_space("sp1"), "DELETE", "/v1/spaces/sp1", None),
+    (lambda: mcp_server.list_skills(), "GET", "/v1/skills", None),
+    (lambda: mcp_server.get_skill("/escena-anime"), "GET", "/v1/skills/escena-anime", None),
+    (lambda: mcp_server.get_skill("escena-anime", "references/ejemplo-tormenta.md"), "GET",
+     "/v1/skills/escena-anime/files/references/ejemplo-tormenta.md", None),
+    (lambda: mcp_server.get_element("el_1"), "POST", "/v1/elements/el_1/urls", None),
 ]  # fmt: skip
 
 
@@ -574,3 +583,33 @@ def test_project_tools_call_their_routes(calls):
     assert calls[-1][2]["json"] == {"ids": ["g1", "g2"], "project_id": "p1", "folder_id": None}
     mcp_server.update_project("p1", brief="")
     assert calls[-1][2]["json"] == {"brief": ""}  # un texto vacío se envía (no se confunde con «sin cambios»)
+
+
+def test_get_element_finds_a_name_in_any_case(monkeypatch):
+    seen = []
+
+    def call(method, path, **kw):
+        seen.append((method, path))
+        if path == "/v1/elements":
+            return {"elements": [{"id": "el_9", "name": "jake"}]}
+        if path.endswith("/urls"):
+            return {"image_urls": ["https://cdn/a.png"]}
+        return {"id": "el_9", "name": "jake", "category": "character"}
+
+    monkeypatch.setattr(mcp_server, "_call", call)
+    got = mcp_server.get_element("@Jake")
+    assert got["id"] == "el_9" and got["image_urls"] == ["https://cdn/a.png"]
+    assert ("POST", "/v1/elements/el_9/urls") in seen
+    with pytest.raises(ToolError, match="@nadie"):
+        mcp_server.get_element("nadie")
+
+
+def test_name_generation_sends_every_source(calls):
+    mcp_server.name_generation("g1", "@Bosque", "location", more=[{"output_index": 1}])
+    method, path, kw = calls[-1]
+    assert (method, path) == ("POST", "/v1/elements/from-generations")
+    assert kw["json"]["name"] == "Bosque" and kw["json"]["category"] == "location"
+    assert kw["json"]["sources"] == [
+        {"generation_id": "g1", "output_index": 0, "frame": "first"},
+        {"generation_id": "g1", "output_index": 1, "frame": "first"},
+    ]

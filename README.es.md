@@ -351,7 +351,7 @@ se tocan las que ya existen. Si el agente ya tiene `hf-studio`, `connect` se det
 mano, el servidor es `uv run --directory /ruta/absoluta/a/hf-studio hf-studio mcp` con
 `HF_STUDIO_URL=http://127.0.0.1:8787` y `HF_STUDIO_TOKEN=hfs_…` en su entorno.
 
-Herramientas (89). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+Herramientas (93). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`) y las que gastan créditos lo dicen en su título, para que el cliente avise antes de usarlas.
 
 | Grupo | Herramientas |
@@ -366,7 +366,8 @@ Herramientas (89). Todas declaran las cuatro pistas MCP (`readOnlyHint`, `destru
 | Voces gratis (edge-tts) | `list_free_voices`, `free_text_to_speech` |
 | Audio (ElevenLabs) | `text_to_speech`, `sound_effect`, `compose_music`, `isolate_voice`, `elevenlabs_account` |
 | Sonoteca | `list_sounds`, `label_sound`, `import_elevenlabs_history` |
-| Reutilizar y elementos | `use_output`, `list_elements`, `create_element`, `delete_element` |
+| Reutilizar y elementos (creaciones con nombre, `@nombre`) | `use_output`, `list_elements`, `get_element`, `name_generation`, `create_element`, `delete_element` |
+| Skills | `list_skills`, `get_skill` |
 | Tarjeta en el chat (MCP Apps) | `generation_preview` (solo la usa la tarjeta, oculta para el modelo) |
 | Content Factory | `factory_info`, `write_factory_script` |
 | Proyectos (Cinema Studio) | `list_projects`, `get_project`, `create_project`, `update_project`, `delete_project`, `create_folder`, `move_generations`, `list_shots`, `update_shot`, `list_documents`, `get_document`, `create_document`, `update_document`, `delete_document` |

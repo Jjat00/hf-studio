@@ -48,9 +48,12 @@ owner's credits.
 - After an ambiguous error, check `list_generations` before calling `generate` again, and reuse the same
   `idempotency_key` when retrying.
 - Before generating a sound, search `list_sounds`: reusing one is free.
-- Kling 3.0 elements: `list_elements` / `create_element` (2–4 JPG/PNG images). Put their `el_…` ids in the model's
-  `elements` field and cite each as `@name` in the prompt; they run on APIMart and KIE only (KIE also needs
-  `image_url`).
+- Named creations (elements): the user names a character, place or product (the "Nombrar" button on any result, or
+  `name_generation`) and cites it as `@name` (any case) in Supercomputer, Cinema Studio or here. `get_element("@name")`
+  says who it is and gives the current URLs of its images: pass them as the model's image references. On Kling 3.0,
+  put their `el_…` ids in the model's `elements` field and cite each as `@name` in the prompt; that runs on APIMart
+  and KIE only (KIE also needs `image_url`).
+- Skills: `list_skills` / `get_skill` read the studio's playbooks (the ones in `builtin_skills/` and the user's own).
 - Seedance 2.5 Draft (`bytedance/seedance-2.5-draft/…`, on Higgsfield, APIMart and KIE): a cheap 480p draft of a
   Seedance 2.5 video. To get the same scene at 1080p, generate `bytedance/seedance-2.5-draft/final` with
   `draft_generation_id` = the draft's generation id; it runs on the provider that made the draft (within 7 days on

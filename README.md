@@ -349,7 +349,7 @@ touched. If the agent already has `hf-studio`, `connect` stops: remove it first 
 server is `uv run --directory /absolute/path/to/hf-studio hf-studio mcp` with `HF_STUDIO_URL=http://127.0.0.1:8787`
 and `HF_STUDIO_TOKEN=hfs_…` in its environment.
 
-Tools (89). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+Tools (93). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`), and the ones that spend credits say so in their title, so clients can warn you before calling them.
 
 | Group | Tools |
@@ -364,7 +364,8 @@ Tools (89). Every tool declares all four MCP hints (`readOnlyHint`, `destructive
 | Free voices (edge-tts) | `list_free_voices`, `free_text_to_speech` |
 | Audio (ElevenLabs) | `text_to_speech`, `sound_effect`, `compose_music`, `isolate_voice`, `elevenlabs_account` |
 | Sound library | `list_sounds`, `label_sound`, `import_elevenlabs_history` |
-| Reuse and elements | `use_output`, `list_elements`, `create_element`, `delete_element` |
+| Reuse and elements (named creations, `@name`) | `use_output`, `list_elements`, `get_element`, `name_generation`, `create_element`, `delete_element` |
+| Skills | `list_skills`, `get_skill` |
 | Chat card (MCP Apps) | `generation_preview` (used only by the card, hidden from the model) |
 | Content Factory | `factory_info`, `write_factory_script` |
 | Projects (Cinema Studio) | `list_projects`, `get_project`, `create_project`, `update_project`, `delete_project`, `create_folder`, `move_generations`, `list_shots`, `update_shot`, `list_documents`, `get_document`, `create_document`, `update_document`, `delete_document` |

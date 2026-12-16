@@ -25,7 +25,8 @@ from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
-INSTRUCTIONS = """Genera imágenes, videos y modelos 3D con Higgsfield, APIMart, KIE y fal.ai a través de HF Studio.
+INSTRUCTIONS = """Genera imágenes, videos y modelos 3D con Higgsfield, APIMart, KIE y fal.ai, y audio con ElevenLabs, a
+través de HF Studio.
 Proveedores: el mismo modelo puede salir por Higgsfield, APIMart, KIE o fal.ai. estimate_cost cotiza todos los que
 tengan clave y elige el más barato (options trae cada precio, excluded el motivo de los descartados y
 savings_vs_higgsfield el ahorro); generate envía al más barato. Si ese proveedor falla sin cobrar, HF Studio
@@ -37,9 +38,11 @@ provider="kie" (u otro) en estimate_cost y generate fuerza uno. providers_status
 los enlaces para crear cuenta o recargar. Ninguna clave es obligatoria: basta con una de cualquier proveedor;
 sin la de un proveedor, sus modelos no se ofrecen. upload_media aloja el archivo gratis en el primero con
 clave de Higgsfield, APIMart, KIE o fal.ai (KIE lo borra a las 24 h: súbelo de nuevo si pasa más tiempo).
-Modelos de tienda: el catálogo también trae modelos que Higgsfield no tiene y solo venden APIMart y KIE
-(Nano Banana, GPT Image, Veo 3.1, Seedream, Flux, Midjourney, Vidu…); find_models los marca con store=true.
-Necesitan la clave de APIMart o de KIE y se usan igual (estimate_cost, generate).
+Modelos de tienda: el catálogo también trae modelos que Higgsfield no tiene y solo venden APIMart, KIE o fal.ai
+(Nano Banana, GPT Image, Veo 3.1, Seedream, Flux, Midjourney, Vidu, PixVerse…); find_models los marca con
+store=true. Necesitan la clave de APIMart, KIE o fal.ai y se usan igual (estimate_cost, generate).
+Modelos retirados: si un proveedor retira un modelo, sale del catálogo; una generación pendiente con él falla como
+unavailable y approve_fallback responde 409 provider_unavailable: busca otro con find_models y cotiza de nuevo.
 3D: find_models(capability="image-to-3d" o "text-to-3d") da Trellis 2, Hunyuan3D (3 a 3.6), Tripo (H3.1 y H3.5) y Meshy 7.1, solo con la clave de
 fal.ai (FAL_KEY). La salida tiene kind "3d" (un GLB; Tripo con quad=True da FBX) y, a veces, una imagen de vista
 previa con preview=true. Para la mejor malla: una foto de un solo objeto con fondo limpio. Ideogram 4.6
@@ -48,7 +51,8 @@ Atajos: recommend_models("lo que quiere el usuario") sugiere modelos con su cost
 run_preset ejecutan recetas listas (primero con dry_run=True para mostrar costo y entrada final);
 generate_batch hace variantes (primero dry_run=True) y wait_generations espera varias.
 Flujo manual: 1) find_models por capacidad (text-to-video, image-to-video, first-last-frame, video-input,
-reference-to-video, image-references, video-edit, video-extend, motion-transfer, restyle, text-to-image);
+reference-to-video, image-references, video-edit, video-extend, motion-transfer, restyle, text-to-image, edit,
+image-edit, object-swap, audio-input, draft-final, image-to-3d, text-to-3d);
 2) get_model para leer input_schema y notes; 3) upload_media si la entrada es un archivo local;
 4) estimate_cost; 5) generate con su quote_id; 6) get_generation con wait_seconds hasta terminal=true;
 7) download_outputs. La generación es asíncrona y cobra créditos: ANTES de generar, cotiza (estimate_cost,
@@ -83,10 +87,15 @@ Kling 4.5 Preview (kling-video/v4.5-preview/text-to-video o image-to-video, 3 a 
 borrador (solo en Higgsfield); para la misma escena en 1080p, genera kling-video/v4.5-preview/finalize-draft con
 draft_generation_id = id de la generación del borrador (solo Higgsfield, 7 días). A 1080p directo también sale por
 fal.ai, APIMart y KIE (APIMart y KIE siempre con audio; KIE es la más barata).
-Elementos: personajes, lugares o props reutilizables con nombre, descripción y 1 a 4 imágenes (Kling 3.0 pide 2+)
-JPG/PNG. create_element los guarda; list_elements los muestra. Para usarlos, pon sus ids (el_…) en el campo
-elements de un modelo Kling 3.0 y cítalos en el prompt con @nombre (p. ej. "@zorro corre por la nieve").
-Solo salen por APIMart y KIE (KIE además exige image_url); nunca por Higgsfield.
+Elementos (creaciones con nombre): personajes, lugares o props reutilizables con nombre, descripción y 1 a 4
+imágenes JPG/PNG (Kling 3.0 pide 2+). El usuario los cita como @nombre (sin distinguir mayúsculas: @Jake es @jake),
+igual que en Supercomputer y Cinema Studio. Cuando escriba @algo, llama a get_element("algo"): da quién es
+(categoría, descripción) y las URLs vigentes de sus imágenes; nunca preguntes quién es @nombre si existe. Para
+usarlo en cualquier modelo con referencias, pon esas URLs en su campo de imágenes de referencia y descríbelo en el
+prompt por su papel y su aspecto; en Kling 3.0, pon su id (el_…) en el campo elements y cítalo con @nombre en el
+prompt (solo APIMart y KIE; KIE además exige image_url; nunca Higgsfield). Para nombrar una creación ("llámalo
+Jake", "guarda este escenario como bosque"), name_generation(generation_id, name, category) la guarda como elemento
+(gratis; de un video toma un fotograma). create_element los crea desde archivos o URLs; list_elements los muestra.
 Para partir de una creación anterior (animar una imagen, usarla de referencia, editar o extender un video),
 use_output(generation_id) da su URL vigente; no reutilices URLs viejas de outputs, pueden haber caducado.
 Genjutsu Restyle (higgsfield/genjutsu/restyle/v1.0) cambia el estilo de un video y conserva su movimiento y su
@@ -124,6 +133,9 @@ los tokens de Claude → OK del usuario → write_factory_script con max_usd (o 
 get_model("hf-studio/content-factory")) → un generate por episodio con model_id "hf-studio/content-factory" e input
 {script, voice, style, aspect, format, language} (estimate_cost antes: gratis con voz edge-tts; con ElevenLabs cobra
 la voz).
+Skills: recetas de trabajo de HF Studio (escena-anime, lista-de-tomas, tratamiento, character-sheet, videoclip…).
+list_skills las muestra con su descripción y get_skill(slug) da sus instrucciones (y path, un archivo suyo): si el
+pedido del usuario encaja con una, léela y síguela, sin saltarte nunca las reglas de precio.
 Proyectos (Cinema Studio): list_projects / create_project; generate con project_id (y folder_id) guarda ahí lo que
 generes, y move_generations mueve generaciones ya hechas. Cada proyecto tiene carpetas (create_folder), lista de
 tomas (list_shots, update_shot para el estado, la toma elegida, notas y veredicto; las tomas las crea el AI
@@ -222,7 +234,9 @@ def _call(method: str, path: str, **kwargs: Any) -> Any:
         with _client() as http:
             response = http.request(method, path, **kwargs)
     except httpx.TransportError as exc:
-        raise ToolError(f"HF Studio no responde ({exc}); ¿está corriendo `hf-studio serve`?") from exc
+        raise ToolError(
+            f"HF Studio no responde ({exc}); ¿está corriendo `hf-studio start` (o `start --api-only`)?"
+        ) from exc
     if response.is_success:
         return response.json() if response.content else {"ok": True}
     try:
@@ -795,6 +809,91 @@ def create_element(
 def delete_element(element_id: str) -> dict:
     """Borra un elemento y sus imágenes locales. Las generaciones hechas con él no cambian."""
     return _call("DELETE", f"/v1/elements/{element_id}")
+
+
+@mcp.tool(
+    title="Get element by name",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
+    ),
+)
+def get_element(name: str) -> dict:
+    """Quién es un @nombre que cita el usuario: id, categoría, descripción y las URLs vigentes de sus imágenes
+    (las vuelve a alojar gratis si caducaron) para pasarlas como referencias a cualquier modelo. name acepta
+    "@Jake", "jake" o el id el_…. Gratis."""
+    wanted = name.strip().lstrip("@").lower()
+    if not wanted.startswith("el_"):
+        found = next((e for e in _call("GET", "/v1/elements")["elements"] if e["name"] == wanted), None)
+        if found is None:
+            raise ToolError(
+                f"No hay ningún elemento llamado @{wanted}; list_elements muestra los que hay y "
+                "name_generation nombra una creación"
+            )
+        wanted = found["id"]
+    element = _call("GET", f"/v1/elements/{wanted}")
+    urls = _call("POST", f"/v1/elements/{wanted}/urls")
+    return {**element, "image_urls": urls.get("image_urls", [])}
+
+
+@mcp.tool(
+    title="Name a creation",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=False, openWorldHint=True
+    ),
+)
+def name_generation(
+    generation_id: str,
+    name: str,
+    category: Literal["character", "location", "prop", "other"] = "other",
+    description: str = "",
+    output_index: int = 0,
+    frame: Literal["first", "last"] = "first",
+    more: list[dict] | None = None,
+) -> dict:
+    """Pone nombre a una creación (una hoja de personaje, un escenario, un producto) para citarla después con
+    @nombre en Supercomputer, Cinema Studio o aquí: la guarda como elemento con la salida output_index de la
+    generación (de un video, su fotograma first o last). name: minúsculas, dígitos y _ (2 a 32; se cita como
+    @name). description vacía: se usa el prompt de la generación. more: hasta 3 salidas más de la misma persona o
+    lugar, cada una {generation_id, output_index, frame} (Kling 3.0 pide 2+ imágenes). Gratis."""
+    sources = [{"generation_id": generation_id, "output_index": output_index, "frame": frame}]
+    sources += [
+        {
+            "generation_id": str(m.get("generation_id") or generation_id),
+            "output_index": int(m.get("output_index") or 0),
+            "frame": m.get("frame") or "first",
+        }
+        for m in more or []
+    ]
+    body = {"name": name.strip().lstrip("@"), "category": category, "description": description,
+            "sources": sources}  # fmt: skip
+    return _call("POST", "/v1/elements/from-generations", json=body)
+
+
+@mcp.tool(
+    title="List skills",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def list_skills() -> dict:
+    """Skills de HF Studio: recetas de trabajo (escena-anime, lista-de-tomas, tratamiento, character-sheet,
+    videoclip…), las mismas que usa Supercomputer, con su descripción. Lee la que encaje con get_skill."""
+    return _call("GET", "/v1/skills")
+
+
+@mcp.tool(
+    title="Get skill",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def get_skill(slug: str, path: str | None = None) -> dict:
+    """Instrucciones de una skill (body) y la lista de sus archivos; con path, el contenido de ese archivo (p. ej.
+    "references/ejemplo-tormenta.md"). Síguelas para el pedido del usuario, sin saltarte las reglas de precio."""
+    slug = slug.strip().lstrip("/")
+    if path:
+        return _call("GET", f"/v1/skills/{slug}/files/{path.strip().lstrip('/')}")
+    return _call("GET", f"/v1/skills/{slug}")
 
 
 @mcp.tool(
@@ -1580,7 +1679,9 @@ def free_text_to_speech(text: str, voice_id: str, rate: str = "+0%", dest_dir: s
         with _client() as http:
             response = http.get("/v1/voice/free-sample", params=params)
     except httpx.TransportError as exc:
-        raise ToolError(f"HF Studio no responde ({exc}); ¿está corriendo `hf-studio serve`?") from exc
+        raise ToolError(
+            f"HF Studio no responde ({exc}); ¿está corriendo `hf-studio start` (o `start --api-only`)?"
+        ) from exc
     if not response.is_success:
         try:
             error = response.json().get("error") or response.json()
