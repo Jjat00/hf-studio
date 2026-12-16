@@ -31,9 +31,10 @@ MANUAL_DOCS = "https://open.higgsfield.ai/"
 ENDPOINT_RE = re.compile(r"\*\*Endpoint:\*\*\s*`POST\s+https://api\.higgsfield\.ai/([^`]+)`")
 TITLE_RE = re.compile(r"^# (.+)$", re.MULTILINE)
 SUMMARY_RE = re.compile(r"^> (?!##|Fetch|Use this)(.+)$", re.MULTILINE)
-# El esquema completo va en un acordeón (`Complete JSON schema">`) o, desde 2026-10, en una cita (`> **Complete JSON
-# schema**`); `parse_workflow` quita antes los `> ` de las citas.
-SCHEMA_RE = re.compile(r"Complete JSON schema(?:\">|\*\*)\s*```json[^\n]*\n(.*?)```", re.DOTALL)
+# El esquema completo cuelga de un título «Complete JSON schema»: en un acordeón (`Complete JSON schema">`), desde
+# 2026-10 en una cita (`> **Complete JSON schema**`) y desde 2026-12 en `> [accordion] Complete JSON schema`;
+# `parse_workflow` quita antes los `> ` de las citas.
+SCHEMA_RE = re.compile(r"Complete JSON schema[^\n`]*\s*```json[^\n]*\n(.*?)```", re.DOTALL)
 OUTPUT_RE = re.compile(r"completed response includes.*?```json[^\n]*\n(.*?)```", re.DOTALL)
 # Páginas sin esa frase (p. ej. Ads Studio) muestran la respuesta en un bloque titulado «Completed».
 COMPLETED_RE = re.compile(r"```json Completed[^\n]*\n(.*?)```", re.DOTALL)

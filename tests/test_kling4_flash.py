@@ -149,3 +149,18 @@ def test_flash_is_cheaper_than_kling4_on_the_stores():
     for provider in ("apimart", "kie"):
         (full,) = routes_for(PROVIDERS[provider].routes(), "kling-video/v4.0/text-to-video")
         assert price(provider, "text-to-video", prompt="x") < full.price(k4, {}, PRICES[provider])
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        '<summary title="Complete JSON schema">',  # acordeón de antes
+        "**Complete JSON schema**",  # cita (2026-10)
+        "[accordion] Complete JSON schema",  # acordeón (2026-12)
+    ],
+)
+def test_the_schema_block_is_found_in_every_docs_format(head):
+    from hf_studio.catalog_sync import SCHEMA_RE
+
+    md = f'{head}\n\n```json theme={{null}}\n{{"type": "object"}}\n```\n'
+    assert SCHEMA_RE.search(md).group(1).strip() == '{"type": "object"}'
