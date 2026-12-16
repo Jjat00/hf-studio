@@ -38,6 +38,7 @@ class FakeFal:
             {"model_glb": {"url": GLB, "content_type": "model/gltf-binary"}},
         )
         self.unit_price = {"fal-ai/trellis-2": 0.25}
+        self.no_price: set[str] = set()  # endpoints a los que /models/pricing responde 404 (y al lote entero)
         self.billing: tuple[int, dict] = (
             200,
             {"username": "me", "credits": {"current_balance": 12.5, "currency": "USD"}},
@@ -53,6 +54,8 @@ class FakeFal:
         if request.url.host == "api.fal.ai":
             if request.url.path == "/v1/models/pricing":
                 ids = request.url.params["endpoint_id"].split(",")
+                if self.no_price & set(ids):
+                    return httpx.Response(404, json={"detail": "Not found"})
                 prices = [{"endpoint_id": e, "unit_price": self.unit_price[e], "unit": "generation", "currency": "USD"}
                           for e in ids if e in self.unit_price]  # fmt: skip
                 if request.headers["authorization"] == "Key bad":
@@ -510,3 +513,14 @@ def test_tripo_35_takes_5m_faces_only_with_detailed_geometry():
     assert info.value.kind == "unsupported"
     route.check({**base, "geometry_quality": "detailed"}, {})
     route.check({**base, "face_limit": 2_000_000}, {})
+
+
+async def test_one_endpoint_without_price_does_not_sink_the_rest():
+    fake = FakeFal()
+    fake.unit_price = {"fal-ai/trellis-2": 0.25, "tripo3d/h3.1/image-to-3d": 0.3}
+    fake.no_price = {"fal-ai/hunyuan3d-v3/text-to-3d"}
+    p = provider(fake)
+    try:
+        assert await p.fetch_prices() == fake.unit_price
+    finally:
+        await p.aclose()

@@ -21,6 +21,7 @@ van con `PUT upload_url`. La cabecera `X-Fal-Object-Lifecycle` fija cuánto dura
 from __future__ import annotations
 
 import json
+import logging
 import mimetypes
 import re
 import uuid
@@ -125,6 +126,9 @@ def extract_outputs(result: Any) -> list[dict]:
             out["preview"] = True  # vista previa de la malla, no una imagen generada aparte
         outputs.append(out)
     return outputs
+
+
+log = logging.getLogger(__name__)
 
 
 class FalProvider(Provider):
@@ -339,10 +343,26 @@ class FalProvider(Provider):
         for start in range(0, len(endpoints), 50):
             chunk = endpoints[start : start + 50]
             response = await self._api.get("/models/pricing", params={"endpoint_id": ",".join(chunk)})
+            if response.status_code == 404 and len(chunk) > 1:
+                # fal responde 404 a todo el lote si uno solo de sus endpoints no tiene precio (2026-12: Topaz
+                # video): se piden de uno en uno y se salta el que falte, para que los demás sigan al día.
+                for endpoint in chunk:
+                    one = await self._api.get("/models/pricing", params={"endpoint_id": endpoint})
+                    if one.status_code == 404:
+                        log.warning("fal.ai has no price for %s", endpoint)
+                        continue
+                    one.raise_for_status()
+                    prices.update(_usd_prices(one.json()))
+                continue
             response.raise_for_status()
-            for row in response.json().get("prices") or []:
-                if str(row.get("currency", "USD")).upper() == "USD" and isinstance(
-                    row.get("unit_price"), int | float
-                ):
-                    prices[row["endpoint_id"]] = float(row["unit_price"])
+            prices.update(_usd_prices(response.json()))
         return prices
+
+
+def _usd_prices(data: dict) -> dict[str, float]:
+    """`{endpoint_id: precio unitario}` de una respuesta de /models/pricing (solo los que van en USD)."""
+    return {
+        row["endpoint_id"]: float(row["unit_price"])
+        for row in data.get("prices") or []
+        if str(row.get("currency", "USD")).upper() == "USD" and isinstance(row.get("unit_price"), int | float)
+    }
