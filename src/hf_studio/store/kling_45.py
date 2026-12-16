@@ -1,8 +1,9 @@
-"""Kling 4.5 Preview (2026-12-14): borrador a 480p y su final a 1080p, en Higgsfield; 1080p también en fal.ai y APIMart.
+"""Kling 4.5 Preview (2026-12-14): borrador a 480p y su final a 1080p, en Higgsfield; 1080p también en fal.ai, APIMart
+y KIE.
 
 Los tres modelos (texto e imagen a video y el final que pasa un borrador a 1080p) son de Higgsfield y están escritos a
-mano en `catalog.json`; este módulo añade las rutas de fal.ai y APIMart y lo que el router y la API necesitan del
-borrador. KIE no lo tiene todavía.
+mano en `catalog.json`; este módulo añade las rutas de fal.ai, APIMart y KIE y lo que el router y la API necesitan
+del borrador.
 
 Fuentes (revisadas el 2026-12-14):
 - Higgsfield: https://open.higgsfield.ai/models/kling-video/v4.5-preview/text-to-video/playground (y
@@ -23,6 +24,13 @@ Fuentes (revisadas el 2026-12-14):
   sería un borrador sin final: APIMart solo hace aquí la versión a 1080p, como fal.ai. Tabla pública (por segundo
   de salida): `kling-v4.5-preview|1080P` 0,1985296 USD (y `|default`, la misma), `|480P` 0,0529416. Higgsfield cobra
   0,197 a 1080p: APIMart queda de respaldo.
+- KIE (revisado el 2026-12-16): https://docs.kie.ai/market/kling/v4-5-preview-text-to-video.md (e
+  `v4-5-preview-image-to-video.md`). `kling-4.5-preview/text-to-video` e `image-to-video` en `/api/v1/jobs/createTask`:
+  `prompt` (obligatorio en texto a video), `resolution` 480p o 1080p, `duration` 3 a 45 (sin ella cobra lo que dure el
+  video, hasta 30 s: se envía siempre), `aspect_ratio` (con `auto`) solo en texto a video, y `first_frame_url` y
+  `last_frame_url` en imagen a video. El audio sale siempre. Como en APIMart, su 480p no tiene final: KIE solo hace
+  aquí la versión a 1080p. Tabla pública (por segundo): «Kling 4.5 Preview, text-to-video, 1080p» 0,177 USD (y lo mismo
+  en image-to-video); 480p 0,044. Es la ruta más barata a 1080p.
 """
 
 from __future__ import annotations
@@ -46,6 +54,8 @@ FAL_RATES = {0.049, 0.197}  # tarifas publicadas por segundo: la de fal debe ser
 FAL_TEXT = "kling/v4.5-preview/text-to-video"
 FAL_IMAGE = "kling/v4.5-preview/image-to-video"
 APIMART = "kling-v4.5-preview"
+KIE_TEXT = "kling-4.5-preview/text-to-video"
+KIE_IMAGE = "kling-4.5-preview/image-to-video"
 
 
 def is_draft(model_id: str, arguments: dict[str, Any] | None) -> bool:
@@ -57,6 +67,11 @@ def is_draft(model_id: str, arguments: dict[str, Any] | None) -> bool:
 def _only_1080p(logical: dict[str, Any], hints: dict[str, Any]) -> None:
     if logical.get("resolution") != "1080p":
         raise unsupported("fal", "fal.ai drafts can't be finished here yet; 480p drafts run on Higgsfield")
+
+
+def _kie_check(logical: dict[str, Any], hints: dict[str, Any]) -> None:
+    if logical.get("resolution", "1080p") != "1080p":
+        raise unsupported("kie", "KIE's 480p can't be finished at 1080p; 480p drafts run on Higgsfield")
 
 
 def _apimart_check(logical: dict[str, Any], hints: dict[str, Any]) -> None:
@@ -113,5 +128,30 @@ def apimart() -> dict[str, Route]:
             Spec("apimart", APIMART, keep=keep, defaults=defaults,
                  rename={"image_url": "first_frame_image", "end_image_url": "last_frame_image"}),
             _apimart_price, notes=notes, check=_apimart_check,
+        ),
+    }  # fmt: skip
+
+
+def _kie_price(mode: str):
+    def price(i: dict, hints: dict, prices: dict) -> float | None:
+        return per_second(prices, f"kling 4.5 preview, {mode}, 1080p", int(i.get("duration") or 10))
+
+    return price
+
+
+def kie() -> dict[str, Route]:
+    notes = ("KIE makes the 1080p version only, always with audio; 480p drafts go to Higgsfield",)
+    keep = ("prompt", "duration", "resolution")
+    defaults = {"duration": 10}  # sin duración, KIE cobra lo que dure el video (hasta 30 s)
+    return {
+        TEXT: Route(
+            "kie", KIE_TEXT, Spec("kie", KIE_TEXT, keep=(*keep, "aspect_ratio"), defaults=defaults),
+            _kie_price("text-to-video"), notes=notes, check=_kie_check,
+        ),
+        IMAGE: Route(
+            "kie", KIE_IMAGE,
+            Spec("kie", KIE_IMAGE, keep=keep, defaults=defaults,
+                 rename={"image_url": "first_frame_url", "end_image_url": "last_frame_url"}),
+            _kie_price("image-to-video"), notes=notes, check=_kie_check,
         ),
     }  # fmt: skip

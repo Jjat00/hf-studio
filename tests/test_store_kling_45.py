@@ -1,4 +1,4 @@
-"""Kling 4.5 Preview (`store/kling_45.py`): 1080p en Higgsfield, fal.ai o APIMart, borrador a 480p y su final en
+"""Kling 4.5 Preview (`store/kling_45.py`): 1080p en Higgsfield, fal.ai, APIMart o KIE, borrador a 480p y su final en
 Sin gastar."""
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ async def test_higgsfield_quotes_the_draft_and_the_1080p_rate(env):  # noqa: F81
     fakes.hf_formula = RATES
     for resolution, rate, providers in (
         ("480p", 0.049, ["higgsfield"]),
-        ("1080p", 0.197, ["higgsfield", "apimart"]),
+        ("1080p", 0.177, ["kie", "higgsfield", "apimart"]),
     ):
         quote = (await http.post("/v1/estimate", json={
             "model": k.TEXT, "input": {"prompt": "x", "duration": 20, "resolution": resolution},
@@ -123,14 +123,15 @@ def test_apimart_makes_only_the_1080p_version():
         routes[k.IMAGE].translate({**image, "aspect_ratio": "1:1"}, frozenset({"aspect_ratio"}))
 
 
-async def test_apimart_is_the_fallback_at_1080p(env):  # noqa: F811
+async def test_kie_is_the_cheapest_at_1080p(env):  # noqa: F811
     _, http, fakes = env
     fakes.hf_formula = RATES
     quote = (await http.post("/v1/estimate", json={
         "model": k.TEXT, "input": {"prompt": "x", "duration": 10, "resolution": "1080p"},
     })).json()  # fmt: skip
-    # APIMart cobra 0,1985 por segundo y Higgsfield 0,197: APIMart queda de respaldo.
+    # KIE cobra 0,177 por segundo, Higgsfield 0,197 y APIMart 0,1985: KIE primero y APIMart de último respaldo.
     assert [(o["provider"], o["usd"]) for o in quote["options"]] == [
+        ("kie", 1.77),
         ("higgsfield", 1.97),
         ("apimart", 1.9853),
     ]
@@ -138,3 +139,27 @@ async def test_apimart_is_the_fallback_at_1080p(env):  # noqa: F811
         "model": k.TEXT, "input": {"prompt": "x", "duration": 10, "resolution": "480p"},
     })).json()  # fmt: skip
     assert [o["provider"] for o in draft["options"]] == ["higgsfield"]
+
+
+def test_kie_makes_only_the_1080p_version():
+    routes = k.kie()
+    prices = {
+        "kling 4.5 preview, text-to-video, 1080p": 0.177,
+        "kling 4.5 preview, image-to-video, 1080p": 0.177,
+    }
+    text = {"prompt": "x", "duration": 20, "resolution": "1080p", "aspect_ratio": "9:16"}
+    assert routes[k.TEXT].model == "kling-4.5-preview/text-to-video"
+    assert routes[k.TEXT].translate(text, frozenset(text)) == text
+    assert routes[k.TEXT].price(text, {}, prices) == round(20 * 0.177, 4)
+    image = {
+        "image_url": "https://cdn.test/a.png",
+        "end_image_url": "https://cdn.test/b.png",
+        "resolution": "1080p",
+    }
+    assert routes[k.IMAGE].translate(image, frozenset(image)) == {
+        "first_frame_url": "https://cdn.test/a.png", "last_frame_url": "https://cdn.test/b.png",
+        "resolution": "1080p", "duration": 10,  # siempre: sin ella KIE cobra lo que dure el video
+    }  # fmt: skip
+    routes[k.IMAGE].check(image, {})
+    with pytest.raises(ProviderError):  # su 480p no se termina en ninguna parte
+        routes[k.IMAGE].check({**image, "resolution": "480p"}, {})

@@ -80,8 +80,9 @@ misma escena en 1080p, genera bytedance/seedance-2.5-draft/final con draft_gener
 borrador (va al proveedor que lo hizo; vale 7 días en Higgsfield y KIE y 3 en APIMart; precio aproximado). Úsalo para probar
 varias versiones de una escena larga o cara antes de pagar la buena en 1080p.
 Kling 4.5 Preview (kling-video/v4.5-preview/text-to-video o image-to-video, 3 a 45 s): con resolution 480p hace un
-borrador; para la misma escena en 1080p, genera kling-video/v4.5-preview/finalize-draft con draft_generation_id = id
-de la generación del borrador (solo Higgsfield, 7 días).
+borrador (solo en Higgsfield); para la misma escena en 1080p, genera kling-video/v4.5-preview/finalize-draft con
+draft_generation_id = id de la generación del borrador (solo Higgsfield, 7 días). A 1080p directo también sale por
+fal.ai, APIMart y KIE (APIMart y KIE siempre con audio; KIE es la más barata).
 Elementos: personajes, lugares o props reutilizables con nombre, descripción y 1 a 4 imágenes (Kling 3.0 pide 2+)
 JPG/PNG. create_element los guarda; list_elements los muestra. Para usarlos, pon sus ids (el_…) en el campo
 elements de un modelo Kling 3.0 y cítalos en el prompt con @nombre (p. ej. "@zorro corre por la nieve").
