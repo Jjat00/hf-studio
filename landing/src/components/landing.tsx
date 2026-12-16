@@ -7,7 +7,7 @@ import { REPO, AUTHOR } from "@/lib/dict";
 import { SITE } from "@/lib/site";
 import { useI18n } from "./i18n";
 import { Logo } from "./logo";
-import { AudioPlayer, LoopVideo, SfxPad, VoiceCompare } from "./media";
+import { AudioPlayer, BeforeAfter, LoopVideo, SfxPad, VoiceCompare } from "./media";
 
 const M = "/media";
 
@@ -252,18 +252,15 @@ function Models() {
   );
 }
 
-const NEWS_BLOCKS = ["SCENE CONTEXT", "CHARACTERS", "LOCATION MAP", "FIRST FRAME", "CAMERA LIFE", "SHOTS", "PHYSICS", "LIGHTING", "AUDIO", "STYLE"];
-const NEWS_SHOTS = [
-  ["0:00", "0:02"],
-  ["0:02", "0:06"],
-  ["0:06", "0:10"],
-  ["0:10", "0:13"],
-  ["0:13", "0:16"],
-  ["0:16", "0:20"],
-  ["0:20", "0:23"],
-  ["0:23", "0:27"],
-  ["0:27", "0:30"],
+/** Líneas reales del prompt que sale de la skill (references/ejemplo-tormenta.md), en el inglés en que va a Kling. */
+const ANIME_SHOTS: { t: string; text: string; hit?: boolean }[] = [
+  { t: "0:06-0:10", text: "Camera races low beside REN as she runs up the legs of the red water tank; KAITO's lightning chases her…" },
+  { t: "0:13-0:16", text: "Camera static at roof level. Three impact frames: violet screen with black silhouettes…" },
+  { t: "0:20-0:23", text: "Camera at chest height, held still, total silence.", hit: true },
+  { t: "0:23-0:27", text: "Camera tracks sideways with the blow, shaking hard…" },
 ];
+const BIG = "font-[900] uppercase italic leading-[0.82] tracking-[-0.045em]";
+
 const TYPE_STYLE: Record<string, string> = {
   model: "border-white/10 bg-white/[0.06] text-fg-2",
   feature: "border-lime/20 bg-lime/10 text-lime",
@@ -297,99 +294,129 @@ function Mentions({ text }: { text: string }) {
   );
 }
 
-/** Novedades: las dos funciones más recientes con una maqueta de cómo se usan y la lista fechada de lo que llegó. */
+/** Novedades al estilo de los banners de Higgsfield: video a sangre, tipografía enorme y ejemplos reales hechos en el estudio. */
 function News() {
   const { t } = useI18n();
   const n = t.news;
   return (
     <section id="novedades" className={clsx(WRAP, "scroll-mt-6")}>
-      <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Kicker>{n.kicker}</Kicker>
-          <h2 className="headline mt-3 text-[36px] md:text-[44px]">{n.title}</h2>
-          <p className="mt-2.5 max-w-[620px] text-[16px] leading-normal text-fg-2">{n.body}</p>
+          <p className="flex items-center gap-2 font-mono text-[12.5px] tracking-[0.12em] text-lime uppercase">
+            <i className="inline-block size-2 animate-pulse rounded-full bg-lime" /> {n.updated}
+          </p>
+          <h2 className={clsx(BIG, "mt-3 text-[64px] md:text-[128px]")}>{n.title}</h2>
+          <p className="mt-4 max-w-[620px] text-[17px] leading-normal text-fg-2">{n.body}</p>
         </div>
-        <p className="flex items-center gap-2 font-mono text-[12.5px] text-fg-3">
-          <i className="inline-block size-1.5 animate-pulse rounded-full bg-lime" /> {n.updated}
-        </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <article className="flex flex-col overflow-hidden rounded-xl bg-surface-2">
-          <div className="border-b border-line bg-black/40 p-5 font-mono text-[12.5px] leading-[1.7]">
-            <p className="text-fg-2">
-              <span className="text-lime">/escena-anime</span> {n.anime.idea}
+      <div className="grid gap-4 lg:grid-cols-12">
+        {/* Kling 4.5: el clip a sangre y el nombre enorme encima. */}
+        <article className="group relative min-h-[420px] overflow-hidden rounded-2xl bg-black lg:col-span-7 lg:min-h-[520px]">
+          <LoopVideo src={`${M}/kling45-tejados.mp4`} poster={`${M}/kling45-tejados.jpg`} label="Kling 4.5 Preview" className="absolute inset-0 size-full object-cover transition-transform duration-700 group-hover:scale-[1.03]" />
+          <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.55)_0%,transparent_35%,transparent_50%,rgba(0,0,0,0.9)_100%)]" />
+          <div className="absolute top-5 left-6 flex items-center gap-2">
+            <TypeTag type="model" />
+            <span className="rounded bg-lime px-1.5 py-0.5 font-mono text-[11px] font-bold tracking-[0.04em] text-ink uppercase">{t.models.fresh}</span>
+          </div>
+          <div className="absolute inset-x-6 bottom-6">
+            <p className={clsx(BIG, "text-[76px] drop-shadow-[0_4px_24px_rgba(0,0,0,0.6)] md:text-[124px]")}>
+              Kling <span className="text-lime">4.5</span>
+              <span className="ml-3 align-top text-[22px] tracking-[0.02em] md:text-[34px]">{n.kling.sub}</span>
             </p>
-            <div className="mt-4 flex flex-wrap gap-1.5">
-              {NEWS_BLOCKS.map((b) => (
-                <span key={b} className="rounded border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-fg-2">
-                  {b}
+            <p className="mt-4 flex flex-wrap gap-2">
+              {n.kling.spec.map((x) => (
+                <span key={x} className="rounded-full border border-white/20 bg-black/40 px-3 py-1 font-mono text-[12px] text-fg backdrop-blur">
+                  {x}
                 </span>
               ))}
-            </div>
-            <div className="mt-4 flex gap-1" aria-hidden>
-              {NEWS_SHOTS.map(([a, b], i) => (
-                <span key={a} className={clsx("h-6 flex-1 rounded-[3px]", i === 6 ? "bg-white/[0.06]" : i % 2 ? "bg-lime/35" : "bg-lime/60")} title={`${a}-${b}`} />
-              ))}
-            </div>
-            <p className="mt-2 flex justify-between text-[11px] text-fg-3">
-              <span>0:00</span>
-              <span>Kling 4.5 · 480p → 1080p</span>
-              <span>0:30</span>
+            </p>
+            <p className="mt-4 max-w-[560px] font-mono text-[11.5px] leading-[1.6] text-fg-2">
+              <span className="text-lime">{n.kling.made}:</span> “{n.kling.prompt}”
             </p>
           </div>
-          <div className="flex flex-1 flex-col px-5 pt-5 pb-[22px]">
-            <p className="flex flex-wrap items-center gap-2.5">
-              <TypeTag type="skill" />
-              <span className="font-mono text-[12px] text-fg-3">{n.anime.date}</span>
+        </article>
+
+        {/* HappyWan: antes y después del mismo video. */}
+        <article className="relative min-h-[420px] overflow-hidden rounded-2xl bg-black lg:col-span-5 lg:min-h-[520px]">
+          <BeforeAfter before={`${M}/happywan-src`} after={`${M}/happywan-out`} labels={[n.happy.before, n.happy.after]} />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-[linear-gradient(180deg,transparent,rgba(0,0,0,0.92))] px-6 pt-24 pb-6">
+            <p className={clsx(BIG, "text-[46px] sm:text-[58px] md:text-[80px]")}>
+              Happy<span className="text-lime">Wan</span>
             </p>
-            <h3 className="mt-3 text-[21px] font-[650] tracking-[-0.02em]">{n.anime.title}</h3>
-            <p className="mt-2.5 text-[14.5px] leading-normal text-fg-2">{n.anime.desc}</p>
-            <a href={`${REPO}/blob/main/src/hf_studio/builtin_skills/escena-anime/SKILL.md`} className="mt-5 inline-flex items-center gap-2 text-sm font-medium text-fg-2 hover:text-fg">
+            <p className="mt-3 max-w-[420px] text-[14.5px] leading-normal text-fg-2">{n.happy.spec}</p>
+          </div>
+        </article>
+
+        {/* /escena-anime: la idea y las tomas reales que escribe la skill. */}
+        <article className="relative overflow-hidden rounded-2xl bg-[radial-gradient(120%_90%_at_100%_0%,rgba(209,254,23,0.16),transparent_55%),#0d0e10] p-6 ring-1 ring-white/10 md:p-8 lg:col-span-7">
+          <p className="flex flex-wrap items-center gap-2.5">
+            <TypeTag type="skill" />
+            <span className="font-mono text-[12px] text-fg-3">{n.anime.date}</span>
+          </p>
+          <p className={clsx(BIG, "mt-4 font-mono text-[32px] whitespace-nowrap text-lime not-italic sm:text-[44px] md:text-[72px]")}>/escena-anime</p>
+          <p className="mt-5 text-[13px] font-medium tracking-[0.08em] text-fg-3 uppercase">{n.anime.ideaLabel}</p>
+          <p className="mt-1.5 text-[22px] leading-snug font-[650] tracking-[-0.02em] md:text-[28px]">“{n.anime.idea}”</p>
+          <p className="mt-6 text-[13px] font-medium tracking-[0.08em] text-fg-3 uppercase">{n.anime.outLabel}</p>
+          <ol className="mt-2 space-y-1.5 rounded-xl bg-black/50 p-4 font-mono text-[12.5px] leading-[1.55] ring-1 ring-white/5">
+            {ANIME_SHOTS.map((s) => (
+              <li key={s.t} className={clsx("grid grid-cols-[84px_1fr] gap-3", s.hit ? "text-lime" : "text-fg-2")}>
+                <span className={s.hit ? "text-lime" : "text-fg-3"}>{s.t}</span>
+                <span>{s.text}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+            <p className="flex flex-wrap gap-2">
+              {n.anime.stats.map((x) => (
+                <span key={x} className="rounded-full bg-white/[0.07] px-3 py-1 font-mono text-[12px] text-fg">
+                  {x}
+                </span>
+              ))}
+            </p>
+            <a href={`${REPO}/blob/main/src/hf_studio/builtin_skills/escena-anime/references/ejemplo-tormenta.md`} className="inline-flex items-center gap-2 text-sm font-medium text-fg hover:text-lime">
               {n.anime.cta} <ArrowRight className="size-4" />
             </a>
           </div>
+          <p className="mt-5 max-w-[620px] text-[14.5px] leading-normal text-fg-2">{n.anime.desc}</p>
         </article>
 
-        <article className="flex flex-col overflow-hidden rounded-xl bg-surface-2">
-          <div className="space-y-3 border-b border-line bg-black/40 p-5">
-            <div className="flex items-center gap-3">
-              <span className="relative size-14 shrink-0 overflow-hidden rounded-lg bg-[linear-gradient(135deg,#2a2d32,#484e56)]">
-                <User className="absolute inset-0 m-auto size-7 text-fg-3" />
-              </span>
-              <span className="flex items-center gap-1.5 rounded-lg bg-white/[0.08] px-2.5 py-1.5 text-[13px] text-fg-2">
-                <AtSign className="size-3.5" /> {n.names.button}
-              </span>
-              <span className="flex items-center gap-1 text-[13px] text-lime">
-                <Check className="size-4" /> <Mentions text={n.names.saved} />
-              </span>
-            </div>
-            <p className="ml-auto max-w-[88%] rounded-xl rounded-br-sm bg-surface-4 px-3.5 py-2.5 text-[14px] text-fg">
-              <Mentions text={n.names.message} />
-            </p>
-            <p className="max-w-[88%] rounded-xl rounded-bl-sm bg-surface-3 px-3.5 py-2.5 text-[14px] text-fg-2">
-              <Mentions text={n.names.reply} />
-            </p>
+        {/* @nombre: la foto de Nebula se vuelve @nebula. */}
+        <article className="flex flex-col overflow-hidden rounded-2xl bg-surface-2 lg:col-span-5">
+          <div className="relative h-[300px] overflow-hidden bg-[#ecebe9]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`${M}/nebula-ref.jpg`} alt="@nebula" loading="lazy" className="absolute inset-0 size-full object-cover object-[50%_30%]" />
+            <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_45%,rgba(0,0,0,0.85))]" />
+            <span className="absolute top-4 left-4 flex items-center gap-1.5 rounded-lg bg-black/70 px-2.5 py-1.5 text-[13px] text-fg backdrop-blur">
+              <AtSign className="size-3.5" /> {n.names.button}
+            </span>
+            <p className={clsx(BIG, "absolute bottom-4 left-5 text-[64px] text-lime not-italic md:text-[84px]")}>@nebula</p>
           </div>
-          <div className="flex flex-1 flex-col px-5 pt-5 pb-[22px]">
+          <div className="flex flex-1 flex-col p-6">
             <p className="flex flex-wrap items-center gap-2.5">
               <TypeTag type="feature" />
               <span className="font-mono text-[12px] text-fg-3">{n.names.date}</span>
+              <span className="flex items-center gap-1 text-[12.5px] text-lime">
+                <Check className="size-3.5" /> <Mentions text={n.names.saved} />
+              </span>
             </p>
-            <h3 className="mt-3 text-[21px] font-[650] tracking-[-0.02em]">{n.names.title}</h3>
-            <p className="mt-2.5 text-[14.5px] leading-normal text-fg-2">{n.names.desc}</p>
+            <p className="mt-4 ml-auto max-w-[92%] rounded-xl rounded-br-sm bg-surface-4 px-3.5 py-2.5 text-[15px] text-fg">
+              <Mentions text={n.names.message} />
+            </p>
+            <h3 className="mt-5 text-[24px] font-[800] tracking-[-0.025em]">{n.names.title}</h3>
+            <p className="mt-2 text-[14.5px] leading-normal text-fg-2">{n.names.desc}</p>
           </div>
         </article>
       </div>
 
-      <ol className="mt-4 divide-y divide-line overflow-hidden rounded-xl bg-surface-2">
+      <ol className="mt-4 divide-y divide-line overflow-hidden rounded-2xl bg-surface-2">
         {n.items.map((item) => (
-          <li key={item.name} className="grid gap-x-6 gap-y-1.5 px-5 py-4 md:grid-cols-[190px_220px_1fr] md:items-baseline">
+          <li key={item.name} className="grid gap-x-6 gap-y-2 px-6 py-5 transition-colors hover:bg-white/[0.03] md:grid-cols-[180px_minmax(0,330px)_1fr] md:items-center">
             <span className="flex items-center gap-3">
               <span className="w-[52px] font-mono text-[12.5px] text-fg-3">{item.date}</span>
               <TypeTag type={item.type} />
             </span>
-            <span className="text-[16px] font-[650] tracking-[-0.01em]">{item.name}</span>
+            <span className="text-[24px] leading-tight font-[850] tracking-[-0.03em] uppercase italic md:text-[28px]">{item.name}</span>
             <span className="text-[14.5px] leading-normal text-fg-2">{item.desc}</span>
           </li>
         ))}
