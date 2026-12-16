@@ -67,11 +67,22 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Titular: Inter 650 con interletrado muy cerrado. */
+/* Titular: Inter 900 en mayúsculas cursivas y muy apretada, como los banners de modelos de Higgsfield. */
 .headline {
-  font-weight: 650;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.045em;
+  line-height: 0.88;
+}
+
+/* Título de tarjeta: la misma voz, más pequeña. */
+.card-title {
+  font-weight: 850;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .hide-scrollbar {

@@ -90,11 +90,11 @@ function Hero() {
       />
       <div className="absolute inset-0 bg-[linear-gradient(90deg,rgba(10,10,11,.96)_0%,rgba(10,10,11,.82)_32%,rgba(10,10,11,.2)_62%,rgba(10,10,11,0)_100%)] max-md:bg-[linear-gradient(0deg,rgba(10,10,11,.95)_10%,rgba(10,10,11,.55)_60%,rgba(10,10,11,.35)_100%)]" />
       <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--color-page)_0%,rgba(10,10,11,0)_28%)]" />
-      <div className={clsx(WRAP, "relative flex h-full flex-col pt-[260px] pb-20 md:justify-center md:pt-16 md:pb-10")}>
+      <div className={clsx(WRAP, "relative flex h-full flex-col pt-[260px] pb-20 md:justify-center md:pt-28 md:pb-10")}>
         <p className="mb-5 flex items-center gap-2.5 text-[15px] font-semibold md:text-[17px]">
           <Star className="size-5" /> {t.hero.eyebrow}
         </p>
-        <h1 className="headline text-[44px] leading-[0.98] tracking-[-0.045em] sm:text-[64px] lg:text-[clamp(64px,7.2vw,104px)]">
+        <h1 className="headline text-[48px] sm:text-[68px] lg:text-[clamp(64px,6.6vw,104px)]">
           {t.hero.title1}
           <span className="mt-1.5 block tracking-[-0.035em] text-lime uppercase">{t.hero.title2}</span>
         </h1>
@@ -151,7 +151,7 @@ function Stats() {
       <div className={clsx(WRAP, "grid grid-cols-2 md:grid-cols-4")}>
         {t.stats.map((s, i) => (
           <div key={s.label} className={clsx("border-line py-7", i % 2 === 1 && "border-l pl-6", i >= 2 && "max-md:border-t", i === 2 && "md:border-l md:pl-7", i === 3 && "md:pl-7")}>
-            <p className="font-mono text-[30px] font-medium tracking-[-0.02em]">{s.value}</p>
+            <p className="headline text-[48px] md:text-[64px]">{s.value}</p>
             <p className="mt-1.5 text-[14px] text-fg-3">{s.label}</p>
           </div>
         ))}
@@ -209,7 +209,7 @@ function Models() {
     <section id="modelos" className={clsx(WRAP, "scroll-mt-6")}>
       <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="headline text-[36px] md:text-[44px]">{m.title}</h2>
+          <h2 className="headline text-[52px] md:text-[88px]">{m.title}</h2>
           <p className="mt-2.5 max-w-[620px] text-[16px] leading-normal text-fg-2">{m.body}</p>
         </div>
         <a href="#capacidades" className="flex items-center gap-2 text-sm font-medium text-fg-2 hover:text-fg">
@@ -234,7 +234,7 @@ function Models() {
                 </span>
               </div>
               <div className="px-5 pt-5 pb-[22px]">
-                <p className="flex items-center gap-2.5 text-[19px] font-[650] tracking-[-0.02em]">
+                <p className="card-title flex items-center gap-2.5 text-[22px]">
                   <Bars /> {c.name}
                   {c.fresh && <span className="rounded border border-lime/20 bg-lime/10 px-1.5 py-0.5 text-[11.5px] font-semibold tracking-normal text-lime">{m.fresh}</span>}
                 </p>
@@ -259,7 +259,7 @@ const ANIME_SHOTS: { t: string; text: string; hit?: boolean }[] = [
   { t: "0:20-0:23", text: "Camera at chest height, held still, total silence.", hit: true },
   { t: "0:23-0:27", text: "Camera tracks sideways with the blow, shaking hard…" },
 ];
-const BIG = "font-[900] uppercase italic leading-[0.82] tracking-[-0.045em]";
+const BIG = "headline";
 
 const TYPE_STYLE: Record<string, string> = {
   model: "border-white/10 bg-white/[0.06] text-fg-2",
@@ -403,7 +403,7 @@ function News() {
             <p className="mt-4 ml-auto max-w-[92%] rounded-xl rounded-br-sm bg-surface-4 px-3.5 py-2.5 text-[15px] text-fg">
               <Mentions text={n.names.message} />
             </p>
-            <h3 className="mt-5 text-[24px] font-[800] tracking-[-0.025em]">{n.names.title}</h3>
+            <h3 className="card-title mt-5 text-[26px]">{n.names.title}</h3>
             <p className="mt-2 text-[14.5px] leading-normal text-fg-2">{n.names.desc}</p>
           </div>
         </article>
@@ -416,7 +416,7 @@ function News() {
               <span className="w-[52px] font-mono text-[12.5px] text-fg-3">{item.date}</span>
               <TypeTag type={item.type} />
             </span>
-            <span className="text-[24px] leading-tight font-[850] tracking-[-0.03em] uppercase italic md:text-[28px]">{item.name}</span>
+            <span className="card-title text-[24px] md:text-[28px]">{item.name}</span>
             <span className="text-[14.5px] leading-normal text-fg-2">{item.desc}</span>
           </li>
         ))}
@@ -432,7 +432,7 @@ function Tour() {
     <section id="interfaz" className={`${WRAP} scroll-mt-6`}>
       <div className="mb-8 max-w-3xl">
         <Kicker>{tour.kicker}</Kicker>
-        <h2 className="headline mt-2 text-[36px] md:text-[44px]">{tour.title}</h2>
+        <h2 className="headline mt-2 text-[52px] md:text-[88px]">{tour.title}</h2>
         <p className="mt-3 text-[17px] text-fg-2">{tour.body}</p>
       </div>
       <figure className="overflow-hidden rounded-xl border border-line bg-surface-2">
@@ -445,7 +445,7 @@ function Tour() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${M}/${c.src}.webp`} alt={c.title} loading="lazy" className="aspect-[3/2] w-full object-cover object-top" />
             <figcaption className="px-5 py-4">
-              <p className="text-[19px] font-semibold tracking-[-0.01em]">{c.title}</p>
+              <p className="card-title text-[22px]">{c.title}</p>
               <p className="mt-1.5 text-[15px] leading-snug text-fg-3">{c.desc}</p>
             </figcaption>
           </figure>
@@ -476,7 +476,7 @@ function Capabilities() {
   return (
     <section id="capacidades" className={`${WRAP} scroll-mt-6`}>
       <div className="mb-8 max-w-3xl">
-        <h2 className="headline text-[36px] md:text-[44px]">{t.caps.title}</h2>
+        <h2 className="headline text-[52px] md:text-[88px]">{t.caps.title}</h2>
         <p className="mt-3 text-[17px] text-fg-2">{t.caps.body}</p>
       </div>
       <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
@@ -493,7 +493,7 @@ function Capabilities() {
                   <img src={real ? `${M}/${real.src}.webp` : `/art/${c.art}.webp`} alt="" loading="lazy" className={cls} />
                 )}
               </div>
-              <p className="headline mt-4 text-[20px] tracking-[-0.03em]">{c.title}</p>
+              <p className="card-title mt-4 text-[21px]">{c.title}</p>
               <p className="mt-1 text-[16px] text-fg-3">{c.desc}</p>
             </div>
           );
@@ -510,7 +510,7 @@ function Spaces() {
     <section id="spaces" className={`${WRAP} scroll-mt-6`}>
       <div className="mb-8 max-w-3xl">
         <Kicker>{sp.kicker}</Kicker>
-        <h2 className="headline mt-3 text-[36px] md:text-[44px]">{sp.title}</h2>
+        <h2 className="headline mt-3 text-[52px] md:text-[88px]">{sp.title}</h2>
         <p className="mt-3 text-[17px] text-fg-2">{sp.body}</p>
       </div>
       <figure className="mx-auto max-w-[1000px] overflow-hidden rounded-xl border border-line bg-surface-2">
@@ -521,7 +521,7 @@ function Spaces() {
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {sp.points.map((pt) => (
           <div key={pt.title} className="flex flex-col rounded-xl border border-line bg-surface-2 p-5">
-            <p className="text-[18px] font-semibold tracking-[-0.01em]">{pt.title}</p>
+            <p className="card-title text-[20px]">{pt.title}</p>
             <p className="mt-1.5 text-[15px] leading-snug text-fg-3">{pt.desc}</p>
           </div>
         ))}
@@ -687,13 +687,13 @@ function Providers() {
   return (
     <section id="proveedores" className={clsx(WRAP, "scroll-mt-6")}>
       <div className="mb-10 max-w-3xl">
-        <h2 className="headline text-[36px] md:text-[44px]">{p.title}</h2>
+        <h2 className="headline text-[52px] md:text-[88px]">{p.title}</h2>
         <p className="mt-2.5 max-w-[620px] text-[16px] leading-normal text-fg-2">{p.body}</p>
       </div>
       <RouteDemo />
       <div className="grid gap-4 lg:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <div className="flex flex-col rounded-xl border border-line bg-surface-1 p-6 md:p-[34px]">
-          <h3 className="text-[24px] font-[650] tracking-[-0.025em]">{p.example}</h3>
+          <h3 className="card-title text-[28px]">{p.example}</h3>
           <p className="mt-2.5 text-[15px] leading-normal text-fg-2">{p.exampleBody}</p>
           <table className="mt-6 w-full border-collapse font-mono text-[13.5px]">
             <thead>
@@ -721,7 +721,7 @@ function Providers() {
           <p className="mt-auto pt-6 text-[15px] font-semibold text-lime">{p.saves}</p>
         </div>
         <div className="rounded-xl border border-line bg-surface-1 p-6 md:p-[34px]">
-          <h3 className="text-[24px] font-[650] tracking-[-0.025em]">{p.mcp.title}</h3>
+          <h3 className="card-title text-[28px]">{p.mcp.title}</h3>
           <p className="mt-2.5 text-[15px] leading-normal text-fg-2">{p.mcp.body}</p>
           <pre className="thin-scrollbar mt-6 overflow-x-auto rounded-[10px] border border-line bg-[#0c0c0d] px-6 py-5 font-mono text-[13.5px] leading-[1.85] text-fg-2">
             <span className="text-fg-3">{p.mcp.install}</span>
@@ -743,7 +743,7 @@ function Providers() {
       <div className="mt-4 grid gap-x-8 gap-y-6 border-t border-line pt-8 sm:grid-cols-2 lg:grid-cols-3">
         {p.points.map((pt) => (
           <div key={pt.title}>
-            <p className="text-[16px] font-semibold tracking-[-0.01em]">{pt.title}</p>
+            <p className="card-title text-[18px]">{pt.title}</p>
             <p className="mt-1.5 text-[14.5px] leading-normal text-fg-3">{pt.desc}</p>
           </div>
         ))}
@@ -764,7 +764,7 @@ function Feats() {
   return (
     <section className={WRAP}>
       <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-        <h2 className="headline text-[36px] md:text-[44px]">{f.title}</h2>
+        <h2 className="headline text-[52px] md:text-[88px]">{f.title}</h2>
         <a href="#todo" className="flex items-center gap-2 text-sm font-medium text-fg-2 hover:text-fg">
           {f.all} <ArrowRight className="size-4" />
         </a>
@@ -785,7 +785,7 @@ function Feats() {
               </div>
               <div className="px-6 pt-5 pb-6">
                 <Kicker>{it.k}</Kicker>
-                <h3 className="mt-2 text-[24px] font-[650] tracking-[-0.03em]">{it.title}</h3>
+                <h3 className="card-title mt-2 text-[28px]">{it.title}</h3>
                 <p className="mt-2 text-[14.5px] leading-normal text-fg-2">{it.desc}</p>
               </div>
             </a>
@@ -800,7 +800,7 @@ function Card({ title, body, children, className }: { title: string; body: strin
   return (
     <div className={clsx("flex flex-col gap-4 rounded-xl border border-line bg-surface-2 p-6", className)}>
       <div>
-        <p className="text-[20px] font-semibold tracking-[-0.01em]">{title}</p>
+        <p className="card-title text-[22px]">{title}</p>
         <p className="mt-1 text-[15px] leading-snug text-fg-3">{body}</p>
       </div>
       {children}
@@ -816,7 +816,7 @@ function Audio() {
     <section id="audio" className={`${WRAP} scroll-mt-6`}>
       <div className="mb-8 max-w-3xl">
         <Kicker>{a.kicker}</Kicker>
-        <h2 className="headline mt-2 text-[36px] md:text-[44px]">{a.title}</h2>
+        <h2 className="headline mt-2 text-[52px] md:text-[88px]">{a.title}</h2>
         <p className="mt-3 text-[17px] text-fg-2">{a.body}</p>
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
@@ -886,8 +886,8 @@ function Agents() {
           <div className="relative flex h-full flex-col justify-between gap-8 p-8 md:p-10">
             <div>
               <Kicker>{g.kicker}</Kicker>
-              <p className="headline mt-3 text-[44px] leading-none md:text-[60px]">{g.title1}</p>
-              <p className="headline text-[44px] leading-none text-lime md:text-[60px]">{g.title2}</p>
+              <p className="headline mt-3 text-[52px] md:text-[76px]">{g.title1}</p>
+              <p className="headline text-[52px] text-lime md:text-[76px]">{g.title2}</p>
               <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-white/85">{g.body}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -965,7 +965,7 @@ function More() {
   const shots = ["ui-estudio-imagen", "ui-modelos", "ui-casos-de-uso"];
   return (
     <section id="todo" className={`${WRAP} scroll-mt-6`}>
-      <h2 className="headline mb-8 text-[36px] md:text-[44px]">{t.more.title}</h2>
+      <h2 className="headline mb-8 text-[52px] md:text-[88px]">{t.more.title}</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {t.more.items.map((m) => {
           const Icon = MORE_ICONS[m.icon as keyof typeof MORE_ICONS];
@@ -973,7 +973,7 @@ function More() {
             <div key={m.title} className="flex min-h-[170px] flex-col rounded-xl border border-line bg-surface-2 p-5 transition-colors hover:border-line-2 hover:bg-surface-3">
               <Icon className="size-6" strokeWidth={2.2} />
               <div className="mt-auto pt-6">
-                <p className="text-[19px] font-semibold tracking-[-0.01em]">{m.title}</p>
+                <p className="card-title text-[22px]">{m.title}</p>
                 <p className="mt-1.5 text-[15px] leading-snug text-fg-3">{m.desc}</p>
               </div>
             </div>
@@ -1003,7 +1003,7 @@ function Ways() {
     <section id="formas" className={`${WRAP} scroll-mt-6`}>
       <div className="max-w-3xl">
         <Kicker>{t.ways.kicker}</Kicker>
-        <h2 className="headline mt-2 text-[36px] md:text-[44px]">{t.ways.title}</h2>
+        <h2 className="headline mt-2 text-[52px] md:text-[88px]">{t.ways.title}</h2>
         <p className="mt-3 text-[17px] leading-relaxed text-fg-2">{t.ways.body}</p>
       </div>
       <div className="mt-8 grid gap-4 md:grid-cols-3">
@@ -1020,7 +1020,7 @@ function Ways() {
                   {soon ? t.ways.soon : t.ways.available}
                 </span>
               </div>
-              <h3 className="mt-5 text-[22px] font-semibold">{w.title}</h3>
+              <h3 className="card-title mt-5 text-[26px]">{w.title}</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-fg-2">{w.desc}</p>
               <ul className="mt-5 grid gap-2">
                 {w.points.map((p) => (
@@ -1054,7 +1054,7 @@ function Start() {
       <div className="grid gap-8 rounded-xl border border-line bg-surface-1 p-6 md:p-10 lg:grid-cols-2 [&>*]:min-w-0">
         <div>
           <Kicker>{t.start.kicker}</Kicker>
-          <h2 className="headline mt-2 text-[36px] md:text-[44px]">{t.start.title}</h2>
+          <h2 className="headline mt-2 text-[52px] md:text-[88px]">{t.start.title}</h2>
           <p className="mt-3 text-[17px] leading-relaxed text-fg-2">{t.start.body}</p>
           <ul className="mt-6 grid gap-2 sm:grid-cols-2">
             {t.start.reqs.map((r) => (
@@ -1104,7 +1104,7 @@ function Footer() {
         <div className="absolute inset-0 bg-[linear-gradient(0deg,var(--color-page)_0%,rgba(10,10,11,.2)_40%,rgba(10,10,11,.2)_60%,var(--color-page)_100%)]" />
         <div className={clsx(WRAP, "relative flex flex-col items-center text-center")}>
           <Star className="size-9 text-lime" fill="currentColor" />
-          <h2 className="headline mt-5 text-[40px] tracking-[-0.045em] md:text-[64px]">{t.footer.title}</h2>
+          <h2 className="headline mt-5 text-[48px] md:text-[84px]">{t.footer.title}</h2>
           <p className="mt-3.5 max-w-xl text-[16px] leading-normal text-fg-2">{t.footer.body}</p>
           <div className="mt-9 flex flex-wrap justify-center gap-3">
             <a href={REPO} className={BTN_W}>
