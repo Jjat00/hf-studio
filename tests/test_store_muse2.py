@@ -1,0 +1,93 @@
+"""Muse Image 2 y Muse Video 2 de Meta en APIMart y fal.ai (`store/muse2.py`). Sin gastar créditos."""
+
+from __future__ import annotations
+
+import pytest
+
+from hf_studio import store
+from hf_studio.catalog import get_catalog
+from hf_studio.providers import ProviderError
+from hf_studio.providers.apimart import APIMartProvider
+from hf_studio.store import muse2 as m
+from tests.test_routes import _prices, route_of, sample
+
+IMG, VID = "https://cdn.test/a.png", "https://cdn.test/a.mp4"
+APIMART, FAL = _prices("apimart"), _prices("fal")
+
+
+def body(provider: str, model_id: str, **extra) -> dict:
+    return route_of(provider, model_id).translate({**sample(model_id), **extra})
+
+
+def refused(provider: str, model_id: str, **extra) -> None:
+    with pytest.raises(ProviderError) as info:
+        body(provider, model_id, **extra)
+    assert info.value.kind == "unsupported"
+
+
+def test_models_routes_and_old_ids():
+    ids = {x["id"] for x in m.MODELS}
+    assert ids == {m.T2I, m.EDIT, m.T2V, m.I2V, m.R2V, m.V2V, m.CONTINUE}
+    assert set(m.apimart()) == {m.T2I, m.EDIT, m.T2V, m.I2V, m.R2V}
+    assert set(m.fal()) == ids
+    assert all(store.models()[i]["store"] for i in ids)
+    assert APIMartProvider._submit_path("muse-image-2-ext") == "/v1/images/generations"
+    assert APIMartProvider._submit_path("muse-video-2-ext") == "/v1/videos/generations"
+    # Los ids de Muse 1 (APIMart los sirve ya con Muse 2) siguen funcionando
+    assert get_catalog().get("muse/muse-image/edit")["id"] == m.EDIT
+    assert get_catalog().get("muse/muse-video/reference-to-video")["id"] == m.R2V
+
+
+def test_image_bodies_and_prices():
+    assert body("apimart", m.T2I, prompt="a fox") == {
+        "prompt": "a fox",
+        "aspect_ratio": "1:1",
+        "resolution": "1K",
+        "n": 1,
+    }
+    assert route_of("apimart", m.T2I).price(sample(m.T2I), {}, APIMART) == 0.0048
+    assert route_of("apimart", m.T2I).price({**sample(m.T2I), "resolution": "2K"}, {}, APIMART) == 0.0072
+    out = body("apimart", m.EDIT)
+    assert "aspect_ratio" not in out and out["image_urls"]  # auto sigue a las referencias
+    refused("apimart", m.T2I, num_images=2)  # APIMart hace una por tarea: varias van a fal.ai
+    assert body("fal", m.T2I, num_images=3)["num_images"] == 3
+    assert route_of("fal", m.T2I).price({**sample(m.T2I), "num_images": 3}, {}, FAL) == 0.03
+    refused("fal", m.T2I, resolution="2K")
+
+
+def test_video_bodies():
+    assert body("apimart", m.T2V, prompt="waves") == {
+        "prompt": "waves", "duration": 5, "aspect_ratio": "16:9", "resolution": "720p", "n": 1,
+    }  # fmt: skip
+    i2v = body("apimart", m.I2V, image_url=IMG)
+    assert i2v["image_urls"] == [IMG] and i2v["generation_type"] == "frame" and "image_url" not in i2v
+    assert body("apimart", m.R2V, image_urls=[IMG])["generation_type"] == "reference"
+    refused("apimart", m.R2V, image_urls=[IMG], audio_urls=["https://cdn.test/a.mp3"])
+    fal_r2v = body("fal", m.R2V, image_urls=[IMG], audio_urls=["https://cdn.test/a.mp3"])
+    assert fal_r2v["reference_image_urls"] == [IMG] and fal_r2v["reference_audio_urls"]
+    assert body("fal", m.V2V, video_urls=[VID])["video_urls"] == [VID]
+    assert "aspect_ratio" not in body("fal", m.CONTINUE, video_url=VID)
+
+
+def test_video_prices():
+    apimart = route_of("apimart", m.T2V)
+    assert apimart.price({**sample(m.T2V), "duration": 10}, {}, APIMART) == 0.12  # 0,012 USD/s
+    fal = route_of("fal", m.T2V)
+    assert fal.price({**sample(m.T2V), "duration": 10}, {}, FAL) == 0.8  # 0,08 USD/s publicado
+    v2v = route_of("fal", m.V2V)
+    logical = {**sample(m.V2V), "duration": 5}
+    assert v2v.price(logical, {}, FAL) is None  # falta la duración del video de entrada
+    assert v2v.price(logical, {"input_video_seconds": 5}, FAL) == 0.8
+    cont = route_of("fal", m.CONTINUE)
+    assert (
+        cont.price({**sample(m.CONTINUE), "duration": 5}, {"input_video_seconds": 60}, FAL) == 2.8
+    )  # 30 + 5 s
+    assert fal.price(sample(m.T2V), {}, {}) is None  # sin precio de fal para el endpoint
+
+
+def test_warns_when_the_uploaded_references_weigh_more_than_11_mb():
+    for mid in m.apimart():
+        route = route_of("apimart", mid)
+        route.check(sample(mid), {"input_image_bytes": 11 * 1024 * 1024})
+        with pytest.raises(ProviderError, match="11 MB"):
+            route.check(sample(mid), {"input_image_bytes": 28 * 1024 * 1024})

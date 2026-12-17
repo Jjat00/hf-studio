@@ -28,6 +28,10 @@ const LEGACY_MODELS: Record<string, string> = {
   "higgsfiled/genjutsu/object-swap/v1.0": "higgsfield/genjutsu/object-swap/v1.0",
   "bytedance/seedream-5.0-pro/text-to-image": "bytedance/seedream/v5.0/pro/text-to-image",
   "bytedance/seedream-5.0-pro/edit": "bytedance/seedream/v5.0/pro/edit",
+  "muse/muse-image/text-to-image": "meta/muse-image-2/text-to-image",
+  "muse/muse-image/edit": "meta/muse-image-2/edit",
+  "muse/muse-video/text-to-video": "meta/muse-video-2/text-to-video",
+  "muse/muse-video/reference-to-video": "meta/muse-video-2/reference-to-video",
 };
 
 /** Modelos por id, incluidos los ids viejos de `LEGACY_MODELS`. */

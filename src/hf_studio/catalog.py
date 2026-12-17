@@ -22,6 +22,11 @@ ALIASES = {
     # Seedream 5.0 Pro era modelo de tienda hasta que Higgsfield lo publicó (2026-11-19).
     "bytedance/seedream-5.0-pro/text-to-image": "bytedance/seedream/v5.0/pro/text-to-image",
     "bytedance/seedream-5.0-pro/edit": "bytedance/seedream/v5.0/pro/edit",
+    # Muse Image y Muse Video de APIMart pasaron a ser Muse 2 con los mismos ids (2026-12-17): `store/muse2.py`.
+    "muse/muse-image/text-to-image": "meta/muse-image-2/text-to-image",
+    "muse/muse-image/edit": "meta/muse-image-2/edit",
+    "muse/muse-video/text-to-video": "meta/muse-video-2/text-to-video",
+    "muse/muse-video/reference-to-video": "meta/muse-video-2/reference-to-video",
 }
 
 
