@@ -1,5 +1,6 @@
 "use client";
 
+import clsx from "clsx";
 import { Clapperboard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
@@ -11,7 +12,8 @@ import type { ProjectSummary } from "@/lib/types";
  * Dónde está una generación en Cinema Studio (proyecto › carpeta) y su «Mover a…», para el visor. Las teclas y los
  * clics no salen de aquí: el visor usa las flechas para pasar de una salida a otra y el clic en el fondo lo cierra.
  */
-export function CreationPlace({ generationId }: { generationId: string }) {
+/** `inline`: dentro de una fila del visor; sin él, flota abajo a la izquierda (el Lightbox). */
+export function CreationPlace({ generationId, inline = false }: { generationId: string; inline?: boolean }) {
   const { t } = useI18n();
   const p = t.projects;
   const [place, setPlace] = useState<MoveTarget | null>(null);
@@ -51,7 +53,10 @@ export function CreationPlace({ generationId }: { generationId: string }) {
     <div
       onClick={(e) => e.stopPropagation()}
       onKeyDown={(e) => e.stopPropagation()}
-      className="absolute bottom-3 left-3 z-10 flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-2 rounded-xl bg-surface-2/90 p-1.5 pl-3 text-sm text-fg-2"
+      className={clsx(
+        "flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center gap-2 rounded-xl bg-surface-2/90 p-1.5 pl-3 text-sm text-fg-2",
+        !inline && "absolute bottom-3 left-3 z-10",
+      )}
     >
       <Clapperboard className="size-4 shrink-0" />
       <span className="min-w-0 truncate">

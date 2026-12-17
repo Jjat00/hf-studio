@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { NameCreation, type NameSource } from "@/components/elements/name-creation";
 import { useI18n } from "@/components/i18n-provider";
+import { CreationPlace } from "@/components/projects/creation-place";
 import { outputSrc } from "@/lib/studio";
 import type { Output } from "@/lib/types";
 import { ModelViewer } from "./model-3d";
@@ -28,6 +29,8 @@ export function MediaViewer({ items, start, onClose }: { items: ViewerItem[]; st
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // Escribiendo un nombre o eligiendo carpeta, las flechas son del campo, no del visor.
+      if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select")) return;
       if (e.key === "Escape") onClose();
       else if (e.key === "ArrowRight" && count) setCurrent(items[(index + 1) % count].key);
       else if (e.key === "ArrowLeft" && count) setCurrent(items[(index - 1 + count) % count].key);
@@ -114,10 +117,13 @@ export function MediaViewer({ items, start, onClose }: { items: ViewerItem[]; st
         )}
       </div>
       {caption && (
-        <p className="mx-auto line-clamp-3 max-w-3xl px-4 py-4 text-center text-sm text-white/70" onClick={(e) => e.stopPropagation()}>
+        <p className="mx-auto line-clamp-3 max-w-3xl px-4 pt-4 text-center text-sm text-white/70" onClick={(e) => e.stopPropagation()}>
           {caption}
         </p>
       )}
+      <div className="flex justify-center px-4 py-3">
+        {item.source && <CreationPlace key={item.source.generationId} generationId={item.source.generationId} inline />}
+      </div>
     </div>,
     document.body,
   );
