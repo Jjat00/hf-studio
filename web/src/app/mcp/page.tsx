@@ -55,6 +55,7 @@ const TOOLS = [
   "create_element",
   "delete_element",
   "resolve_mentions",
+  "find_output",
   "list_spaces",
   "get_space",
   "create_space",

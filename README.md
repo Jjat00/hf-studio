@@ -6,7 +6,7 @@
 [![M8ven Score](https://m8ven.ai/badge/mcp/jjat00/hf-studio)](https://m8ven.ai/mcp/jjat00/hf-studio)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
-[![MCP](https://img.shields.io/badge/MCP-95%20tools-8A2BE2.svg)](#connect-your-agents-mcp)
+[![MCP](https://img.shields.io/badge/MCP-96%20tools-8A2BE2.svg)](#connect-your-agents-mcp)
 
 [Español](README.es.md) · **English** · [Website and examples](https://hf-studio.jjato.com)
 
@@ -349,14 +349,14 @@ touched. If the agent already has `hf-studio`, `connect` stops: remove it first 
 server is `uv run --directory /absolute/path/to/hf-studio hf-studio mcp` with `HF_STUDIO_URL=http://127.0.0.1:8787`
 and `HF_STUDIO_TOKEN=hfs_…` in its environment.
 
-Tools (95). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+Tools (96). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`), and the ones that spend credits say so in their title, so clients can warn you before calling them.
 
 | Group | Tools |
 | --- | --- |
 | Models | `find_models`, `get_model`, `recommend_models`, `list_styles`, `list_model_options` |
 | Generate | `upload_media`, `list_uploads`, `delete_upload`, `estimate_cost`, `generate`, `generate_batch` |
-| Tracking | `get_generation`, `wait_generations`, `show_generations`, `list_generations`, `list_approvals`, `cancel_generation`, `download_outputs`, `approve_fallback` |
+| Tracking | `find_output`, `get_generation`, `wait_generations`, `show_generations`, `list_generations`, `list_approvals`, `cancel_generation`, `download_outputs`, `approve_fallback` |
 | Library | `favorite_generations`, `hide_generations`, `delete_generation` |
 | Providers and spend | `providers_status`, `get_usage` |
 | Presets | `list_presets`, `run_preset`, `save_preset`, `delete_preset` |
@@ -444,7 +444,8 @@ Every `/v1` route requires `Authorization: Bearer hfs_…`. Interactive docs at 
 | GET/POST/PATCH/DELETE | `/v1/projects` · `/v1/projects/{id}` | Cinema Studio projects, each with its `folders`; `project_id` (and `folder_id`) in `/v1/generations` saves there |
 | GET/POST | `/v1/projects/{id}/shots` | Shot list: read it, or create and update shots (`element_ids` take `@name`); `shot_id` and `shot_role` (`take` or `board`) in `/v1/generations` file the generation under its shot |
 | GET/POST/PATCH/DELETE | `/v1/projects/{id}/documents` · `/v1/documents/{id}` | Markdown documents (script, bible, breakdown); `PATCH` takes the `base_version` read |
-| GET | `/v1/generations/{id}?wait=60` | Status; waits up to N s for a terminal state |
+| GET | `/v1/generations/{id}?wait=60` | Status; waits up to N s for a terminal state. Every output has a short `ref` (`a3f2c1-2`, shown on each result in the UI) and `{id}` may be that reference |
+| GET | `/v1/outputs/{ref}` | The output a short reference names (`a3f2c1-2`): generation, output index, URL, prompt, project and folder |
 | GET | `/v1/generations?ids=a,b&wait=60` | History, or wait for several to finish |
 | POST | `/v1/generations/batch` | Several generations; `dry_run` returns cost per item and total |
 | POST | `/v1/generations/{id}/cancel` | Only in `pending`/`queued` |

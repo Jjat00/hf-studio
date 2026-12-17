@@ -45,6 +45,8 @@ owner's credits.
 - Every tool that starts a paid run needs a single-use `quote_id` (15 min) from quoting the exact same request. Paid tools say
   "spends credits" in their title. Never pass `confirm_unknown_cost=True` unless the user explicitly accepts an
   unknown price.
+- Every output has a short `ref` (`a3f2c1-2`) that the UI shows on each image and video: name results by it, and
+  when the user picks one ("I'll take a3f2c1-2"), `find_output` gives its generation id and output index.
 - After an ambiguous error, check `list_generations` before calling `generate` again, and reuse the same
   `idempotency_key` when retrying.
 - Before generating a sound, search `list_sounds`: reusing one is free.

@@ -23,7 +23,7 @@ const es = {
   stats: [
     { value: "350", label: "modelos de video, imagen y 3D" },
     { value: "4", label: "proveedores, el más barato primero" },
-    { value: "95", label: "herramientas MCP para tus agentes" },
+    { value: "96", label: "herramientas MCP para tus agentes" },
     { value: "$0", label: "de suscripción" },
   ],
   news: {
@@ -302,7 +302,7 @@ const en: Dict = {
   stats: [
     { value: "350", label: "video, image and 3D models" },
     { value: "4", label: "providers, cheapest first" },
-    { value: "95", label: "MCP tools for your agents" },
+    { value: "96", label: "MCP tools for your agents" },
     { value: "$0", label: "subscription" },
   ],
   news: {
