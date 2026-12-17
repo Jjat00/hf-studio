@@ -13,7 +13,8 @@ owner's credits.
 2. No key is required on its own: HF Studio needs **at least one, from any provider**. `HF_API_KEY` (Higgsfield,
    format `KEY_ID:KEY_SECRET`, from https://console.higgsfield.ai), `APIMART_API_KEY` or `KIE_API_KEY` generate
    images and video (with several, each generation goes to the cheapest; `uv run hf-studio providers` shows them);
-   `FAL_KEY` (fal.ai) adds 3D models (GLB from an image or a text) and Ideogram 4.6, and generates nothing else for now;
+   `FAL_KEY` (fal.ai) adds 3D models (GLB from an image or a text), Ideogram 4.6, Kling 4.5 Preview and Meta's Muse 2
+   (Muse Video 2's video to video and continue video run only there);
    `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart, KIE or
    fal.ai that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
    Spaces. **Ask the user which keys they have; never invent, print or commit them.** They go in `.env` (created
