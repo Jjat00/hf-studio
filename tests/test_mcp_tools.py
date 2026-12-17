@@ -83,6 +83,7 @@ TOOLS = {
     "move_generations": (False, False, True, False),
     "list_shots": (False, False, True, False),  # al leer pone al día el estado de las tomas
     "update_shot": (False, True, True, False),  # reemplaza notas y veredicto
+    "upsert_shots": (False, False, True, False),  # misma escena y número: actualiza, no duplica
     "list_documents": READ,
     "get_document": READ,
     "create_document": (False, False, False, False),
@@ -206,6 +207,7 @@ READS = [
      "/v1/skills/escena-anime/files/references/ejemplo-tormenta.md", None),
     (lambda: mcp_server.get_element("el_1"), "POST", "/v1/elements/el_1/urls", None),
     (lambda: mcp_server.resolve_mentions("m", {"prompt": "@jake"}), "POST", "/v1/elements/resolve", None),
+    (lambda: mcp_server.upsert_shots("p1", [{"number": "1"}]), "POST", "/v1/projects/p1/shots", None),
 ]  # fmt: skip
 
 

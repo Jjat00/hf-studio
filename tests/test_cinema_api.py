@@ -1,11 +1,12 @@
-"""Cinema Studio desde fuera (Codex, scripts): elementos por nombre y @nombre resuelto por el servidor."""
+"""Cinema Studio desde fuera (Codex, scripts): elementos por nombre, @nombre resuelto por el servidor y lista de
+tomas escrita por API, con las generaciones anotadas en su toma."""
 
 from __future__ import annotations
 
 from hf_studio import mentions
 
 from .test_elements import create
-from .test_routing import env  # noqa: F401  (fixture)
+from .test_routing import T2V, VIDEO, env  # noqa: F401  (fixture)
 
 CINEMA = "higgsfield/cinema-studio/4.0"
 SCHEMA = {"properties": {"prompt": {"type": "string"}, "image_urls": {"type": "array", "maxItems": 4}}}
@@ -57,3 +58,35 @@ async def test_elements_by_name_and_resolved_by_the_server(env):  # noqa: F811
     assert body["input"]["prompt"] == "hero fox <<<image_1>>> jumps"
     assert len(body["input"]["image_urls"]) == 2 and body["elements"][0]["id"] == made["id"]
     assert (await http.post("/v1/elements/resolve", json={"model": "nope", "input": {}})).status_code == 404
+
+
+async def test_shots_written_by_api_with_element_names_and_linked_generations(env):  # noqa: F811
+    _, http, _ = env
+    fox = (await create(http, name="hero_fox")).json()
+    project = (await http.post("/v1/projects", json={"name": "Corto"})).json()
+    url = f"/v1/projects/{project['id']}/shots"
+    r = await http.post(url, json={"shots": [
+        {"scene": "1", "number": "1A", "purpose": "Intro", "shot_size": "WS", "element_ids": ["@hero_fox"],
+         "model_id": T2V, "prompt": "@hero_fox wakes up"},
+        {"scene": "1", "number": "1B", "purpose": "Close", "shot_size": "CU"},
+    ]})  # fmt: skip
+    assert r.status_code == 200, r.text
+    shots = r.json()["shots"]
+    assert [s["number"] for s in shots] == ["1A", "1B"] and shots[0]["element_ids"] == [fox["id"]]
+    # Misma escena y número: se actualiza, no se duplica.
+    again = await http.post(url, json={"shots": [{"scene": "1", "number": "1B", "notes": "slower"}]})
+    assert again.json()["shots"][0]["id"] == shots[1]["id"]
+    assert len((await http.get(url)).json()["shots"]) == 2
+    bad = await http.post(url, json={"shots": [{"number": "2", "element_ids": ["@nobody"]}]})
+    assert bad.status_code == 422 and bad.json()["error"]["code"] == "invalid_shot"
+
+    job = await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 0.71,
+                                                   "shot_id": shots[0]["id"]})  # fmt: skip
+    assert job.status_code == 202, job.text
+    assert job.json()["project_id"] == project["id"]
+    shot = (await http.get(url)).json()["shots"][0]
+    assert shot["take_job_ids"] == [job.json()["id"]] and shot["status"] == "generating"
+    other = (await http.post("/v1/projects", json={"name": "Otro"})).json()
+    wrong = await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 0.71,
+                                                     "shot_id": shots[0]["id"], "project_id": other["id"]})  # fmt: skip
+    assert wrong.json()["error"]["code"] == "shot_not_in_project"

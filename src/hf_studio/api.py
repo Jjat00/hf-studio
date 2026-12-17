@@ -282,6 +282,14 @@ class GenerationIn(BaseModel):
     )
     project_id: str | None = Field(None, max_length=36, description="Proyecto donde se guarda (opcional)")
     folder_id: str | None = Field(None, max_length=36, description="Carpeta del proyecto (opcional)")
+    shot_id: str | None = Field(
+        None,
+        max_length=36,
+        description="Toma del proyecto a la que pertenece (opcional; implica su proyecto)",
+    )
+    shot_role: Literal["take", "board"] = Field(
+        "take", description="take: una toma de video de la toma; board: su fotograma de storyboard"
+    )
 
 
 class OutputSource(BaseModel):
@@ -517,6 +525,15 @@ class ProposalJobIn(BaseModel):
 class ResolveIn(BaseModel):
     model: str = Field(description="ID del modelo que va a recibir la entrada")
     input: dict[str, Any] = Field(description="Entrada del modelo con @nombre en el prompt")
+
+
+class ShotsIn(BaseModel):
+    shots: list[dict[str, Any]] = Field(
+        min_length=1,
+        max_length=60,
+        description="Tomas: shot_id (para cambiar una), scene, number, order, purpose, shot_size, duration_s, "
+        "screen_direction, element_ids (el_… o @nombre), model_id, params, prompt, notes, status",
+    )
 
 
 class ShotPatch(BaseModel):
@@ -1323,6 +1340,11 @@ def create_app(
     ) -> JSONResponse:
         model = check_input(catalog, body.model, body.input)
         project_id, folder_id = await check_place(session, owner, body.project_id, body.folder_id)
+        shot = await get_owned_shot(session, owner, body.shot_id) if body.shot_id else None
+        if shot is not None:
+            if project_id and project_id != shot.project_id:
+                raise ServiceError(422, "shot_not_in_project", "The shot belongs to another project")
+            project_id = shot.project_id
         # Un reintento con la misma Idempotency-Key devuelve el trabajo ya creado antes de volver a cotizar o
         # resolver medios: un elemento borrado o un precio nuevo no lo convierten en otra petición (revisión 43).
         digest = request_digest(model["id"], body.input, body.keep_source_audio, body.provider)
@@ -1353,6 +1375,9 @@ def create_app(
         )
         if created and project_id:
             job.project_id, job.folder_id = project_id, folder_id
+            if shot is not None:
+                await link_shot_jobs(session, project_id, {"shots": [{"shot_id": shot.id, "role": body.shot_role}]},
+                                     [(0, job.id)])  # fmt: skip
             await session.commit()
         if created:
             request.app.state.worker.wake()
@@ -2972,6 +2997,67 @@ def create_app(
         await get_owned_project(session, owner, shot.project_id)
         return shot
 
+    async def element_ids_by_name(session: AsyncSession, refs: list[str]) -> list[str]:
+        """`element_ids` de una toma: acepta ids `el_…`, `@nombre` o `nombre`; uno que no existe es un 422."""
+        out: list[str] = []
+        for ref in refs:
+            ref = ref.strip()
+            if not is_element_id(ref):
+                name = ref.lstrip("@").lower()
+                found = await session.scalar(
+                    select(Element.id).where(Element.name == name, Element.deleted_at.is_(None))
+                )
+                if found is None:
+                    raise dr.DirectorError(f"No element named @{name}; list_elements shows them")
+                ref = found
+            if ref not in out:
+                out.append(ref)
+        await check_element_ids(session, out)
+        return out
+
+    async def write_shots(session: AsyncSession, pid: str, raw: Any) -> tuple[list[Shot], list[str]]:
+        """Crea o cambia tomas de un proyecto (por `shot_id`, o por escena y número) y hace commit. La usan el AI
+        Director (`upsert_shots`) y `POST /v1/projects/{id}/shots`. Errores de datos: `DirectorError`."""
+        if not isinstance(raw, list) or not 1 <= len(raw) <= dr.MAX_SHOTS:
+            raise dr.DirectorError(f"`shots` takes 1 to {dr.MAX_SHOTS} shots")
+        catalog = get_catalog()
+        warnings: list[str] = []
+        rows = list(await session.scalars(select(Shot).where(Shot.project_id == pid)))
+        by_id = {r.id: r for r in rows}
+        by_number = {(r.scene, r.number): r for r in rows if r.number}
+        touched: list[Shot] = []
+        for item in raw:
+            fields = dr.shot_fields(item, partial=True)
+            if "element_ids" in fields:
+                fields["element_ids"] = await element_ids_by_name(session, fields["element_ids"])
+            shot_id = item.get("shot_id") if isinstance(item, dict) else None
+            if shot_id:
+                shot = by_id.get(shot_id)
+                if shot is None:
+                    raise dr.DirectorError(f"Unknown shot {shot_id!r}; call get_shot_list")
+            else:
+                key = (fields.get("scene", "1"), fields.get("number"))
+                shot = by_number.get(key) if key[1] else None
+            if fields.get("model_id") and not catalog.get(fields["model_id"]):
+                warnings.append(f"Unknown model {fields['model_id']!r}; use find_models")
+            if shot is None:
+                if len(rows) >= dr.MAX_SHOTS_PER_PROJECT:
+                    raise dr.DirectorError(f"A project holds up to {dr.MAX_SHOTS_PER_PROJECT} shots")
+                full = {**dr.shot_fields(item), **fields}
+                full.setdefault("order", 1 + sum(1 for r in rows if r.scene == full["scene"]))
+                shot = Shot(project_id=pid, **full)
+                session.add(shot)
+                rows.append(shot)
+                if shot.number:
+                    by_number[(shot.scene, shot.number)] = shot
+            else:
+                for key, value in fields.items():
+                    setattr(shot, key, value)
+                shot.updated_at = utcnow()
+            touched.append(shot)
+        await session.commit()
+        return touched, warnings
+
     async def get_owned_document(
         session: AsyncSession, owner: ApiClient, document_id: str
     ) -> ProjectDocument:
@@ -3029,6 +3115,21 @@ def create_app(
         """Lista de tomas del proyecto en orden, con sus generaciones (storyboard, tomas y la elegida)."""
         project = await get_owned_project(session, owner, project_id)
         return {"shots": await shot_views(session, await project_shots(session, project.id))}
+
+    @app.post("/v1/projects/{project_id}/shots", tags=["proyectos"])
+    async def upsert_shots_route(project_id: str, body: ShotsIn, session: Session, owner: Owner) -> dict:
+        """Crea o cambia tomas de la lista del proyecto (lo mismo que hace el AI Director). Una toma con `shot_id`
+        se actualiza; sin él, la misma escena y número la actualizan y si no existe se crea. `element_ids` acepta
+        `@nombre`. Gratis."""
+        project = await get_owned_project(session, owner, project_id)
+        try:
+            touched, warnings = await write_shots(session, project.id, body.shots)
+        except dr.DirectorError as exc:
+            raise ServiceError(422, "invalid_shot", str(exc)) from None
+        out: dict = {"shots": await shot_views(session, touched)}
+        if warnings:
+            out["warnings"] = warnings
+        return out
 
     @app.patch("/v1/shots/{shot_id}", tags=["proyectos"])
     async def update_shot_route(shot_id: str, body: ShotPatch, session: Session, owner: Owner) -> dict:
@@ -3179,40 +3280,8 @@ def create_app(
             raw = args.get("shots")
             if not isinstance(raw, list) or not 1 <= len(raw) <= dr.MAX_SHOTS:
                 raise dr.DirectorError(f"`shots` takes 1 to {dr.MAX_SHOTS} shots")
-            warnings: list[str] = []
             async with app.state.sessions() as s:
-                rows = list(await s.scalars(select(Shot).where(Shot.project_id == pid)))
-                by_id = {r.id: r for r in rows}
-                by_number = {(r.scene, r.number): r for r in rows if r.number}
-                touched: list[Shot] = []
-                for item in raw:
-                    fields = dr.shot_fields(item, partial=True)
-                    shot_id = item.get("shot_id") if isinstance(item, dict) else None
-                    if shot_id:
-                        shot = by_id.get(shot_id)
-                        if shot is None:
-                            raise dr.DirectorError(f"Unknown shot {shot_id!r}; call get_shot_list")
-                    else:
-                        key = (fields.get("scene", "1"), fields.get("number"))
-                        shot = by_number.get(key) if key[1] else None
-                    if fields.get("model_id") and not catalog.get(fields["model_id"]):
-                        warnings.append(f"Unknown model {fields['model_id']!r}; use find_models")
-                    if shot is None:
-                        if len(rows) >= dr.MAX_SHOTS_PER_PROJECT:
-                            raise dr.DirectorError(f"A project holds up to {dr.MAX_SHOTS_PER_PROJECT} shots")
-                        full = dr.shot_fields(item)
-                        full.setdefault("order", 1 + sum(1 for r in rows if r.scene == full["scene"]))
-                        shot = Shot(project_id=pid, **full)
-                        s.add(shot)
-                        rows.append(shot)
-                        if shot.number:
-                            by_number[(shot.scene, shot.number)] = shot
-                    else:
-                        for key, value in fields.items():
-                            setattr(shot, key, value)
-                        shot.updated_at = utcnow()
-                    touched.append(shot)
-                await s.commit()
+                touched, warnings = await write_shots(s, pid, raw)
                 result = {
                     "ok": True,
                     "shots": [

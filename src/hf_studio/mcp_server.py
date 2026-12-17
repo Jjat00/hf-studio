@@ -140,8 +140,8 @@ list_skills las muestra con su descripción y get_skill(slug) da sus instruccion
 pedido del usuario encaja con una, léela y síguela, sin saltarte nunca las reglas de precio.
 Proyectos (Cinema Studio): list_projects / create_project; generate con project_id (y folder_id) guarda ahí lo que
 generes, y move_generations mueve generaciones ya hechas. Cada proyecto tiene carpetas (create_folder), lista de
-tomas (list_shots, update_shot para el estado, la toma elegida, notas y veredicto; las tomas las crea el AI
-Director de la web) y documentos en Markdown (list_documents, get_document, create_document, update_document con
+tomas (upsert_shots las crea o cambia, con sus elementos como @nombre; list_shots; update_shot para el estado,
+la toma elegida, notas y veredicto; generate con shot_id anota la generación en su toma) y documentos en Markdown (list_documents, get_document, create_document, update_document con
 la versión leída: si otro lo cambió, 409 y hay que releerlo).
 Editing Room (editar momentos de un video propio con IA, como el Editing Room de Higgsfield): upload_media del
 video → editing_room_create (copia, mide y corta en escenas, gratis) → editing_room_presets (herramientas: relight,
@@ -373,6 +373,8 @@ def generate(
     input_audio_seconds: float | None = None,
     project_id: str | None = None,
     folder_id: str | None = None,
+    shot_id: str | None = None,
+    shot_role: Literal["take", "board"] = "take",
 ) -> dict:
     """Encola una generación en el proveedor más barato de la cotización (o en `provider`, el mismo que
     se pasó a estimate_cost) y devuelve el trabajo (id, status, provider). No espera: usa get_generation.
@@ -382,7 +384,9 @@ def generate(
     Al editar un video (entrada video_url), generate_audio=false da un video MUDO, no conserva el sonido
     original; para conservarlo pasa keep_source_audio=true (gratis: HF Studio le pone el audio del
     video de origen al resultado). Lee studio_notes en get_model. project_id/folder_id: guarda la generación en un
-    proyecto de Cinema Studio (list_projects) y, opcionalmente, en una de sus carpetas."""
+    proyecto de Cinema Studio (list_projects) y, opcionalmente, en una de sus carpetas. shot_id: la anota en esa
+    toma de la lista de tomas (upsert_shots) como toma de video (shot_role="take") o fotograma de storyboard
+    ("board"); implica el proyecto de la toma. Con @nombre en el prompt, pásalo antes por resolve_mentions."""
     hints = _hints(input_video_seconds, input_audio_seconds)
     payload = {"model": model_id, "input": input, "hints": hints, "provider": provider}
     key, approved = _authorize(payload, quote_id, idempotency_key, confirm_unknown_cost)
@@ -404,6 +408,8 @@ def generate(
         body["project_id"] = project_id
     if folder_id:
         body["folder_id"] = folder_id
+    if shot_id:
+        body["shot_id"], body["shot_role"] = shot_id, shot_role
     return _call("POST", "/v1/generations", json=body, headers=headers)
 
 
@@ -2123,6 +2129,21 @@ def list_shots(project_id: str) -> dict:
     """La lista de tomas del proyecto en orden, con su estado, sus generaciones (storyboard y tomas) y la elegida.
     Al leerla se pone al día el estado de las tomas cuyas generaciones ya terminaron (pasan a revisión)."""
     return _call("GET", f"/v1/projects/{project_id}/shots")
+
+
+@mcp.tool(
+    title="Create or update project shots",
+    annotations=ToolAnnotations(
+        readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def upsert_shots(project_id: str, shots: list[dict]) -> dict:
+    """Escribe la lista de tomas del proyecto (la tabla y el storyboard de Cinema Studio), de 1 a 60 por llamada.
+    Cada toma: scene ("1"), number ("1A"), order, purpose, shot_size (EWS, WS, MS, MCU, CU, ECU, OTS, insert,
+    cutaway, POV, two-shot), duration_s, screen_direction, element_ids (los personajes, lugares y props que salen: "@nombre"
+    o el_…), model_id, params (campos del modelo, sin prompt), prompt (puede citar @nombre), notes y status. Con
+    shot_id se cambia esa toma; sin él, la misma escena y número la cambian y si no existe se crea. Gratis."""
+    return _call("POST", f"/v1/projects/{project_id}/shots", json={"shots": shots})
 
 
 @mcp.tool(
