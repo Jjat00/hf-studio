@@ -50,7 +50,8 @@ owner's credits.
 - Before generating a sound, search `list_sounds`: reusing one is free.
 - Named creations (elements): the user names a character, place or product (the "Nombrar" button on any result, or
   `name_generation`) and cites it as `@name` (any case) in Supercomputer, Cinema Studio or here. `get_element("@name")`
-  says who it is and gives the current URLs of its images: pass them as the model's image references. On Kling 3.0,
+  says who it is and gives the current URLs of its images; `resolve_mentions(model_id, input)` does the rest before
+  quoting (puts each `@name`'s images in the model's reference field and rewrites the mention). On Kling 3.0,
   put their `el_…` ids in the model's `elements` field and cite each as `@name` in the prompt; that runs on APIMart
   and KIE only (KIE also needs `image_url`).
 - Skills: `list_skills` / `get_skill` read the studio's playbooks (the ones in `builtin_skills/` and the user's own).
@@ -70,8 +71,12 @@ owner's credits.
   `max_usd` quotes Claude's tokens → **the user's OK** → again with `max_usd` → one `generate` per episode with
   `model_id` `hf-studio/content-factory` (quote it first: free with an edge-tts voice, ElevenLabs charges the voice).
 - Projects (Cinema Studio): `list_projects` / `create_project`; `generate` with `project_id` (and `folder_id`) saves
-  there, `move_generations` moves existing ones; shots (`list_shots`, `update_shot`) and Markdown documents
-  (`update_document` takes the `base_version` read with `get_document`; 409 if someone changed it).
+  there, `move_generations` moves existing ones; shots (`upsert_shots` creates or updates them with their elements as
+  `@name`, `list_shots`, `update_shot`; `generate` with `shot_id` files the result under that shot) and Markdown
+  documents (`update_document` takes the `base_version` read with `get_document`; 409 if someone changed it). A short
+  film from an outside agent: `create_project` → its script and bible with `create_document` → each character, place
+  and prop as an element (`name_generation` or `create_element`) → `upsert_shots` → per shot, `resolve_mentions` on
+  its input, then `estimate_cost` → the user's OK → `generate` with `shot_id`. Everything is also plain REST.
 - Editing Room (edit moments of the user's own video, like Higgsfield's Editing Room): `editing_room_create` on an
   uploaded video (free, splits it into scenes) → `editing_room_presets` → `editing_room_edit` on a range without
   `max_usd` quotes → **the user's OK** → again with `max_usd` (and `max_reserve_usd`) → `editing_room_get` until the

@@ -6,7 +6,7 @@
 [![M8ven Score](https://m8ven.ai/badge/mcp/jjat00/hf-studio)](https://m8ven.ai/mcp/jjat00/hf-studio)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](pyproject.toml)
-[![MCP](https://img.shields.io/badge/MCP-89%20tools-8A2BE2.svg)](#connect-your-agents-mcp)
+[![MCP](https://img.shields.io/badge/MCP-95%20tools-8A2BE2.svg)](#connect-your-agents-mcp)
 
 [Español](README.es.md) · **English** · [Website and examples](https://hf-studio.jjato.com)
 
@@ -349,7 +349,7 @@ touched. If the agent already has `hf-studio`, `connect` stops: remove it first 
 server is `uv run --directory /absolute/path/to/hf-studio hf-studio mcp` with `HF_STUDIO_URL=http://127.0.0.1:8787`
 and `HF_STUDIO_TOKEN=hfs_…` in its environment.
 
-Tools (93). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
+Tools (95). Every tool declares all four MCP hints (`readOnlyHint`, `destructiveHint`, `idempotentHint`,
 `openWorldHint`), and the ones that spend credits say so in their title, so clients can warn you before calling them.
 
 | Group | Tools |
@@ -364,11 +364,11 @@ Tools (93). Every tool declares all four MCP hints (`readOnlyHint`, `destructive
 | Free voices (edge-tts) | `list_free_voices`, `free_text_to_speech` |
 | Audio (ElevenLabs) | `text_to_speech`, `sound_effect`, `compose_music`, `isolate_voice`, `elevenlabs_account` |
 | Sound library | `list_sounds`, `label_sound`, `import_elevenlabs_history` |
-| Reuse and elements (named creations, `@name`) | `use_output`, `list_elements`, `get_element`, `name_generation`, `create_element`, `delete_element` |
+| Reuse and elements (named creations, `@name`) | `use_output`, `list_elements`, `get_element`, `resolve_mentions`, `name_generation`, `create_element`, `delete_element` |
 | Skills | `list_skills`, `get_skill` |
 | Chat card (MCP Apps) | `generation_preview` (used only by the card, hidden from the model) |
 | Content Factory | `factory_info`, `write_factory_script` |
-| Projects (Cinema Studio) | `list_projects`, `get_project`, `create_project`, `update_project`, `delete_project`, `create_folder`, `move_generations`, `list_shots`, `update_shot`, `list_documents`, `get_document`, `create_document`, `update_document`, `delete_document` |
+| Projects (Cinema Studio) | `list_projects`, `get_project`, `create_project`, `update_project`, `delete_project`, `create_folder`, `move_generations`, `list_shots`, `upsert_shots`, `update_shot`, `list_documents`, `get_document`, `create_document`, `update_document`, `delete_document` |
 | Katana | `katana_presets`, `katana_create`, `katana_plan`, `katana_get` |
 | Editing Room | `editing_room_presets`, `editing_room_create`, `editing_room_get`, `editing_room_edit`, `editing_room_update_edit`, `editing_room_remove_edit`, `editing_room_set_cuts`, `editing_room_frame`, `editing_room_export` |
 | Spaces | `list_spaces`, `list_flows`, `get_space`, `create_space`, `update_space`, `delete_space`, `estimate_space_run`, `run_space`, `get_space_run`, `approve_space_run`, `cancel_space_run` |
@@ -441,6 +441,9 @@ Every `/v1` route requires `Authorization: Bearer hfs_…`. Interactive docs at 
 | POST | `/v1/uploads` (multipart `file`) | Uploads jpg/png/webp/gif/mp4/wav → public URL |
 | POST | `/v1/estimate` `{model, input, hints}` | Cost before generating: exact, approximate by formula or pending media |
 | POST | `/v1/generations` `{model, input, keep_source_audio}` | Enqueues; 202 new, 200 if deduplicated. `Idempotency-Key` header |
+| GET/POST/PATCH/DELETE | `/v1/projects` · `/v1/projects/{id}` | Cinema Studio projects; `project_id` (and `folder_id`) in `/v1/generations` saves there |
+| GET/POST | `/v1/projects/{id}/shots` | Shot list: read it, or create and update shots (`element_ids` take `@name`); `shot_id` and `shot_role` (`take` or `board`) in `/v1/generations` file the generation under its shot |
+| GET/POST/PATCH/DELETE | `/v1/projects/{id}/documents` · `/v1/documents/{id}` | Markdown documents (script, bible, breakdown); `PATCH` takes the `base_version` read |
 | GET | `/v1/generations/{id}?wait=60` | Status; waits up to N s for a terminal state |
 | GET | `/v1/generations?ids=a,b&wait=60` | History, or wait for several to finish |
 | POST | `/v1/generations/batch` | Several generations; `dry_run` returns cost per item and total |
@@ -457,7 +460,8 @@ Every `/v1` route requires `Authorization: Bearer hfs_…`. Interactive docs at 
 | POST | `/v1/voice/design/estimate` · `/v1/voice/design` · `/v1/voice/design/save` | Voice from a description: quote, make 3 samples (`GET /v1/voice/previews/{id}`) and save the chosen one |
 | DELETE | `/v1/voice/voices/{voice_id}` | Delete a cloned or designed voice from the account |
 | GET/PATCH | `/v1/sounds?category=&q=` · `/v1/sounds/{id}` | Sound library with counts per category; fix title, category and tags |
-| GET/POST/DELETE | `/v1/elements` · `/v1/elements/{id}` | Kling 3.0 elements: list, create (multipart `name`, `description`, 2–4 `files` or own `image_urls`) and delete |
+| GET/POST/DELETE | `/v1/elements` · `/v1/elements/{id or name}` | Elements (characters, places, props): list, create (multipart `name`, `description`, `category`, 1–4 `files` or own `image_urls`), read by id or by name (`jake`, `@jake`) and delete |
+| POST | `/v1/elements/resolve` `{model, input}` | Turns every `@name` in the prompt into what the model takes (its images in the reference field, `<<<image_N>>>` on Cinema Studio, the id in `elements` on Kling 3.0); returns the input to quote and generate; free |
 | POST | `/v1/elements/from-generations` | Name a creation: an element from 1 to 4 finished outputs (`name`, `category`, `sources` with `generation_id`, `output_index` and `frame` for a video); free |
 | POST | `/v1/sounds/import-elevenlabs` | Imports the voices in your ElevenLabs history (free) |
 | POST | `/v1/audio/{service}/estimate` · `/v1/audio/{service}` | `text-to-speech`, `sound-effects`, `music`, `voice-isolator`: quote (`audio_quote`) and run with it |
