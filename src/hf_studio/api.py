@@ -2229,6 +2229,7 @@ def create_app(
         description: str,
         category: str,
         sources: list,
+        origin: list[dict] | None = None,
     ) -> dict:
         """Valida y guarda un elemento con sus imágenes: archivos, URLs propias o bytes ya leídos `(datos, tipo)`."""
         name = check_name(name)
@@ -2264,7 +2265,7 @@ def create_app(
                 (target / file).write_bytes(data)
                 stored.append(hosted_image(file, kind, await request.app.state.media.upload(data, kind)))
             element = Element(id=element_id, name=name, description=description, images=stored,
-                              category=category, created_by=owner.id)  # fmt: skip
+                              category=category, created_by=owner.id, sources=origin or [])  # fmt: skip
             session.add(element)
             await session.commit()
         except IntegrityError:
@@ -2296,14 +2297,25 @@ def create_app(
             prompt = (job.input or {}).get("prompt")
             description = " ".join(prompt.split())[:500] if isinstance(prompt, str) and prompt.strip() else ""
         description = description or f"{body.category} named {body.name}"
-        return await store_element(request, session, owner, body.name, description, body.category, images)
+        origin = [
+            {"generation_id": src.generation_id, "output_index": src.output_index} for src in body.sources
+        ]
+        return await store_element(
+            request, session, owner, body.name, description, body.category, images, origin
+        )
 
     @app.get("/v1/elements", tags=["elementos"])
-    async def list_elements(session: Session, owner: Owner) -> dict:
+    async def list_elements(
+        session: Session, owner: Owner, generation_id: Annotated[str | None, Query(max_length=36)] = None
+    ) -> dict:
+        """Elementos vivos; con `generation_id`, solo los que se nombraron desde esa generación."""
         rows = await session.scalars(
             select(Element).where(Element.deleted_at.is_(None)).order_by(Element.created_at.desc())
         )
-        return {"elements": [element_out(e) for e in rows]}
+        out = [element_out(e) for e in rows]
+        if generation_id:
+            out = [e for e in out if any(s.get("generation_id") == generation_id for s in e["sources"])]
+        return {"elements": out}
 
     async def get_element_or_404(session: AsyncSession, element_id: str) -> Element:
         """Por id (`el_…`) o por nombre (`jake` o `@jake`, cualquier mayúscula)."""
@@ -3237,8 +3249,10 @@ def create_app(
             if p.get("element_id"):
                 raise ServiceError(409, "element_created", "This element was already created")
             images = [(await output_bytes(session, owner, src), "") for src in p["sources"]]
+            origin = [{"generation_id": src.get("job_id"), "output_index": int(src.get("output_index") or 0)}
+                      for src in p["sources"]]  # fmt: skip
             element = await store_element(
-                request, session, owner, p["name"], p["description"], p["category"], images
+                request, session, owner, p["name"], p["description"], p["category"], images, origin
             )
             chat = await session.get(Chat, chat_id, populate_existing=True)
             proposals = dict(chat.proposals)

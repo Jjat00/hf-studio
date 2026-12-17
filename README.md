@@ -460,7 +460,7 @@ Every `/v1` route requires `Authorization: Bearer hfs_…`. Interactive docs at 
 | POST | `/v1/voice/design/estimate` · `/v1/voice/design` · `/v1/voice/design/save` | Voice from a description: quote, make 3 samples (`GET /v1/voice/previews/{id}`) and save the chosen one |
 | DELETE | `/v1/voice/voices/{voice_id}` | Delete a cloned or designed voice from the account |
 | GET/PATCH | `/v1/sounds?category=&q=` · `/v1/sounds/{id}` | Sound library with counts per category; fix title, category and tags |
-| GET/POST/DELETE | `/v1/elements` · `/v1/elements/{id or name}` | Elements (characters, places, props): list, create (multipart `name`, `description`, `category`, 1–4 `files` or own `image_urls`), read by id or by name (`jake`, `@jake`) and delete |
+| GET/POST/DELETE | `/v1/elements` · `/v1/elements/{id or name}` | Elements (characters, places, props): list, create (multipart `name`, `description`, `category`, 1–4 `files` or own `image_urls`), read by id or by name (`jake`, `@jake`) and delete; `?generation_id=` lists the names given to that generation (each element keeps its `sources`) |
 | POST | `/v1/elements/resolve` `{model, input}` | Turns every `@name` in the prompt into what the model takes (its images in the reference field, `<<<image_N>>>` on Cinema Studio, the id in `elements` on Kling 3.0); returns the input to quote and generate; free |
 | POST | `/v1/elements/from-generations` | Name a creation: an element from 1 to 4 finished outputs (`name`, `category`, `sources` with `generation_id`, `output_index` and `frame` for a video); free |
 | POST | `/v1/sounds/import-elevenlabs` | Imports the voices in your ElevenLabs history (free) |

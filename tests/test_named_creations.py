@@ -54,3 +54,27 @@ async def test_naming_checks_the_name_and_the_output(env):  # noqa: F811
 def test_element_mentions_skip_chat_media_and_repeats():
     text = "@Jake y @jake con @imagen2, @video1 y (@Bosque_Oscuro). correo a@b.com"
     assert sc.element_mentions(text) == ["jake", "bosque_oscuro"]
+
+
+async def test_a_name_remembers_its_generation_and_old_ones_are_found_by_content(env):  # noqa: F811
+    from sqlalchemy import null, update
+
+    from hf_studio.db import Element
+
+    app, http, _ = env
+    job_id = await finished_job(app, "image", PNG)
+    other = await finished_job(app, "image", PNG + b"\x01")
+    named = await http.post("/v1/elements/from-generations",
+                            json={"name": "jake", "sources": [{"generation_id": job_id}]})  # fmt: skip
+    assert named.json()["sources"] == [{"generation_id": job_id, "output_index": 0}]
+    found = (await http.get("/v1/elements", params={"generation_id": job_id})).json()["elements"]
+    assert [e["name"] for e in found] == ["jake"]
+    assert (await http.get("/v1/elements", params={"generation_id": other})).json()["elements"] == []
+
+    # Un elemento de antes (sin `sources`) recupera su generación por el contenido de su imagen.
+    async with app.state.sessions() as s:
+        await s.execute(update(Element).values(sources=null()))  # como una base anterior: NULL de SQL
+        await s.commit()
+    await app.state.worker.purge_elements()
+    found = (await http.get("/v1/elements", params={"generation_id": job_id})).json()["elements"]
+    assert [e["sources"] for e in found] == [[{"generation_id": job_id, "output_index": 0}]]

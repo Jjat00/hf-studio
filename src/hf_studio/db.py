@@ -513,7 +513,11 @@ ADDED_COLUMNS = {
         "project_id": "VARCHAR(36)",
         "folder_id": "VARCHAR(36)",
     },
-    "elements": {"deleted_at": "DATETIME", "category": "VARCHAR(20) NOT NULL DEFAULT 'other'"},
+    "elements": {
+        "deleted_at": "DATETIME",
+        "category": "VARCHAR(20) NOT NULL DEFAULT 'other'",
+        "sources": "JSON",
+    },
     "chats": {
         "project_id": "VARCHAR(36)",
         "auto_budget_usd": "FLOAT",
@@ -628,6 +632,8 @@ class Element(Base):
     # character, location, prop u other: con qué pestaña sale en Elementos y cómo lo presenta el agente.
     category: Mapped[str] = mapped_column(String(20), default="other", server_default=text("'other'"))
     images: Mapped[list] = mapped_column(JSON)  # [{file, content_type, url}]
+    # De qué salidas se nombró (`name_generation`): [{generation_id, output_index}]; vacío si se creó con archivos.
+    sources: Mapped[list | None] = mapped_column(JSON)
     uploaded_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
     created_by: Mapped[str] = mapped_column(ForeignKey("api_clients.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, index=True)

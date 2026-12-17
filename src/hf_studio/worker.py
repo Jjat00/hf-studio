@@ -20,7 +20,7 @@ from sqlalchemy.orm.exc import StaleDataError
 from .audio import SOURCE_KEY, apply_to_files
 from .config import Settings
 from .db import Job, utcnow
-from .elements import ElementError, purge_deleted
+from .elements import ElementError, backfill_sources, purge_deleted
 from .elevenlabs_audio import AUDIO_MODELS
 from .media import cached_source
 from .providers.base import TERMINAL_STATUSES, Polled, Provider, ProviderError
@@ -512,6 +512,7 @@ class Worker:
         """Borra del todo los elementos borrados que ya no usa ningún trabajo activo (mantenimiento)."""
         async with self.sessions() as session:
             await purge_deleted(session, self.settings.storage_dir)
+            await backfill_sources(session, self.settings.storage_dir)
 
     async def expire(self) -> None:
         limit = utcnow() - timedelta(seconds=self.settings.job_timeout_seconds)

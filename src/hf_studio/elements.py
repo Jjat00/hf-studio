@@ -9,6 +9,8 @@ pasan por su id (`el_…`) en el campo `elements` del modelo y se citan en el pr
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import re
 import secrets
 import shutil
@@ -84,6 +86,7 @@ def element_out(element: Element) -> dict:
         "mention": f"@{element.name}",
         "category": element.category or "other",
         "images": [f"/v1/elements/{element.id}/images/{i}" for i in range(len(element.images))],
+        "sources": list(element.sources or []),
         "created_at": element.created_at.isoformat() + "Z",
     }
 
@@ -187,3 +190,47 @@ async def resolve(session: AsyncSession, values: list, storage: Path, upload) ->
         }
     await session.commit()  # guarda las URLs renovadas
     return resolved
+
+
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg")
+
+
+def _digest(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _output_hashes(storage: Path, files: dict[str, list[dict]]) -> dict[str, dict]:
+    """`{sha256: {generation_id, output_index}}` de las imágenes guardadas de cada generación y de los fotogramas
+    ya extraídos de sus videos (`<video>.first.png` y `.last.png`, los que usa «Nombrar»)."""
+    found: dict[str, dict] = {}
+    for job_id, entries in files.items():
+        base = storage / "outputs" / job_id
+        for entry in entries:
+            path = base / entry["name"]
+            candidates = [path] if path.suffix.lower() in IMAGE_SUFFIXES else []
+            if entry.get("kind") == "video":
+                candidates += [path.with_name(f"{path.stem}.{end}") for end in ("first.png", "last.png")]
+            for file in candidates:
+                if file.is_file():
+                    found.setdefault(_digest(file), {"generation_id": job_id, "output_index": entry["index"]})
+    return found
+
+
+async def backfill_sources(session: AsyncSession, storage: Path) -> None:
+    """Elementos nombrados antes de guardar `sources`: busca su generación por el contenido de sus imágenes (son
+    copias exactas de la salida o del fotograma). Lo que no aparece queda en `[]` y no se vuelve a buscar."""
+    pending = list(await session.scalars(select(Element).where(Element.sources.is_(None))))
+    if not pending:
+        return
+    rows = await session.execute(select(Job.id, Job.files).where(Job.status == "completed"))
+    files = {job_id: list(entries or []) for job_id, entries in rows}
+    hashes = await asyncio.to_thread(_output_hashes, storage, files)
+    for element in pending:
+        sources = []
+        for image in element.images:
+            file = folder(storage, element.id) / image["file"]
+            hit = hashes.get(_digest(file)) if file.is_file() else None
+            if hit and hit not in sources:
+                sources.append(hit)
+        element.sources = sources
+    await session.commit()
