@@ -91,7 +91,9 @@ Elementos (creaciones con nombre): personajes, lugares o props reutilizables con
 imágenes JPG/PNG (Kling 3.0 pide 2+). El usuario los cita como @nombre (sin distinguir mayúsculas: @Jake es @jake),
 igual que en Supercomputer y Cinema Studio. Cuando escriba @algo, llama a get_element("algo"): da quién es
 (categoría, descripción) y las URLs vigentes de sus imágenes; nunca preguntes quién es @nombre si existe. Para
-usarlo en cualquier modelo con referencias, pon esas URLs en su campo de imágenes de referencia y descríbelo en el
+usarlo en un modelo, lo más simple es resolve_mentions(model_id, input) antes de estimate_cost: mete las imágenes
+de cada @nombre del prompt en el campo de referencias y reescribe la mención; cotiza y genera con el input que
+devuelve. A mano: pon esas URLs en su campo de imágenes de referencia y descríbelo en el
 prompt por su papel y su aspecto; en Kling 3.0, pon su id (el_…) en el campo elements y cítalo con @nombre en el
 prompt (solo APIMart y KIE; KIE además exige image_url; nunca Higgsfield). Para nombrar una creación ("llámalo
 Jake", "guarda este escenario como bosque"), name_generation(generation_id, name, category) la guarda como elemento
@@ -822,17 +824,32 @@ def get_element(name: str) -> dict:
     (las vuelve a alojar gratis si caducaron) para pasarlas como referencias a cualquier modelo. name acepta
     "@Jake", "jake" o el id el_…. Gratis."""
     wanted = name.strip().lstrip("@").lower()
-    if not wanted.startswith("el_"):
-        found = next((e for e in _call("GET", "/v1/elements")["elements"] if e["name"] == wanted), None)
-        if found is None:
-            raise ToolError(
-                f"No hay ningún elemento llamado @{wanted}; list_elements muestra los que hay y "
-                "name_generation nombra una creación"
-            )
-        wanted = found["id"]
-    element = _call("GET", f"/v1/elements/{wanted}")
-    urls = _call("POST", f"/v1/elements/{wanted}/urls")
+    try:
+        element = _call("GET", f"/v1/elements/{wanted}")
+    except ToolError as exc:
+        if "element_not_found" not in str(exc):
+            raise
+        raise ToolError(
+            f"No hay ningún elemento llamado @{wanted}; list_elements muestra los que hay y "
+            "name_generation nombra una creación"
+        ) from None
+    urls = _call("POST", f"/v1/elements/{element.get('id') or wanted}/urls")
     return {**element, "image_urls": urls.get("image_urls", [])}
+
+
+@mcp.tool(
+    title="Resolve @name mentions",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=True
+    ),
+)
+def resolve_mentions(model_id: str, input: dict) -> dict:
+    """Prepara una entrada con @nombre en el prompt (personajes, lugares, props guardados como elementos) para un
+    modelo: añade las imágenes de cada elemento a su campo de referencias y cambia la mención por lo que el modelo
+    entiende (en Cinema Studio, «jake <<<image_N>>>»; en otros, «jake (descripción)»); en Kling 3.0 pone su id en
+    `elements` y deja @nombre. Devuelve `input` listo para estimate_cost y generate (pásalo tal cual a los dos),
+    `elements` (los usados) y `warnings` (nombres que no existen, campo lleno…). Gratis."""
+    return _call("POST", "/v1/elements/resolve", json={"model": model_id, "input": input})
 
 
 @mcp.tool(

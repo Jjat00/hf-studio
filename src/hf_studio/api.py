@@ -33,7 +33,7 @@ from . import director as dr
 from . import editing_room as er
 from . import editing_room_tools as ert
 from . import katana as katana_mod
-from . import projects
+from . import mentions, projects
 from . import skills as skill_files
 from . import supercomputer as sc
 from .audio import _run as run_ffmpeg
@@ -79,6 +79,7 @@ from .elements import (
     check_name,
     element_out,
     hosted_image,
+    is_element_id,
     new_element_id,
 )
 from .elements import check_available as check_element_ids
@@ -511,6 +512,11 @@ class ChatMessageIn(BaseModel):
 
 class ProposalJobIn(BaseModel):
     job_id: str = Field(max_length=36)
+
+
+class ResolveIn(BaseModel):
+    model: str = Field(description="ID del modelo que va a recibir la entrada")
+    input: dict[str, Any] = Field(description="Entrada del modelo con @nombre en el prompt")
 
 
 class ShotPatch(BaseModel):
@@ -2275,10 +2281,40 @@ def create_app(
         return {"elements": [element_out(e) for e in rows]}
 
     async def get_element_or_404(session: AsyncSession, element_id: str) -> Element:
-        element = await session.get(Element, element_id)
+        """Por id (`el_…`) o por nombre (`jake` o `@jake`, cualquier mayúscula)."""
+        if is_element_id(element_id):
+            element = await session.get(Element, element_id)
+        else:
+            name = element_id.strip().lstrip("@").lower()
+            element = await session.scalar(
+                select(Element).where(Element.name == name, Element.deleted_at.is_(None))
+            )
         if element is None or element.deleted_at is not None:
             raise ServiceError(404, "element_not_found", f"Unknown element: {element_id}")
         return element
+
+    @app.post("/v1/elements/resolve", tags=["elementos"])
+    async def resolve_mentions(
+        body: ResolveIn, request: Request, session: Session, owner: Owner, catalog: CatalogDep
+    ) -> dict:
+        """Convierte los @nombre del prompt en lo que entiende el modelo: añade las imágenes de cada elemento a su
+        campo de referencias (Cinema Studio las cita como <<<image_N>>>) o, en Kling 3.0, su id a `elements`.
+        Devuelve la entrada lista para /v1/estimate y /v1/generations. Gratis (las URLs se renuevan si caducaron)."""
+        model = catalog.get(body.model)
+        if not model:
+            raise ServiceError(404, "unknown_model", f"Unknown model: {body.model}. See GET /v1/models")
+        names = mentions.mentioned_names(body.input.get("prompt"))
+        found: dict[str, dict] = {}
+        if names:
+            rows = await session.scalars(
+                select(Element).where(Element.name.in_(names), Element.deleted_at.is_(None))
+            )
+            for element in rows:
+                urls = await fresh_element_urls(element, settings.storage_dir, request.app.state.media.upload)
+                found[element.name] = {**element_out(element), "image_urls": urls}
+            await session.commit()  # guarda las URLs renovadas
+        new_input, used, warnings = mentions.apply(model["id"], model["input_schema"], body.input, found)
+        return {"model": model["id"], "input": new_input, "elements": used, "warnings": warnings}
 
     @app.get("/v1/elements/{element_id}", tags=["elementos"])
     async def get_element(element_id: str, session: Session, owner: Owner) -> dict:

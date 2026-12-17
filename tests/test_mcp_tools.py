@@ -50,6 +50,7 @@ TOOLS = {
     "create_element": (False, False, False, True),  # sube las imágenes a Higgsfield
     "delete_element": (False, True, True, False),
     "get_element": READ_EXT,  # renueva gratis las URLs de sus imágenes en el proveedor que las aloja
+    "resolve_mentions": READ_EXT,  # igual que get_element: solo renueva URLs y devuelve la entrada reescrita
     "name_generation": (False, False, False, True),  # gratis; aloja sus imágenes en un proveedor
     "list_skills": READ,
     "get_skill": READ,
@@ -204,6 +205,7 @@ READS = [
     (lambda: mcp_server.get_skill("escena-anime", "references/ejemplo-tormenta.md"), "GET",
      "/v1/skills/escena-anime/files/references/ejemplo-tormenta.md", None),
     (lambda: mcp_server.get_element("el_1"), "POST", "/v1/elements/el_1/urls", None),
+    (lambda: mcp_server.resolve_mentions("m", {"prompt": "@jake"}), "POST", "/v1/elements/resolve", None),
 ]  # fmt: skip
 
 
@@ -590,10 +592,10 @@ def test_get_element_finds_a_name_in_any_case(monkeypatch):
 
     def call(method, path, **kw):
         seen.append((method, path))
-        if path == "/v1/elements":
-            return {"elements": [{"id": "el_9", "name": "jake"}]}
         if path.endswith("/urls"):
             return {"image_urls": ["https://cdn/a.png"]}
+        if path != "/v1/elements/jake":  # el servidor busca el nombre (en minúsculas)
+            raise ToolError("HTTP 404: {'code': 'element_not_found', 'message': 'Unknown element'}")
         return {"id": "el_9", "name": "jake", "category": "character"}
 
     monkeypatch.setattr(mcp_server, "_call", call)
