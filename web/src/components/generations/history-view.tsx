@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GenerationCard } from "@/components/generations/generation-card";
 import { useGenerations } from "@/components/generations/use-generations";
 import { Masonry } from "@/components/masonry";
+import { MoveSelect, type MoveTarget } from "@/components/projects/move-select";
 import { useI18n } from "@/components/i18n-provider";
 import { outputOf, reuseHref, studio, modelMap } from "@/lib/studio";
 import type { Generation, ModelSummary, ProjectSummary } from "@/lib/types";
@@ -106,11 +107,11 @@ export function HistoryView({ hidden = false }: { hidden?: boolean }) {
     }
   }
 
-  async function moveTo(target: string) {
-    if (!chosen.length || !target) return;
+  async function moveTo(target: MoveTarget) {
+    if (!chosen.length) return;
     setBusy(true);
     try {
-      const res = await studio.move(chosen, target === "none" ? null : target);
+      const res = await studio.move(chosen, target.projectId, target.folderId);
       setNotice(t.projects.moved(res.changed.length));
       setPicked(new Set());
     } catch (e) {
@@ -243,21 +244,7 @@ export function HistoryView({ hidden = false }: { hidden?: boolean }) {
             {h.selectAll}
           </button>
           {!hidden && (
-            <select
-              value=""
-              disabled={!chosen.length || busy}
-              onChange={(e) => void moveTo(e.target.value)}
-              aria-label={t.projects.moveTo}
-              className="ml-auto h-9 max-w-44 rounded-xl bg-surface-4 px-2 text-sm font-semibold text-fg disabled:opacity-40"
-            >
-              <option value="">{t.projects.moveTo}</option>
-              {projects.map((pr) => (
-                <option key={pr.id} value={pr.id}>
-                  {pr.name}
-                </option>
-              ))}
-              <option value="none">{t.projects.noProject}</option>
-            </select>
+            <MoveSelect projects={projects} disabled={!chosen.length || busy} onMove={(target) => void moveTo(target)} className="ml-auto" />
           )}
           {!hidden && (
             <button

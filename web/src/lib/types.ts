@@ -117,6 +117,8 @@ export type ProjectSummary = {
   generations: number;
   /** Salidas de sus últimas generaciones completadas (portada de respaldo). */
   thumbnails: string[];
+  /** Sus carpetas (también en la lista: mover a una carpeta de cualquier proyecto). */
+  folders?: ProjectFolder[];
 };
 
 /** Proyecto con su brief (Markdown) y sus carpetas. */

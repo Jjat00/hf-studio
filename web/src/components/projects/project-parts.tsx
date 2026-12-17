@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { GenerationCard } from "@/components/generations/generation-card";
 import type { useGenerations } from "@/components/generations/use-generations";
 import { useI18n } from "@/components/i18n-provider";
+import { MoveSelect, type MoveTarget } from "@/components/projects/move-select";
 import { Masonry } from "@/components/masonry";
 import { Markdown } from "@/components/supercomputer/chat-panel";
 import { apiSrc, modelMap, outputOf, reuseHref, studio } from "@/lib/studio";
@@ -95,17 +96,13 @@ export function AssetGrid({
   );
   const chosen = shown.filter((g) => picked.has(g.id));
 
-  async function move(target: string) {
-    if (!chosen.length || !target) return;
-    const [where, value] = target.split(":");
+  async function move(target: MoveTarget) {
+    if (!chosen.length) return;
     const ids = chosen.map((g) => g.id);
     try {
-      const res =
-        where === "folder"
-          ? await studio.move(ids, project.id, value === "none" ? null : value)
-          : await studio.move(ids, value === "none" ? null : value, null);
+      const res = await studio.move(ids, target.projectId, target.folderId);
       // Sale de la vista lo que ya no corresponde a este proyecto o a la carpeta filtrada.
-      const leaves = where === "project" || (folder !== undefined && folder !== value);
+      const leaves = target.projectId !== project.id || (folder !== undefined && folder !== (target.folderId ?? "none"));
       if (leaves) setGone((prev) => new Set([...prev, ...res.changed]));
       setNotice(p.moved(res.changed.length));
       setPicked(new Set());
@@ -198,31 +195,7 @@ export function AssetGrid({
       {selecting && (
         <div className="fixed inset-x-0 bottom-4 z-30 mx-auto flex w-[min(680px,calc(100vw-2rem))] flex-wrap items-center gap-2 rounded-2xl border border-line-2 bg-surface-3 p-2.5 shadow-2xl">
           <span className="px-2 text-sm font-medium">{h.selected(chosen.length)}</span>
-          <select
-            value=""
-            disabled={!chosen.length}
-            onChange={(e) => void move(e.target.value)}
-            className="ml-auto h-9 max-w-56 rounded-xl bg-surface-4 px-2 text-sm font-semibold text-fg disabled:opacity-40"
-            aria-label={p.moveTo}
-          >
-            <option value="">{p.moveTo}</option>
-            <optgroup label={project.name}>
-              <option value="folder:none">{p.folders.unfiled}</option>
-              {project.folders.map((f) => (
-                <option key={f.id} value={`folder:${f.id}`}>
-                  {f.name}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label={t.projects.title}>
-              {others.map((o) => (
-                <option key={o.id} value={`project:${o.id}`}>
-                  {o.name}
-                </option>
-              ))}
-              <option value="project:none">{p.noProject}</option>
-            </optgroup>
-          </select>
+          <MoveSelect projects={[project, ...others]} disabled={!chosen.length} onMove={(target) => void move(target)} className="ml-auto" />
           <button
             type="button"
             disabled={chosen.length !== 1 || chosen[0].status !== "completed"}
