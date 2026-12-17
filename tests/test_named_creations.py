@@ -78,3 +78,11 @@ async def test_a_name_remembers_its_generation_and_old_ones_are_found_by_content
     await app.state.worker.purge_elements()
     found = (await http.get("/v1/elements", params={"generation_id": job_id})).json()["elements"]
     assert [e["sources"] for e in found] == [[{"generation_id": job_id, "output_index": 0}]]
+
+
+async def test_the_project_list_brings_its_folders(env):  # noqa: F811
+    _, http, _ = env
+    made = (await http.post("/v1/projects", json={"name": "Corto"})).json()
+    await http.post(f"/v1/projects/{made['id']}/folders", json={"name": "Personajes"})
+    listed = (await http.get("/v1/projects")).json()["projects"]
+    assert [f["name"] for f in listed[0]["folders"]] == ["Personajes"]

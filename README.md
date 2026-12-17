@@ -441,7 +441,7 @@ Every `/v1` route requires `Authorization: Bearer hfs_…`. Interactive docs at 
 | POST | `/v1/uploads` (multipart `file`) | Uploads jpg/png/webp/gif/mp4/wav → public URL |
 | POST | `/v1/estimate` `{model, input, hints}` | Cost before generating: exact, approximate by formula or pending media |
 | POST | `/v1/generations` `{model, input, keep_source_audio}` | Enqueues; 202 new, 200 if deduplicated. `Idempotency-Key` header |
-| GET/POST/PATCH/DELETE | `/v1/projects` · `/v1/projects/{id}` | Cinema Studio projects; `project_id` (and `folder_id`) in `/v1/generations` saves there |
+| GET/POST/PATCH/DELETE | `/v1/projects` · `/v1/projects/{id}` | Cinema Studio projects, each with its `folders`; `project_id` (and `folder_id`) in `/v1/generations` saves there |
 | GET/POST | `/v1/projects/{id}/shots` | Shot list: read it, or create and update shots (`element_ids` take `@name`); `shot_id` and `shot_role` (`take` or `board`) in `/v1/generations` file the generation under its shot |
 | GET/POST/PATCH/DELETE | `/v1/projects/{id}/documents` · `/v1/documents/{id}` | Markdown documents (script, bible, breakdown); `PATCH` takes the `base_version` read |
 | GET | `/v1/generations/{id}?wait=60` | Status; waits up to N s for a terminal state |

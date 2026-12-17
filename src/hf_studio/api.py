@@ -1752,11 +1752,11 @@ def create_app(
                 if local:
                     data["cover"] = f"/v1/generations/{job.id}/files/{local['name']}"
                     break
-        if full:
-            folders = await session.scalars(
-                select(Folder).where(Folder.project_id == project.id).order_by(Folder.name)
-            )
-            data["folders"] = [f.out() for f in folders]
+        # Las carpetas van también en la lista: el visor y la biblioteca mueven a una carpeta de cualquier proyecto.
+        folders = await session.scalars(
+            select(Folder).where(Folder.project_id == project.id).order_by(Folder.name)
+        )
+        data["folders"] = [f.out() for f in folders]
         return data
 
     @app.get("/v1/projects", tags=["proyectos"])
