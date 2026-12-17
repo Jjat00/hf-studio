@@ -953,6 +953,8 @@ const es = {
     frames: { first: "Primero", last: "Último" } as Record<"first" | "last", string>,
     nameSave: "Guardar nombre",
     named: (name: string) => `Listo: cítalo como @${name}`,
+    alreadyNamed: (names: string) => `Ya tiene nombre: ${names}. Cítalo así en Cinema Studio, Supercomputer o tu agente.`,
+    nameAnother: "Ponerle otro nombre",
   },
   sounds: {
     title: "Sonoteca",
@@ -2739,6 +2741,8 @@ const en: Dict = {
     frames: { first: "First", last: "Last" } as Record<"first" | "last", string>,
     nameSave: "Save name",
     named: (name: string) => `Done: cite it as @${name}`,
+    alreadyNamed: (names: string) => `Already named: ${names}. Cite it that way in Cinema Studio, Supercomputer or your agent.`,
+    nameAnother: "Give it another name",
   },
   sounds: {
     title: "Sounds",

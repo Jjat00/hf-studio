@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NameCreation, type NameSource } from "@/components/elements/name-creation";
 import { useI18n } from "@/components/i18n-provider";
+import { CreationPlace } from "@/components/projects/creation-place";
 
 /** `source`: la salida de una generación propia; con ella el visor ofrece «Nombrar» (para citarla con @nombre). */
 export type Viewable = { src: string; kind: "image" | "video"; source?: NameSource };
@@ -71,6 +72,7 @@ export function Lightbox({ items, start, onClose }: { items: Viewable[]; start: 
         // eslint-disable-next-line @next/next/no-img-element
         <img src={src} alt="" onClick={(e) => e.stopPropagation()} className="max-h-full max-w-full rounded-lg object-contain" />
       )}
+      {items[i]?.source && <CreationPlace key={items[i].source.generationId} generationId={items[i].source.generationId} />}
       {many && (
         <>
           <button type="button" aria-label={t.spaces.previous} title={t.spaces.previous} onClick={(e) => (e.stopPropagation(), go(-1))} className={clsx(arrow, "left-3")}>

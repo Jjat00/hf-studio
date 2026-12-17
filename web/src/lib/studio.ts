@@ -364,6 +364,9 @@ export const studio = {
   remove: (id: string) => call<void>(`/v1/generations/${id}`, { method: "DELETE" }),
   cancel: (id: string) => call<Generation>(`/v1/generations/${id}/cancel`, { method: "POST" }),
   elements: () => call<{ elements: StudioElement[] }>("/v1/elements"),
+  /** Elementos nombrados desde una generación (sus @nombre). */
+  elementsOf: (generationId: string) =>
+    call<{ elements: StudioElement[] }>(`/v1/elements?generation_id=${encodeURIComponent(generationId)}`),
   styles: (model: string) => call<{ model: string; styles: ModelStyle[] }>(`/v1/model-styles/${model}`),
   options: (model: string) => call<{ model: string; revision: string | null; categories: LiveCategory[] }>(`/v1/model-options/${model}`),
   /** URL vigente de una salida propia para usarla como entrada de otra generación (gratis). */

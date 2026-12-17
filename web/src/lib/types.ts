@@ -272,5 +272,7 @@ export type StudioElement = {
   category?: ElementCategory;
   /** Rutas de la API (/v1/elements/{id}/images/{n}); en el navegador van por el proxy. */
   images: string[];
+  /** Salidas de las que se nombró (vacío si se creó con archivos). */
+  sources?: { generation_id: string; output_index: number }[];
   created_at: string;
 };

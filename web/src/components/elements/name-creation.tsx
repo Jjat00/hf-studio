@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { AtSign, Check, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useI18n } from "@/components/i18n-provider";
 import { CATEGORIES } from "@/components/studio/element-refs";
 import { studio } from "@/lib/studio";
@@ -39,7 +39,25 @@ export function NameCreation({ source, className }: { source: NameSource; classN
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
+  // Nombres que ya tiene esta salida (se nombró antes, aquí o desde un agente): el visor los muestra al abrirse.
+  const [existing, setExisting] = useState<string[]>([]);
+  const [another, setAnother] = useState(false);
   const valid = NAME.test(name);
+  useEffect(() => {
+    let live = true;
+    studio
+      .elementsOf(source.generationId)
+      .then((r) => {
+        if (!live) return;
+        const mine = r.elements.filter((el) => (el.sources ?? []).some((x) => x.generation_id === source.generationId && x.output_index === source.index));
+        setExisting(mine.map((el) => el.mention));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [source.generationId, source.index]);
+  const named = existing;
 
   async function save() {
     if (!valid || busy) return;
@@ -53,6 +71,8 @@ export function NameCreation({ source, className }: { source: NameSource; classN
         sources: [{ generation_id: source.generationId, output_index: source.index, ...(source.kind === "video" ? { frame } : {}) }],
       });
       setSaved(el.name);
+      setExisting((prev) => [...prev, el.mention]);
+      setAnother(false);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -69,10 +89,14 @@ export function NameCreation({ source, className }: { source: NameSource; classN
           setOpen(!open);
           setSaved(null);
         }}
-        title={e.nameTitle}
-        className="flex h-9 items-center gap-1.5 rounded-lg bg-surface-2/90 px-3 text-sm text-fg-2 hover:text-fg"
+        title={named.length ? e.alreadyNamed(named.join(", ")) : e.nameTitle}
+        className={clsx(
+          "flex h-9 max-w-56 items-center gap-1.5 rounded-lg px-3 text-sm",
+          named.length ? "bg-lime/20 font-mono font-semibold text-lime hover:bg-lime/30" : "bg-surface-2/90 text-fg-2 hover:text-fg",
+        )}
       >
-        <AtSign className="size-4" /> {e.nameAction}
+        {named.length ? <Check className="size-4 shrink-0" /> : <AtSign className="size-4" />}
+        <span className="truncate">{named.length ? named.join(" ") : e.nameAction}</span>
       </button>
       {open && (
         <div
@@ -92,6 +116,13 @@ export function NameCreation({ source, className }: { source: NameSource; classN
             <p className="flex items-center gap-2 rounded-lg bg-lime/15 px-3 py-2 text-sm text-lime">
               <Check className="size-4" /> {e.named(saved)}
             </p>
+          ) : existing.length && !another ? (
+            <div className="space-y-2">
+              <p className="rounded-lg bg-lime/15 px-3 py-2 text-sm text-lime">{e.alreadyNamed(existing.join(", "))}</p>
+              <button type="button" onClick={() => setAnother(true)} className="h-8 w-full rounded-lg bg-surface-3 text-xs font-medium text-fg-2 hover:text-fg">
+                {e.nameAnother}
+              </button>
+            </div>
           ) : (
             <>
               <label className="block">
