@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { NameCreation, type NameSource } from "@/components/elements/name-creation";
 import { useI18n } from "@/components/i18n-provider";
+import { OutputRef } from "@/components/generations/output-ref";
 import { CreationPlace } from "@/components/projects/creation-place";
 
 /** `source`: la salida de una generación propia; con ella el visor ofrece «Nombrar» (para citarla con @nombre). */
@@ -53,6 +54,7 @@ export function Lightbox({ items, start, onClose }: { items: Viewable[]; start: 
       onKeyDown={onKey}
       className="nokey fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4 outline-none backdrop-blur-sm sm:p-8">
       <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
+        {items[i]?.source && <OutputRef key={`ref-${src}`} generationId={items[i].source.generationId} index={items[i].source.index} className="text-sm" />}
         {items[i]?.source && <NameCreation key={src} source={items[i].source} />}
         {many && (
           <span className="rounded-lg bg-surface-2/90 px-2.5 py-1.5 font-mono text-sm text-fg-2">

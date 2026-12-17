@@ -5,6 +5,7 @@ import { AlertTriangle, AudioLines, Ban, Bookmark, Check, Copy, Download, Info, 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { MediaViewer, type ViewerItem } from "@/components/generations/media-viewer";
+import { OutputRef } from "@/components/generations/output-ref";
 import { ReuseMenu } from "@/components/generations/reuse-menu";
 import { FinalizeDraft } from "@/components/generations/finalize-draft";
 import { useI18n } from "@/components/i18n-provider";
@@ -235,6 +236,7 @@ export function GenerationCard({
           +{g.outputs.length - 1}
         </span>
       )}
+      {g.status === "completed" && main && <OutputRef generationId={g.id} index={0} className="absolute right-3 bottom-3" />}
       {viewing && (
         <MediaViewer items={viewerItems(gallery?.some((x) => x.id === g.id) ? gallery : [g], locale, models)} start={`${g.id}:0`} onClose={close} />
       )}

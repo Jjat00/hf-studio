@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { NameCreation, type NameSource } from "@/components/elements/name-creation";
 import { useI18n } from "@/components/i18n-provider";
 import { CreationPlace } from "@/components/projects/creation-place";
+import { OutputRef } from "./output-ref";
 import { outputSrc } from "@/lib/studio";
 import type { Output } from "@/lib/types";
 import { ModelViewer } from "./model-3d";
@@ -58,6 +59,7 @@ export function MediaViewer({ items, start, onClose }: { items: ViewerItem[]; st
         <div className="flex min-w-0 items-center gap-2 text-sm">
           <span className="truncate rounded-md bg-white/10 px-2 py-0.5 font-medium text-white">{title}</span>
           {count > 1 && <span className="font-mono text-xs text-white/60">{index + 1} / {count}</span>}
+          {item.source && <OutputRef key={item.key} generationId={item.source.generationId} index={item.source.index} className="text-xs" />}
         </div>
         <div className="flex items-center gap-2">
           {item.source && <NameCreation key={item.key} source={item.source} />}
