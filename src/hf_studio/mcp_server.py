@@ -55,7 +55,10 @@ reference-to-video, image-references, video-edit, video-extend, motion-transfer,
 image-edit, object-swap, audio-input, draft-final, image-to-3d, text-to-3d);
 2) get_model para leer input_schema y notes; 3) upload_media si la entrada es un archivo local;
 4) estimate_cost; 5) generate con su quote_id; 6) get_generation con wait_seconds hasta terminal=true;
-7) download_outputs. La generación es asíncrona y cobra créditos: ANTES de generar, cotiza (estimate_cost,
+7) download_outputs. Cada salida trae `ref` (p. ej. a3f2c1-2: generación y número de salida), la misma que el
+usuario ve sobre cada imagen o video en HF Studio: al mostrarle resultados, nómbralos por su ref; si te dice
+«elijo la a3f2c1-2» (o «#a3f2c1-2»), find_output("a3f2c1-2") da su generation_id y output_index para usarla
+(use_output, name_generation, update_shot…). La generación es asíncrona y cobra créditos: ANTES de generar, cotiza (estimate_cost,
 o dry_run en lotes y presets), dile al usuario el costo y espera su OK (kind exact = créditos y USD;
 REGLA FIJA: después de cotizar, termina tu turno con el costo y pregunta; lanza solo cuando el usuario responda
 que sí en un mensaje nuevo. Pedir «crea» o «genera» no es aceptar el precio, y que el cliente tenga las
@@ -972,6 +975,20 @@ def import_elevenlabs_history() -> dict:
 def elevenlabs_account() -> dict:
     """Estado de ElevenLabs: si está configurado, el plan y los créditos que quedan."""
     return _call("GET", "/v1/voice/status")
+
+
+@mcp.tool(
+    title="Find an output by its reference",
+    annotations=ToolAnnotations(
+        readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False
+    ),
+)
+def find_output(ref: str) -> dict:
+    """La salida que el usuario elige por su referencia corta, la que ve sobre cada imagen o video en HF Studio
+    (a3f2c1-2: la segunda salida de la generación que empieza por a3f2c1; sin número, la primera; acepta «#»).
+    Devuelve generation_id, output_index, la salida (url, file_url, kind), modelo, prompt y su proyecto y carpeta.
+    Gratis."""
+    return _call("GET", f"/v1/outputs/{ref.strip().lstrip('#')}")
 
 
 @mcp.tool(

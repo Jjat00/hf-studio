@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from . import refs
 from .audio import supports_source_audio
 from .catalog import ALIASES, Catalog
 from .config import Settings
@@ -39,11 +40,28 @@ def check_input(catalog: Catalog, model_id: str, arguments: dict) -> dict:
     return model
 
 
+async def job_by_ref(session: AsyncSession, owner: ApiClient, prefix: str) -> Job | None:
+    """La generación propia cuyo id empieza por `prefix`; 409 si hay varias (hay que dar más caracteres)."""
+    query = select(Job).where(Job.id.like(refs.id_pattern(prefix))).limit(2)
+    if not owner.sees_all:
+        query = query.where(Job.owner_id == owner.id)
+    found = list(await session.scalars(query))
+    if len(found) > 1:
+        raise ServiceError(
+            409, "ambiguous_ref", f"Several generations start with {prefix}; give more characters"
+        )
+    return found[0] if found else None
+
+
 async def get_owned_job(
     session: AsyncSession, owner: ApiClient, job_id: str, share: Share | None = None
 ) -> Job:
-    """Una generación propia (con sees_all, de cualquiera). Dentro de un Space, también las que guarda su lienzo."""
+    """Una generación propia (con sees_all, de cualquiera). Dentro de un Space, también las que guarda su lienzo.
+    `job_id` puede ser también una referencia corta (`a3f2c1` o `a3f2c1-2`, ver `refs.py`)."""
     job = await session.get(Job, job_id)
+    if job is None and (ref := refs.parse(job_id)):
+        job = await job_by_ref(session, owner, ref[0])
+        job_id = job.id if job else job_id
     shared = share is not None and job_id in share.jobs
     if not job or (job.owner_id != owner.id and not owner.sees_all and not shared):
         # 404 también para trabajos ajenos: no se revela su existencia.

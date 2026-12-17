@@ -50,6 +50,7 @@ TOOLS = {
     "create_element": (False, False, False, True),  # sube las imágenes a Higgsfield
     "delete_element": (False, True, True, False),
     "get_element": READ_EXT,  # renueva gratis las URLs de sus imágenes en el proveedor que las aloja
+    "find_output": READ,  # solo lee la generación que cita la referencia
     "resolve_mentions": READ_EXT,  # igual que get_element: solo renueva URLs y devuelve la entrada reescrita
     "name_generation": (False, False, False, True),  # gratis; aloja sus imágenes en un proveedor
     "list_skills": READ,
@@ -207,6 +208,7 @@ READS = [
      "/v1/skills/escena-anime/files/references/ejemplo-tormenta.md", None),
     (lambda: mcp_server.get_element("el_1"), "POST", "/v1/elements/el_1/urls", None),
     (lambda: mcp_server.resolve_mentions("m", {"prompt": "@jake"}), "POST", "/v1/elements/resolve", None),
+    (lambda: mcp_server.find_output("#a3f2c1-2"), "GET", "/v1/outputs/a3f2c1-2", None),
     (lambda: mcp_server.upsert_shots("p1", [{"number": "1"}]), "POST", "/v1/projects/p1/shots", None),
 ]  # fmt: skip
 

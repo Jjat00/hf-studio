@@ -33,7 +33,7 @@ from . import director as dr
 from . import editing_room as er
 from . import editing_room_tools as ert
 from . import katana as katana_mod
-from . import mentions, projects
+from . import mentions, projects, refs
 from . import skills as skill_files
 from . import supercomputer as sc
 from .audio import _run as run_ffmpeg
@@ -838,7 +838,8 @@ def create_app(
         files = {f["index"]: f for f in job.files or []}
         outputs = []
         for i, out in enumerate(job.outputs or []):
-            item = dict(out)
+            # `ref`: cómo la cita el usuario («la a3f2c1-2»); la UI la muestra sobre cada salida.
+            item = {**out, "ref": refs.output_ref(job.id, i)}
             if i in files:
                 item["file_url"] = f"/v1/generations/{job.id}/files/{files[i]['name']}"
                 if "audio" in files[i]:
@@ -857,6 +858,7 @@ def create_app(
             "terminal": job.status in TERMINAL,
             "input": job.input,
             "keep_source_audio": job.keep_source_audio,
+            "ref": refs.generation_ref(job.id),
             "outputs": outputs,
             "error": job.error,
             "error_kind": job.error_kind,
@@ -1659,6 +1661,26 @@ def create_app(
             await session.refresh(job)
         source = (await client_names(session)).get(job.owner_id) if owner.sees_all else None
         return job_out(job, source=source)
+
+    @app.get("/v1/outputs/{ref}", tags=["generaciones"])
+    async def find_output(ref: str, session: Session, owner: Owner) -> dict:
+        """La salida que cita una referencia corta (`a3f2c1-2`: la segunda salida de la generación que empieza por
+        a3f2c1; sin número, la primera): su generación, número, tipo, URL, prompt y dónde está en Cinema Studio."""
+        parsed = refs.parse(ref)
+        if parsed is None:
+            raise ServiceError(
+                422, "invalid_ref", "A reference looks like a3f2c1-2 (generation and output number)"
+            )
+        job = await get_owned_job(session, owner, ref)
+        index = parsed[1] or 0
+        outputs = job_out(job)["outputs"]
+        if not 0 <= index < len(outputs):
+            raise ServiceError(404, "output_not_found", f"That generation has {len(outputs)} output(s)")
+        prompt = (job.input or {}).get("prompt")
+        return {"ref": refs.output_ref(job.id, index), "generation_id": job.id, "output_index": index,
+                "output": outputs[index], "status": job.status, "model": job.model,
+                "prompt": prompt if isinstance(prompt, str) else None,
+                "project_id": job.project_id, "folder_id": job.folder_id}  # fmt: skip
 
     @app.delete("/v1/generations/{job_id}", tags=["generaciones"], status_code=204)
     async def delete_generation(job_id: str, session: Session, owner: Owner) -> None:

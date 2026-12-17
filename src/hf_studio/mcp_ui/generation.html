@@ -56,6 +56,7 @@
   .media img { background: transparent; }
   .media audio { width: 100%; padding: 10px; }
   .note { font-size: 12px; color: var(--fg2); padding: 14px; text-align: center; }
+  .ref { font: 600 11px ui-monospace, monospace; color: var(--fg2); padding: 4px 2px 0; }
   .error { color: var(--bad); font-size: 13px; padding: 0 14px 12px; overflow-wrap: anywhere; }
   .actions { display: flex; gap: 6px; padding: 0 14px 12px; flex-wrap: wrap; }
   button { font: inherit; font-size: 12px; color: var(--fg); background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
@@ -199,7 +200,7 @@
     if (reported || stopped || !all.length || all.some((j) => !TERMINAL.has(j.status))) return;
     reported = true;
     if (!hostCaps.updateModelContext) return;
-    const lines = all.map((j) => `${j.id} (${j.model}): ${j.status}${j.outputs && j.outputs.length ? `, ${j.outputs.length} salida(s)` : ""}${j.error ? `, error: ${j.error}` : ""}`);
+    const lines = all.map((j) => `${j.id} (${j.model}): ${j.status}${j.outputs && j.outputs.length ? `, salidas ${j.outputs.map((o) => o.ref || "?").join(", ")}` : ""}${j.error ? `, error: ${j.error}` : ""}`);
     request("ui/update-model-context", { content: [{ type: "text", text: "Generaciones de HF Studio terminadas:\n" + lines.join("\n") }] }).catch(() => {});
   }
 
@@ -295,6 +296,8 @@
     };
     const node = make();
     box.appendChild(node);
+    // La referencia corta con la que el usuario la elige («la a3f2c1-2»).
+    if (out.ref) box.appendChild(el("div", "ref", `#${out.ref}`));
     let triedPreview = false;
     const fallback = async () => {
       if (triedPreview) return;

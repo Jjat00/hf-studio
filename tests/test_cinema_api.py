@@ -90,3 +90,27 @@ async def test_shots_written_by_api_with_element_names_and_linked_generations(en
     wrong = await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 0.71,
                                                      "shot_id": shots[0]["id"], "project_id": other["id"]})  # fmt: skip
     assert wrong.json()["error"]["code"] == "shot_not_in_project"
+
+
+async def test_outputs_have_a_short_reference_the_user_can_cite(env):  # noqa: F811
+    _, http, _ = env
+    job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 0.71})).json()
+    short = job["id"].replace("-", "")[:6]
+    assert job["ref"] == short
+    for ref in (short, f"%23{short}", f"{short.upper()}-1"):  # %23: «#» escrito en la URL
+        assert (await http.get(f"/v1/generations/{ref}")).json()["id"] == job["id"]
+    assert (await http.get("/v1/outputs/zz-1")).json()["error"]["code"] == "invalid_ref"
+    # Sin salidas todavía: la referencia existe, pero no su salida 1.
+    assert (await http.get(f"/v1/outputs/{short}-1")).json()["error"]["code"] == "output_not_found"
+    assert (await http.get("/v1/generations/ffffff")).status_code == 404
+
+
+async def test_a_finished_output_is_found_by_its_reference(env):  # noqa: F811
+    from .test_director import finished_job
+
+    app, http, _ = env
+    job_id = await finished_job(app, "image", b"\x89PNG\r\n\x1a\n")
+    ref = job_id.replace("-", "")[:6] + "-1"
+    assert (await http.get(f"/v1/generations/{job_id}")).json()["outputs"][0]["ref"] == ref
+    found = (await http.get(f"/v1/outputs/{ref}")).json()
+    assert found["generation_id"] == job_id and found["output_index"] == 0 and found["prompt"] == "fox"
