@@ -43,10 +43,11 @@ Modelos de tienda: el catálogo también trae modelos que Higgsfield no tiene y 
 store=true. Necesitan la clave de APIMart, KIE o fal.ai y se usan igual (estimate_cost, generate).
 Modelos retirados: si un proveedor retira un modelo, sale del catálogo; una generación pendiente con él falla como
 unavailable y approve_fallback responde 409 provider_unavailable: busca otro con find_models y cotiza de nuevo.
-3D: find_models(capability="image-to-3d" o "text-to-3d") da Trellis 2, Hunyuan3D (3 a 3.6), Tripo (H3.1 y H3.5) y Meshy 7.1, solo con la clave de
+3D: find_models(capability="image-to-3d" o "text-to-3d") da Trellis 2, Hunyuan3D (3 a 3.6), Tripo (H3.1 y H3.5, también multivista), Meshy (7.1 y 7.5) y Seed3D 3.0, solo con la clave de
 fal.ai (FAL_KEY). La salida tiene kind "3d" (un GLB; Tripo con quad=True da FBX) y, a veces, una imagen de vista
 previa con preview=true. Para la mejor malla: una foto de un solo objeto con fondo limpio. Ideogram 4.6
-(ideogram/v4.6/text-to-image y ideogram/v4.6/edit) también va solo por fal.ai.
+(ideogram/v4.6/text-to-image y ideogram/v4.6/edit) y FLUX 3.1 (black-forest-labs/flux-3.1/…) también van solo por
+fal.ai; Ideogram 4.6 Dev (ideogram/v4.6-dev/…), más barato, por KIE.
 Atajos: recommend_models("lo que quiere el usuario") sugiere modelos con su costo; list_presets y
 run_preset ejecutan recetas listas (primero con dry_run=True para mostrar costo y entrada final);
 generate_batch hace variantes (primero dry_run=True) y wait_generations espera varias.
@@ -82,9 +83,12 @@ elegida. delete_voice borra una voz de la cuenta (pide confirmación). Para espa
 Al generar audio, pasa title, category (voice, scream, laugh, creature, ambience, impact, foley, transition,
 music, other) y tags para que quede bien ordenado en la sonoteca. Antes de generar un sonido, busca en
 list_sounds si ya existe uno que sirva: reutilizarlo es gratis.
-Seedance 2.5 Draft (bytedance/seedance-2.5-draft/…, en Higgsfield, APIMart y KIE): borrador barato a 480p. Para la
+Seedance 2.6 (bytedance/seedance-2.6/…, en APIMart y fal.ai) es el Seedance más nuevo: 720p a 4K, 4 a 30 s, editar y
+extender; cuesta más que el 2.5. Muse Video 2 con video de entrada (video-to-video, continue-video) sale mucho más barato
+por KIE si eliges aspect_ratio en vez de auto.
+Seedance 2.5 Draft (bytedance/seedance-2.5-draft/…, en Higgsfield y APIMart): borrador barato a 480p. Para la
 misma escena en 1080p, genera bytedance/seedance-2.5-draft/final con draft_generation_id = id de la generación del
-borrador (va al proveedor que lo hizo; vale 7 días en Higgsfield y KIE y 3 en APIMart; precio aproximado). Úsalo para probar
+borrador (va al proveedor que lo hizo; vale 7 días en Higgsfield y 3 en APIMart; precio aproximado). Úsalo para probar
 varias versiones de una escena larga o cara antes de pagar la buena en 1080p.
 Kling 4.5 Preview (kling-video/v4.5-preview/text-to-video o image-to-video, 3 a 45 s): con resolution 480p hace un
 borrador (solo en Higgsfield); para la misma escena en 1080p, genera kling-video/v4.5-preview/finalize-draft con
