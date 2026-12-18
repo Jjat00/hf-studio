@@ -28,9 +28,20 @@ Fuentes (revisadas el 2026-12-04; el precio y el esquema salen del `llms.txt` de
   `target_polycount`, `symmetry_mode`, `enable_pbr`, `pose_mode`, `texture_prompt`.
 Se conservan las versiones anteriores más baratas (Hunyuan3D 3.1 y 3, Tripo H3.1): las nuevas cuestan más.
 
-El precio de cada modelo es el de su página. La API de precios de fal (`fetch_prices`) solo da un precio unitario
-por endpoint: si ese precio ya no es una de las cifras documentadas (fal lo cambió o la cuenta tiene otra
-tarifa), la cotización queda desconocida en vez de inventar el recargo.
+- Meshy 7.5 (2026-12), `meshy/v7.5/image-to-3d`, `.../text-to-3d` y `.../multi-image-to-3d` (1 a 4 fotos del mismo
+  objeto): sin textura 0,80, con textura 2K o 4K 1,20, con 8K 1,40; geometría Ultra (`geometry_resolution` 2k o 4k)
+  +0,20. `topology` y `target_polycount` solo actúan con `should_remesh`, que se enciende si se piden. No se exponen
+  el low-poly, el rigging ni la animación.
+- Tripo H3.5 multivista, `tripo3d/h3.5/multiview-to-3d`: `image_urls` de 2 a 4 en orden fijo [frente, izquierda, atrás,
+  derecha]; mismos precios que H3.5.
+- Seed3D 3.0 de ByteDance, `bytedance/seed3d/v3`: `image_url` y hasta cinco vistas más, `geometry_quality` low 0,168 /
+  medium 0,216 / high 0,408 / xhigh 0,504 / ultra 2,184, más la textura 0,288 (4K) o 0,432 (8K). KIE también lo vende,
+  pero entrega un ZIP en vez de un GLB: no se ofrece ahí.
+
+El precio de cada modelo es el de su página (revisadas el 2026-12-18). La API de precios de fal (`fetch_prices`) da un
+precio unitario por endpoint, que desde 2026-12 suele ser el de su unidad de facturación (0,01 por crédito) y no el de
+un modelo: si ese número ya no es uno de los conocidos (fal lo cambió o la cuenta tiene otra tarifa), la cotización
+queda desconocida en vez de inventar el recargo.
 """
 
 from __future__ import annotations
@@ -38,7 +49,7 @@ from __future__ import annotations
 from typing import Any
 
 from ..providers.routes import Route, Spec, unsupported
-from ._common import choice, model, prompt, url
+from ._common import choice, model, prompt, url, urls
 
 P = "fal"
 NOTE = "Only fal.ai sells it (not Higgsfield, APIMart or KIE). Returns a GLB 3D model."
@@ -53,10 +64,18 @@ HUNYUAN36_IMAGE = "hunyuan-3d/v3.6/image-to-3d"
 HUNYUAN36_TEXT = "hunyuan-3d/v3.6/text-to-3d"
 TRIPO35_IMAGE = "tripo3d/h3.5/image-to-3d"
 TRIPO35_TEXT = "tripo3d/h3.5/text-to-3d"
+TRIPO35_VIEWS = "tripo3d/h3.5/multiview-to-3d"
+MESHY75_IMAGE = "meshy/v7.5/image-to-3d"
+MESHY75_TEXT = "meshy/v7.5/text-to-3d"
+MESHY75_MULTI = "meshy/v7.5/multi-image-to-3d"
+SEED3D = "bytedance/seed3d/v3"
 # El precio unitario que da la API de fal debe ser una cifra de la página del modelo o su unidad de facturación.
 DOCUMENTED = {
     TRELLIS: (0.05, 0.25, 0.30, 0.35),
-    HUNYUAN_IMAGE: (0.02, 0.375,),
+    HUNYUAN_IMAGE: (
+        0.02,
+        0.375,
+    ),
     HUNYUAN_TEXT: (0.02, 0.225, 0.375, 0.45),
     TRIPO: (0.01, 0.20, 0.30, 0.40),
     TRIPO_TEXT: (0.01, 0.10, 0.20, 0.30),
@@ -66,7 +85,15 @@ DOCUMENTED = {
     HUNYUAN36_TEXT: (0.02, 0.80, 2.00),
     TRIPO35_IMAGE: (0.01, 0.30, 0.40, 0.50, 0.60),
     TRIPO35_TEXT: (0.01, 0.30, 0.40, 0.50, 0.60),
+    TRIPO35_VIEWS: (0.01, 0.30, 0.40, 0.50, 0.60),
+    MESHY75_IMAGE: (0.80,),
+    MESHY75_TEXT: (0.80,),
+    MESHY75_MULTI: (0.80,),
+    SEED3D: (0.012,),
 }
+SEED3D_GEOMETRY = {"low": 0.168, "medium": 0.216, "high": 0.408, "xhigh": 0.504, "ultra": 2.184}
+SEED3D_SIDES = ("back", "left", "right", "top", "bottom")
+SEED3D_TEXTURE = {"4k": 0.288, "8k": 0.432}
 VIEWS = ("back_image_url", "left_image_url", "right_image_url")
 
 
@@ -191,6 +218,7 @@ def _models() -> list[dict[str, Any]]:
                 "$0.20 untextured, $0.30 textured, $0.40 with HD textures; detailed geometry +$0.20, quad +$0.05.",
             ],
         ),
+        *_latest(),
         *_newest(),
         model(
             "tripo/h3.1/text-to-3d",
@@ -289,6 +317,88 @@ def _meshy_fields() -> dict[str, Any]:
             "description": "Extra guidance for the textures (textured only).",
         },
     }
+
+
+def _meshy75_fields() -> dict[str, Any]:
+    fields = _meshy_fields()
+    fields.pop("symmetry_mode")  # el de texto no lo tiene
+    fields["topology"] = choice(
+        ["triangle", "quad"], "triangle", "Quad for smooth surfaces (remeshes the model)."
+    )
+    fields["target_polycount"] = _integer(
+        100, 300000, "Target polygon count; leave empty to keep the full high-poly mesh."
+    )
+    return {
+        **fields,
+        "texture_resolution": choice(
+            ["2k", "4k", "8k"], "2k", "Texture size; 8k adds $0.20 (textured only)."
+        ),
+        "geometry_resolution": choice(
+            ["standard", "2k", "4k"], "standard", "2k and 4k (Ultra geometry) add $0.20."
+        ),
+    }
+
+
+def _latest() -> list[dict[str, Any]]:
+    """Novedades del 2026-12-18."""
+    symmetry = {"symmetry_mode": _meshy_fields()["symmetry_mode"]}
+    textured = {"should_texture": _boolean(True, "Paint the model ($1.20 instead of $0.80).")}
+    meshy_note = "$0.80 untextured, $1.20 textured (2K or 4K), $1.40 with 8K textures; Ultra geometry +$0.20."
+    meshy = {"name": "Meshy 7.5", "family": "meshy-7.5", "output": "3d", "notes": [NOTE, meshy_note]}
+    return [
+        model(
+            "meshy/v7.5/image-to-3d", workflow="Image to 3D", capabilities=["image-to-3d"],
+            properties={"image_url": url("JPG or PNG of one object."), **textured, **_meshy75_fields(), **symmetry},
+            required=["image_url"], docs_url="https://fal.ai/models/meshy/v7.5/image-to-3d",
+            summary="Meshy's newest model: one image to a high-poly 3D model (GLB) up to 8K textures, through fal.ai.",
+            **meshy,
+        ),
+        model(
+            "meshy/v7.5/multi-image-to-3d", workflow="Multi-image to 3D",
+            capabilities=["image-to-3d", "image-references"],
+            properties={"image_urls": urls(1, 4, "One to four photos of the same object from different angles."),
+                        **textured, **_meshy75_fields(), **symmetry},
+            required=["image_urls"], docs_url="https://fal.ai/models/meshy/v7.5/multi-image-to-3d",
+            summary="Up to four photos of one object to a faithful 3D model (GLB) with Meshy 7.5, through fal.ai.",
+            **meshy,
+        ),
+        model(
+            "meshy/v7.5/text-to-3d", workflow="Text to 3D", capabilities=["text-to-3d"],
+            properties={"prompt": prompt(800, "The object to model."),
+                        "mode": choice(["full", "preview"], "full",
+                                       "full: textured ($1.20). preview: geometry only ($0.80)."),
+                        **_meshy75_fields()},
+            required=["prompt"], docs_url="https://fal.ai/models/meshy/v7.5/text-to-3d",
+            summary="Meshy's newest model: a description to a high-poly 3D model (GLB), through fal.ai.",
+            **meshy,
+        ),
+        model(
+            "tripo/h3.5/multiview-to-3d", name="Tripo H3.5", workflow="Multiview to 3D", family="tripo-h3.5",
+            output="3d", capabilities=["image-to-3d", "image-references"],
+            properties={"image_url": url("Front view of the object."), "left_image_url": url("Left view."),
+                        "back_image_url": url("Optional back view."),
+                        "right_image_url": url("Optional right view (needs the back view too)."), **_tripo35_fields()},
+            required=["image_url", "left_image_url"], docs_url="https://fal.ai/models/tripo3d/h3.5/multiview-to-3d",
+            summary="Two to four views of one object to a 3D model (GLB) with Tripo H3.5, through fal.ai.",
+            notes=[NOTE, "$0.30 untextured, $0.40 / $0.50 / $0.60 textured; detailed geometry +$0.15."],
+        ),
+        model(
+            "bytedance/seed3d-3/image-to-3d", name="Seed3D 3.0", workflow="Image to 3D", family="seed3d-3",
+            output="3d", capabilities=["image-to-3d", "image-references"],
+            properties={
+                "image_url": url("Front view: JPG, PNG or WEBP, 300 to 6000 px, under 30 MB."),
+                **{f"{side}_image_url": url(f"Optional {side} view of the same object.") for side in SEED3D_SIDES},
+                "geometry_quality": choice(list(SEED3D_GEOMETRY), "medium",
+                                           "low $0.168, medium $0.216, high $0.408, xhigh $0.504, ultra $2.184."),
+                "texture": _boolean(True, "PBR textures (+$0.288 at 4K, +$0.432 at 8K)."),
+                "texture_resolution": choice(["4k", "8k"], "4k", "Texture resolution (textured only)."),
+            },
+            required=["image_url"], docs_url="https://fal.ai/models/bytedance/seed3d/v3",
+            summary="ByteDance's Seed3D 3.0: one image (up to six views) to a 3D model (GLB) with PBR, through fal.ai.",
+            notes=["Through fal.ai. Returns a GLB 3D model.",
+                   "Geometry $0.168 to $2.184 by quality; textures add $0.288 (4K) or $0.432 (8K). Default: $0.504."],
+        ),
+    ]  # fmt: skip
 
 
 def _newest() -> list[dict[str, Any]]:
@@ -449,6 +559,33 @@ def _meshy_image(i: dict) -> float:
     return 1.20 if i.get("should_texture", True) else 0.80
 
 
+def _meshy75(i: dict) -> float:
+    textured = i.get("should_texture", True) and i.get("mode", "full") == "full"
+    base = (1.40 if i.get("texture_resolution") == "8k" else 1.20) if textured else 0.80
+    return base + 0.20 * (i.get("geometry_resolution", "standard") != "standard")
+
+
+def _remesh(i: dict, out: dict) -> dict:
+    """Meshy 7.5 solo respeta la topología y el número de polígonos con `should_remesh`."""
+    return {**out, "should_remesh": True} if i.get("topology") == "quad" or "target_polycount" in i else out
+
+
+def _seed3d(i: dict) -> float:
+    texture = SEED3D_TEXTURE[i.get("texture_resolution", "4k")] if i.get("texture", True) else 0
+    return SEED3D_GEOMETRY[i.get("geometry_quality", "medium")] + texture
+
+
+def _tripo35_views(i: dict, out: dict) -> dict:
+    """La lista va en orden fijo (frente, izquierda, atrás, derecha): una vista saltada correría las demás."""
+    if i.get("right_image_url") and not i.get("back_image_url"):
+        raise unsupported(P, "Tripo H3.5 needs the back view to use the right view")
+    order = ("image_url", "left_image_url", "back_image_url", "right_image_url")
+    return {
+        **{k: v for k, v in out.items() if k not in order},
+        "image_urls": [i[k] for k in order if i.get(k)],
+    }
+
+
 def _views(i: dict, out: dict) -> dict:
     """Hunyuan3D 3.6 recibe las vistas extra como lista de `{view, image_url}`."""
     views = [{"view": v.split("_")[0], "image_url": i[v]} for v in VIEWS if i.get(v)]
@@ -468,6 +605,7 @@ def _no_style(value: str) -> str | None:
 HUNYUAN36_KEEP = ("generate_type", "face_count", "enable_pbr", "texture_resolution", "seamless_texture")
 TRIPO35_KEEP = ("texture", "pbr", "texture_quality", "geometry_quality", "face_limit")
 MESHY_KEEP = ("topology", "target_polycount", "symmetry_mode", "enable_pbr", "pose_mode", "texture_prompt")
+MESHY75_KEEP = (*MESHY_KEEP, "texture_resolution", "geometry_resolution")
 
 
 def fal() -> dict[str, Route]:
@@ -534,5 +672,33 @@ def fal() -> dict[str, Route]:
                  keep=("prompt", "negative_prompt", *TRIPO35_KEEP)),
             _priced(TRIPO35_TEXT, _tripo35),
             check=_tripo35_faces,
+        ),
+        "tripo/h3.5/multiview-to-3d": Route(
+            P, TRIPO35_VIEWS,
+            Spec(P, TRIPO35_VIEWS, rename={"seed": "model_seed"}, build=_tripo35_views,
+                 keep=("image_url", *VIEWS, *TRIPO35_KEEP)),
+            _priced(TRIPO35_VIEWS, _tripo35),
+            check=_tripo35_faces,
+        ),
+        "meshy/v7.5/image-to-3d": Route(
+            P, MESHY75_IMAGE,
+            Spec(P, MESHY75_IMAGE, keep=("image_url", "should_texture", *MESHY75_KEEP), build=_remesh),
+            _priced(MESHY75_IMAGE, _meshy75),
+        ),
+        "meshy/v7.5/multi-image-to-3d": Route(
+            P, MESHY75_MULTI,
+            Spec(P, MESHY75_MULTI, keep=("image_urls", "should_texture", *MESHY75_KEEP), build=_remesh),
+            _priced(MESHY75_MULTI, _meshy75),
+        ),
+        "meshy/v7.5/text-to-3d": Route(
+            P, MESHY75_TEXT,
+            Spec(P, MESHY75_TEXT, keep=("prompt", "mode", *MESHY75_KEEP), build=_remesh),
+            _priced(MESHY75_TEXT, _meshy75),
+        ),
+        "bytedance/seed3d-3/image-to-3d": Route(
+            P, SEED3D,
+            Spec(P, SEED3D, keep=("image_url", *(f"{side}_image_url" for side in SEED3D_SIDES), "geometry_quality",
+                                  "texture", "texture_resolution")),
+            _priced(SEED3D, _seed3d),
         ),
     }  # fmt: skip
