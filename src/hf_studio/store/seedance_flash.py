@@ -110,7 +110,7 @@ def _models() -> list[dict[str, Any]]:
 MODELS = _models()
 
 
-def _check(provider: str, mode: str):
+def _check(provider: str, mode: str, name: str = NAME):
     """Los videos de entrada suman a lo más 30 s; el que se edita dura al menos 4 s."""
 
     def check(source: dict[str, Any], hints: dict[str, Any]) -> None:
@@ -118,11 +118,9 @@ def _check(provider: str, mode: str):
         if seconds is None:
             return
         if seconds > MAX_VIDEO_SECONDS:
-            raise unsupported(
-                provider, f"Seedance 2.5 Flash takes at most {MAX_VIDEO_SECONDS} s of input video"
-            )
+            raise unsupported(provider, f"{name} takes at most {MAX_VIDEO_SECONDS} s of input video")
         if mode == "video-edit" and seconds < MIN_EDIT_SECONDS:
-            raise unsupported(provider, f"Seedance 2.5 Flash edits videos of {MIN_EDIT_SECONDS} s or more")
+            raise unsupported(provider, f"{name} edits videos of {MIN_EDIT_SECONDS} s or more")
 
     return check
 
