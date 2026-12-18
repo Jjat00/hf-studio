@@ -163,7 +163,8 @@ FAL_TOPAZ = "topaz/upscale/image/precision"
 def fal_topaz_price(i: dict, h: dict, p: dict) -> float | None:
     """0,08 USD por cada 24 MP de salida empezados; la imagen de entrada la mide el servidor."""
     unit, pixels = p.get(FAL_TOPAZ), h.get("input_image_pixels")
-    if not pixels or unit is None or abs(unit - 0.08) >= 0.0005:
+    # La API de precios de fal daba 0,08 (el tramo) y desde 2026-12 da 0,01 (su unidad): la página sigue igual.
+    if not pixels or unit is None or min(abs(unit - 0.08), abs(unit - 0.01)) >= 0.0005:
         return None
     output = pixels * float(i.get("upscale_factor", 2)) ** 2
     return round(0.08 * max(1, math.ceil(output / 24_000_000)), 4)

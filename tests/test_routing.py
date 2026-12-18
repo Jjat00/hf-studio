@@ -1,7 +1,8 @@
 """Ruteo al proveedor más barato y respaldo entre proveedores, con Higgsfield, APIMart y KIE falsos.
 
-Precios: copias reales de las tablas (tests/fixtures, 2026-10-03). Seedance 2.0 a 720p y 5 s cuesta 0,71 USD
-en APIMart, 1,025 en KIE y 1,51 en Higgsfield (aquí Higgsfield cotiza lo que diga el falso)."""
+Precios: copias reales de las tablas (tests/fixtures). Seedance 2.0 a 720p y 5 s cuesta 0,71 USD en APIMart, 1,025 en
+KIE y 1,51 en Higgsfield (aquí Higgsfield cotiza lo que diga el falso). KIE ya no vende Seedance (2026-12-18): su ruta y
+su tarifa se simulan aquí (`kie_seedance`, `kie_prices`) para probar el ruteo entre tres proveedores."""
 
 from __future__ import annotations
 
@@ -16,11 +17,28 @@ from sqlalchemy import select, update
 from hf_studio.api import create_app
 from hf_studio.config import Settings
 from hf_studio.db import ApiClient, Job, hash_token, utcnow
+from hf_studio.providers.kie import KIEProvider
+from hf_studio.providers.routes import Route, Spec, per_second
 
 FIXTURES = Path(__file__).parent / "fixtures"
 T2V = "bytedance/seedance-2.0/text-to-video"
 VIDEO = {"prompt": "A paper boat sailing down a rainy street", "resolution": "720p", "duration": 5,
          "aspect_ratio": "9:16"}  # fmt: skip
+
+KIE_ROW = "bytedance/seedance-2, 720p no video input"
+
+
+def kie_prices() -> dict[str, float]:
+    real = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
+    return {**real, KIE_ROW: 0.205}
+
+
+def kie_seedance() -> Route:
+    name = "bytedance/seedance-2"
+    keep = ("prompt", "duration", "resolution", "aspect_ratio", "generate_audio")
+    return Route(
+        "kie", name, Spec("kie", name, keep=keep), lambda i, h, p: per_second(p, KIE_ROW, i["duration"])
+    )
 
 
 class Fakes:
@@ -105,8 +123,10 @@ class Fakes:
 
 
 @pytest.fixture
-async def env(tmp_path):
+async def env(tmp_path, monkeypatch):
     fakes = Fakes()
+    real = KIEProvider.routes()
+    monkeypatch.setattr(KIEProvider, "routes", classmethod(lambda cls: {**real, T2V: kie_seedance()}))
     settings = Settings(
         _env_file=None, hf_api_key="kid:ksecret", hf_base_url="https://api.higgsfield.test",
         provider_keys={"APIMART_API_KEY": "am", "KIE_API_KEY": "kie"},
@@ -114,10 +134,9 @@ async def env(tmp_path):
     )  # fmt: skip
     app = create_app(settings, transport=httpx.MockTransport(fakes))
     async with app.router.lifespan_context(app):
-        for name in ("apimart", "kie"):
-            app.state.prices.store(
-                name, json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
-            )
+        apimart = json.loads((FIXTURES / "prices_apimart.json").read_text(encoding="utf-8"))
+        app.state.prices.store("apimart", apimart)
+        app.state.prices.store("kie", kie_prices())
         async with app.state.sessions() as s:
             s.add(ApiClient(name="agente", key_hash=hash_token("hfs_a"), key_prefix="hfs_a"))
             await s.commit()
@@ -393,7 +412,7 @@ async def test_approval_requotes_the_fallback(env):
     fakes.apimart_submit = "credits"
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO})).json()
     await tick(app)
-    prices = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
+    prices = kie_prices()
     prices["bytedance/seedance-2, 720p no video input"] = 0.5  # sube a 2,50 USD
     app.state.prices.store("kie", prices)
     r = await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 1.025})
@@ -410,7 +429,7 @@ async def test_a_stale_quote_is_requoted_before_sending(env):
         row = await s.get(Job, job["id"])
         row.plan = [{**o, "quoted_at": 0} for o in row.plan]  # cotizado hace mucho
         await s.commit()
-    prices = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
+    prices = kie_prices()
     prices["bytedance/seedance-2, 720p no video input"] = 0.5
     app.state.prices.store("kie", prices)
     await tick(app)  # APIMart sin saldo → KIE, que ahora cuesta 2,50: no se envía
@@ -508,7 +527,7 @@ async def test_a_rejected_approval_shows_the_new_price(env):
     fakes.apimart_submit = "credits"
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO})).json()
     await tick(app)
-    prices = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
+    prices = kie_prices()
     prices["bytedance/seedance-2, 720p no video input"] = 0.5
     app.state.prices.store("kie", prices)
     r = await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 1.025})
@@ -597,7 +616,7 @@ async def test_approving_an_unknown_fallback_with_a_cap_keeps_the_cap(env):
     fakes.apimart_submit = "credits"
     job = (await http.post("/v1/generations", json={"model": T2V, "input": VIDEO, "max_usd": 0.71})).json()
     await tick(app)  # APIMart sin saldo → KIE espera aprobación
-    real = json.loads((FIXTURES / "prices_kie.json").read_text(encoding="utf-8"))
+    real = kie_prices()
     app.state.prices.store("kie", {})
     assert (
         await http.post(f"/v1/generations/{job['id']}/approve", json={"max_usd": 0.71})

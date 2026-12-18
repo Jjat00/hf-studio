@@ -2,10 +2,10 @@
 
 HappyWan salió el 2026-12-08 (equipos de Wan y HappyHorse) en dos variantes con los mismos parámetros: estándar y
 Prime (más rápida). Hace texto a video, primer y último fotograma, referencias (imágenes, videos y audios), edición
-y extensión de un video, de 2 a 45 s, a 480p, 720p o 1080p. Los ids lógicos son los de Higgsfield
+y extensión de un video, de 2 a 45 s, a 480p, 720p o 1080p. Prime hace además 4K en SDR o HDR (2026-12-18). Los ids lógicos son los de Higgsfield
 (open.higgsfield.ai) y su catálogo es el que manda.
 
-Fuentes (revisadas el 2026-12-08):
+Fuentes (revisadas el 2026-12-18):
 
 - APIMart: https://docs.apimart.ai/en/api-reference/videos/happywan/generation.md. Modelos `happywan` y
   `happywan-prime` en `POST /v1/videos/generations`. Fotogramas en `image_with_roles`; referencias en
@@ -17,6 +17,10 @@ Fuentes (revisadas el 2026-12-08):
   `happywan/video-prime`) para todo: `first_frame_url`/`last_frame_url`, `reference_*_urls` y
   `reference_task_type` (`reference`, `edit`, `extend`). Precio por segundo de salida más los segundos de los
   videos de entrada (`happywan, video generation, 480p`; Prime con filas `… output video` e `… input video`).
+
+4K en Prime: `resolution: 4K`, `dynamic_range` sdr (por defecto) o hdr y los encuadres UHD y DCI, que los dos
+proveedores solo admiten a 4K y nunca con primer o último fotograma. Filas de APIMart `happywan-prime|4K`, `|4K-HDR`,
+`|4K-input` y `|4K-HDR-input`; de KIE, `happywan prime, video generation, 4k [hdr ]output|input video`.
 
 Los dos proveedores aceptan clips de 2 a 45 s y 45 s en total como mucho (Higgsfield también limita a 45 s), y
 prompts de hasta 20.000 caracteres (Higgsfield, 25.000): uno más largo deja fuera la ruta.
@@ -59,6 +63,21 @@ def _prompt(provider: str):
     return check
 
 
+def _hdr(i: dict[str, Any]) -> bool:
+    return str(i.get("dynamic_range") or "").lower() == "hdr"
+
+
+def _frame_ratio(provider: str):
+    """Con primer o último fotograma las tiendas no admiten los encuadres UHD y DCI."""
+
+    def check(value: Any) -> Any:
+        if value in ("UHD", "DCI"):
+            raise unsupported(provider, f"HappyWan takes no {value} framing with frames on {provider}")
+        return _adaptive(value)
+
+    return check
+
+
 def _adaptive(value: Any) -> Any:
     return "adaptive" if value == "auto" else value
 
@@ -67,7 +86,8 @@ def _has_video(i: dict[str, Any]) -> bool:
     return bool(i.get("video_url") or i.get("video_urls"))
 
 
-Rates = Callable[[dict[str, float], str], tuple[float | None, float | None]]
+# (tabla de precios, resolución, HDR) -> (tarifa de salida, tarifa de entrada)
+Rates = Callable[[dict[str, float], str, bool], tuple[float | None, float | None]]
 
 
 def _pricer(mode: str, rates: Rates, output_seconds: float | None = None):
@@ -75,7 +95,7 @@ def _pricer(mode: str, rates: Rates, output_seconds: float | None = None):
     video de origen; `output_seconds` fija la salida (lo que APIMart retiene al editar)."""
 
     def price(i: dict[str, Any], hints: dict[str, Any], prices: dict[str, float]) -> float | None:
-        rate_out, rate_in = rates(prices, _res(i))
+        rate_out, rate_in = rates(prices, _res(i), _hdr(i))
         if rate_out is None or rate_in is None:
             return None
         seconds_in = 0.0
@@ -131,10 +151,11 @@ def _apimart_model(family: str) -> str:
 
 
 def _apimart_rates(model: str) -> Rates:
-    def rates(prices: dict[str, float], res: str) -> tuple[float | None, float | None]:
-        out = prices.get(f"{model}|{res.upper()}")
+    def rates(prices: dict[str, float], res: str, hdr: bool) -> tuple[float | None, float | None]:
+        row = f"{model}|{res.upper()}{'-HDR' if hdr else ''}"
+        out = prices.get(row)
         # La estándar cobra la entrada a la misma tarifa; Prime tiene su propia fila de entrada.
-        return out, prices.get(f"{model}|{res.upper()}-input", out if model == "happywan" else None)
+        return out, prices.get(f"{row}-input", out if model == "happywan" else None)
 
     return rates
 
@@ -172,19 +193,20 @@ def apimart() -> dict[str, Route]:
     routes: dict[str, Route] = {}
     convert = {"resolution": str.upper, "aspect_ratio": _adaptive, "prompt": _prompt("apimart")}
     audio = {"generate_audio": "audio"}
-    timed = ("prompt", "duration", "resolution", "aspect_ratio")
+    timed = ("prompt", "duration", "resolution", "dynamic_range", "aspect_ratio")
     for family in FAMILIES:
         model = _apimart_model(family)
         rates = _apimart_rates(model)
         specs = {
             "text-to-video": Spec("apimart", model, keep=timed, rename=audio, convert=convert),
             "image-to-video": Spec("apimart", model, keep=(*timed, "image_url", "end_image_url"), rename=audio,
-                                   convert=convert, build=_apimart_frames),
+                                   convert={**convert, "aspect_ratio": _frame_ratio("apimart")},
+                                   build=_apimart_frames),
             "reference-to-video": Spec("apimart", model, keep=(*timed, "image_urls", "video_urls", "audio_urls"),
                                        rename=audio, convert=convert, build=_apimart_task("reference")),
-            "video-edit": Spec("apimart", model, keep=("prompt", "resolution", "video_url", "image_urls", "audio_urls"),
+            "video-edit": Spec("apimart", model, keep=("prompt", "resolution", "dynamic_range", "video_url", "image_urls", "audio_urls"),
                                rename=audio, convert=convert, build=_apimart_task("edit")),
-            "video-extend": Spec("apimart", model, keep=("prompt", "duration", "resolution", "video_url"),
+            "video-extend": Spec("apimart", model, keep=("prompt", "duration", "resolution", "dynamic_range", "video_url"),
                                  rename=audio, convert=convert, build=_apimart_task("extend")),
         }  # fmt: skip
         for mode, spec in specs.items():
@@ -214,9 +236,9 @@ def _kie_model(family: str) -> str:
 
 
 def _kie_rates(family: str) -> Rates:
-    def rates(prices: dict[str, float], res: str) -> tuple[float | None, float | None]:
+    def rates(prices: dict[str, float], res: str, hdr: bool) -> tuple[float | None, float | None]:
         if family.endswith("prime"):
-            row = f"happywan prime, video generation, {res}"
+            row = f"happywan prime, video generation, {res}{' hdr' if hdr else ''}"
             return prices.get(f"{row} output video"), prices.get(f"{row} input video")
         rate = prices.get(f"happywan, video generation, {res}")
         return rate, rate
@@ -248,19 +270,20 @@ def kie() -> dict[str, Route]:
             "audio_urls": "reference_audio_urls", "generate_audio": "audio"}  # fmt: skip
     source = {"video_url": "reference_video_urls", "generate_audio": "audio"}
     as_list = {"video_url": lambda v: [v]}
-    timed = ("prompt", "duration", "resolution", "aspect_ratio")
+    timed = ("prompt", "duration", "resolution", "dynamic_range", "aspect_ratio")
     for family in FAMILIES:
         model = _kie_model(family)
         rates = _kie_rates(family)
         specs = {
             "text-to-video": Spec("kie", model, keep=timed, rename={"generate_audio": "audio"}, convert=convert),
-            "image-to-video": Spec("kie", model, keep=timed, convert=convert, rename={
+            "image-to-video": Spec("kie", model, keep=timed,
+                                   convert={**convert, "aspect_ratio": _frame_ratio("kie")}, rename={
                 "image_url": "first_frame_url", "end_image_url": "last_frame_url", "generate_audio": "audio"}),
             "reference-to-video": Spec("kie", model, keep=timed, rename=refs, convert=convert,
                                        build=_kie_refs("reference")),
-            "video-edit": Spec("kie", model, keep=("prompt", "resolution"), convert={**convert, **as_list},
+            "video-edit": Spec("kie", model, keep=("prompt", "resolution", "dynamic_range"), convert={**convert, **as_list},
                                rename={**refs, **source}, build=_kie_refs("edit")),
-            "video-extend": Spec("kie", model, keep=("prompt", "duration", "resolution"),
+            "video-extend": Spec("kie", model, keep=("prompt", "duration", "resolution", "dynamic_range"),
                                  convert={**convert, **as_list}, rename=source, build=_kie_refs("extend")),
         }  # fmt: skip
         for mode, spec in specs.items():

@@ -321,7 +321,8 @@ def wan() -> dict[str, Route]:
             P, model,
             Spec(P, model,
                  keep=("prompt", "duration", "seed", "image_urls", "video_urls", "audio_urls", "file_url", "link_url"),
-                 rename=rename, convert=convert, fixed={"generation_type": "reference"}, build=refs),
+                 rename=rename, convert={**convert, "prompt_extend": only_default("prompt_extend", False)},
+                 fixed={"generation_type": "reference"}, build=refs),
             price,
         )  # fmt: skip
     return routes

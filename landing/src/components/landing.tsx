@@ -160,17 +160,17 @@ function Stats() {
   );
 }
 
-/** Precios de la ruta más barata en la caché de HF Studio el 2026-12-04 (APIMart, KIE y Higgsfield).
+/** Precios de la ruta más barata en la caché de HF Studio el 2026-12-18 (APIMart, KIE y Higgsfield).
  * Cada tarjeta muestra una generación real de ese mismo modelo. */
 type ModelCard = { name: string; media: { type: "video" | "image"; src: string; position?: string }; price?: string; route: string; fresh?: boolean; desc: { es: string; en: string } };
 const MODELS: ModelCard[] = [
-  { name: "Seedance 2.5", fresh: true, media: { type: "video", src: "anime" }, price: "$0.2160/s", route: "APIMart", desc: { es: "El buque insignia de ByteDance. Hasta 4K y 30 segundos, con sonido.", en: "ByteDance's flagship. Up to 4K and 30 seconds, with sound." } },
+  { name: "Seedance 2.5", media: { type: "video", src: "anime" }, price: "$0.2160/s", route: "APIMart", desc: { es: "Cine de ByteDance hasta 4K y 30 segundos, con sonido.", en: "Cinematic video from ByteDance, up to 4K and 30 seconds, with sound." } },
   { name: "Seedance 2.5 Draft", media: { type: "video", src: "draft-lluvia" }, price: "$0.0961/s", route: "APIMart", desc: { es: "La toma a 480p para revisarla antes del render final en 1080p.", en: "The shot at 480p to review it before the final 1080p render." } },
   { name: "Gemini Omni Flash", media: { type: "video", src: "anime-batalla" }, route: "APIMart · KIE", desc: { es: "El video de Google con audio nativo, de 360p a 4K y hasta 6 referencias.", en: "Google's video model with native audio, 360p to 4K and up to 6 references." } },
-  { name: "Kling 4.0 Flash", fresh: true, media: { type: "video", src: "kling-flash-autopista", position: "object-[50%_40%]" }, price: "$0.0850/s", route: "KIE", desc: { es: "Kling a 720p a una fracción del precio, con referencias y video de entrada.", en: "Kling at 720p for a fraction of the price, with references and input video." } },
+  { name: "Kling 4.0 Flash", media: { type: "video", src: "kling-flash-autopista", position: "object-[50%_40%]" }, price: "$0.0850/s", route: "KIE", desc: { es: "Kling a 720p a una fracción del precio, con referencias y video de entrada.", en: "Kling at 720p for a fraction of the price, with references and input video." } },
   { name: "Genjutsu Restyle", media: { type: "video", src: "crochet", position: "object-[50%_60%]" }, route: "Higgsfield", desc: { es: "Cambia el estilo de tu video (anime, crochet, 3D) con el mismo movimiento.", en: "Restyle your video (anime, crochet, 3D) with the same motion." } },
-  { name: "Muse Video", media: { type: "video", src: "muse-bici" }, price: "$0.0024/s", route: "APIMart", desc: { es: "Video a 720p con sonido, de 2 a 10 segundos, por centavos.", en: "720p video with sound, 2 to 10 seconds, for pennies." } },
-  { name: "Seedream 5.5", fresh: true, media: { type: "image", src: "seedream-auto", position: "object-[50%_55%]" }, price: "$0.016/img", route: "APIMart", desc: { es: "Imagen de ByteDance a 2K con hasta 10 referencias.", en: "ByteDance's image model at 2K with up to 10 references." } },
+  { name: "Kling 4.5 Preview", fresh: true, media: { type: "video", src: "kling45-tejados" }, price: "$0.1770/s", route: "KIE", desc: { es: "De 3 a 45 segundos a 1080p, con un borrador barato a 480p.", en: "3 to 45 seconds at 1080p, with a cheap 480p draft." } },
+  { name: "Seedream 5.5", media: { type: "image", src: "seedream-auto", position: "object-[50%_55%]" }, price: "$0.028/img", route: "APIMart", desc: { es: "Imagen de ByteDance a 2K con hasta 10 referencias.", en: "ByteDance's image model at 2K with up to 10 references." } },
   { name: "Nano Banana 2.1", media: { type: "image", src: "nano-cabana" }, price: "$0.012/img", route: "APIMart", desc: { es: "Crea y edita imágenes con una frase, hasta 4K.", en: "Create and edit images with one sentence, up to 4K." } },
 ];
 
@@ -530,20 +530,19 @@ function Spaces() {
   );
 }
 
-// Cotización real de HF Studio el 2026-12-04 (Seedance 2.5 texto a video, 10 s, 720p).
+// Cotización real de HF Studio el 2026-12-18 (Seedance 2.5 texto a video, 10 s, 720p).
 const PRICES = [
   { name: "APIMart", perSec: 0.216, usd: 2.16 },
   { name: "Higgsfield", perSec: 0.2647, usd: 2.647 },
-  { name: "KIE", perSec: 0.315, usd: 3.15 },
 ];
 
-/** Generación real (job 5cde1f72, 2026-10-30, Wan 3.0 imagen a video), cotizada en los tres proveedores. */
+/** Generación real (job 5cde1f72, 2026-10-30, Wan 3.0 imagen a video), cotizada en los tres proveedores el 2026-12-18. */
 const DEMO_PROMPT =
   "Locked-off static camera, photorealistic horror film look, night… A rotting skeleton pulls itself out of the grave… wraps both bony hands around the Frankenstein granizado cup and holds it up toward the camera…";
 const DEMO_QUOTES = [
   { name: "APIMart", usd: 0.3288 },
+  { name: "Higgsfield", usd: 0.375 },
   { name: "KIE", usd: 0.4 },
-  { name: "Higgsfield", usd: 0.5 },
 ];
 // Duración de cada paso: pedir, cotizar, elegir, resultado.
 const DEMO_STEPS = [2600, 1600, 1300, 5200];

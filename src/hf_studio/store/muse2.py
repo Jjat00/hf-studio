@@ -1,5 +1,5 @@
-"""Muse Image 2 y Muse Video 2 de Meta (2026-12-16) en APIMart y fal.ai. Higgsfield los tiene en su app, no en su API;
-KIE no los vende.
+"""Muse Image 2 y Muse Video 2 de Meta (2026-12-16) en APIMart, KIE (solo video) y fal.ai. Higgsfield los tiene en su
+app, no en su API.
 
 Fuentes (revisadas el 2026-12-17):
 - APIMart, imagen: https://docs.apimart.ai/en/api-reference/images/muse-image-ext/generation.md («Muse Image 2.0
@@ -17,10 +17,16 @@ Fuentes (revisadas el 2026-12-17):
   https://fal.ai/models/meta/muse-video-2/text-to-video/llms.txt (e `image-to-video`, `reference-to-video`,
   `video-to-video`, `continue-video`). Imagen: 0,01 USD por imagen, hasta 10 por petición, `aspect_ratio` libre.
   Video: 4 a 30 s a 720p; las referencias se citan @Image1, @Video1, @Audio1 en el prompt (hasta 20 imágenes, 5
-  videos y 5 audios); video a video y continuar solo los vende fal. Precio publicado en cada ficha: 0,08 USD por
+  videos y 5 audios); video a video y continuar también los vende KIE. Precio publicado en cada ficha: 0,08 USD por
   segundo generado, más 0,08 por segundo de video de entrada en video a video (se suman todos) y al continuar
   (solo cuentan sus últimos 30 s). `GET /models/pricing` dice 0,04 por segundo: se cotiza con 0,08, lo publicado,
   para no quedar por debajo de lo que cobre.
+- KIE (revisado el 2026-12-18): https://docs.kie.ai/market/muse/video-2-0.md. `muse/video-2-0`: `reference_images` (hasta
+  20), `reference_videos` (hasta 5, 30 s en total), `reference_audios` (hasta 5), `previous_video`, `ratio`,
+  `resolution` 720p, `duration` 4 a 30. Tabla pública: 0,03 USD por segundo generado, sin recargo por el video de
+  entrada. No tiene primer fotograma exacto (solo «usa @Image1 como primer fotograma» en el prompt): la imagen a video
+  no va por KIE. Su `auto` elige la relación por el prompt, no por el video de entrada, así que esos modos exigen una
+  relación explícita.
 
 Los ids de antes (`muse/muse-image/…`, `muse/muse-video/…`) son alias de estos en `catalog.ALIASES`.
 """
@@ -70,7 +76,7 @@ def _refs(max_items: int, note: str = "") -> dict[str, Any]:
     )
 
 
-AUDIO_REFS = urls(0, 5, "Up to 5 voice or music clips, cited as @Audio1, @Audio2… (fal.ai only).")
+AUDIO_REFS = urls(0, 5, "Up to 5 voice or music clips, cited as @Audio1, @Audio2… (KIE and fal.ai).")
 
 
 def _image_models() -> list[dict[str, Any]]:
@@ -105,14 +111,18 @@ def _image_models() -> list[dict[str, Any]]:
 
 def _video_models() -> list[dict[str, Any]]:
     sound = "One 720p video with sound, 4 to 30 s."
-    both = f"{sound} APIMart (cheapest) or fal.ai."
-    fal_only = f"{sound} fal.ai only; also bills each second of input video."
+    both = f"{sound} APIMart (cheapest), KIE or fal.ai."
+    frame = f"{sound} APIMart (cheapest) or fal.ai."
+    video_input = (
+        f"{sound} Choose an aspect ratio to use KIE, much cheaper ($0.03 per generated second); with auto it runs on "
+        "fal.ai ($0.08 per second, input video included)."
+    )
     entries = [
         (T2V, "Text to video", ["text-to-video"],
          {"aspect_ratio": choice(VIDEO_RATIOS, "16:9", "Output aspect ratio.")}, [], both),
         (I2V, "Image to video", ["image-to-video"],
          {"image_url": url("First frame of the video."), "aspect_ratio": _auto_ratio("the image")},
-         ["image_url"], both),
+         ["image_url"], frame),
         (R2V, "Reference to video", ["reference-to-video", "image-references"],
          {"image_urls": urls(1, 10, "One to ten reference images (characters, products, places), cited as @Image1, "
                                     "@Image2… in the prompt; 11 MB in total on APIMart."),
@@ -121,11 +131,11 @@ def _video_models() -> list[dict[str, Any]]:
         (V2V, "Video to video", ["video-edit", "video-input", "image-references"],
          {"video_urls": urls(1, 5, "One to five videos of 4 s or more, cited as @Video1, @Video2…"),
           "image_urls": _refs(20), "audio_urls": AUDIO_REFS, "aspect_ratio": _auto_ratio("the first video")},
-         ["video_urls"], fal_only),
+         ["video_urls"], video_input),
         (CONTINUE, "Continue video", ["video-extend", "video-input"],
          {"video_url": url("The clip to continue (4 s or more; only its last 30 s count)."),
           "image_urls": _refs(20), "audio_urls": AUDIO_REFS, "aspect_ratio": _auto_ratio("the video")},
-         ["video_url"], fal_only),
+         ["video_url"], video_input),
     ]  # fmt: skip
     found = []
     for model_id, workflow, capabilities, extra, required, note in entries:
@@ -211,6 +221,48 @@ def apimart() -> dict[str, Route]:
 
 
 APIMART_IMAGE_MODELS = frozenset({APIMART_IMAGE})
+
+
+# --- KIE -----------------------------------------------------------------------------------------
+
+KIE_VIDEO = "muse/video-2-0"
+KIE_VIDEO_RATE = "muse video 2.0, video generation, 720p"
+KIE_PROMPT_MAX = 32000
+KIE_MAX_INPUT_VIDEO = 30
+
+
+def _kie_prompt(value: str) -> str:
+    if len(value) > KIE_PROMPT_MAX:
+        raise unsupported("kie", f"Muse Video 2 on KIE takes prompts up to {KIE_PROMPT_MAX} characters")
+    return value
+
+
+def _kie_input_seconds(_: dict[str, Any], hints: dict[str, Any]) -> None:
+    if (video_seconds(hints) or 0) > KIE_MAX_INPUT_VIDEO:
+        raise unsupported(
+            "kie", f"Muse Video 2 on KIE takes at most {KIE_MAX_INPUT_VIDEO} s of input video in total"
+        )
+
+
+def kie() -> dict[str, Route]:
+    p = "kie"
+    refs = {"aspect_ratio": "ratio", "image_urls": "reference_images", "audio_urls": "reference_audios"}
+    renames = {
+        T2V: {},
+        R2V: {},
+        V2V: {"video_urls": "reference_videos"},
+        CONTINUE: {"video_url": "previous_video"},
+    }
+    return {
+        mid: Route(
+            p, KIE_VIDEO,
+            Spec(p, KIE_VIDEO, keep=("duration",), convert={"prompt": _kie_prompt}, rename={**refs, **extra},
+                 allowed={"aspect_ratio": VIDEO_RATIOS}, fixed={"resolution": "720p"}),
+            lambda i, h, prices: per_second(prices, KIE_VIDEO_RATE, i.get("duration")),
+            check=_kie_input_seconds if mid == V2V else None,
+        )
+        for mid, extra in renames.items()
+    }  # fmt: skip
 
 
 # --- fal.ai --------------------------------------------------------------------------------------

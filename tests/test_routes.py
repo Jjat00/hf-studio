@@ -32,8 +32,9 @@ EXPECTED_UNSUPPORTED = {
     # El final de un borrador necesita el borrador resuelto por el router (proveedor e id de tarea): solo con el id
     # de la generación, el traductor lo rechaza (ver tests/test_store_seedance_draft.py).
     ("apimart", "bytedance/seedance-2.5-draft/final"),
-    ("kie", "bytedance/seedance-2.5-draft/final"),
-}
+    # Muse con video de entrada: el formato «auto» sigue al video en fal y al prompt en KIE
+    ("kie", "meta/muse-video-2/video-to-video"), ("kie", "meta/muse-video-2/continue-video"),
+}  # fmt: skip
 ROUTED = [
     (name, mid, route.model)
     for name, cls in PROVIDERS.items()
@@ -145,7 +146,6 @@ def test_seedance_edit_puts_the_source_video_first():
     am = PROVIDERS["apimart"].routes()["bytedance/seedance-2.5/video-edit"].translate(logical, asked)
     assert am["video_urls"] == ["https://cdn.test/source.mp4", "https://cdn.test/extra.mp4"]
     assert am["omni_reference_task_type"] == "edit" and am["duration"] == -1 and "video_url" not in am
-    assert "bytedance/seedance-2.5/video-edit" not in PROVIDERS["kie"].routes()  # sin modo de edición fiel
 
 
 def test_video_input_price_needs_the_input_length():
@@ -353,3 +353,10 @@ def test_kling4_translates_frames_mentions_and_prices_video_input():
     assert "aspect_ratio" not in route.translate(edit, frozenset(edit))
     _unsupported(route, {**edit, "video_urls": ["https://x/r.mp4"]})
     assert not routes_for(PROVIDERS["kie"].routes(), f"{k4}/video-edit")
+
+
+def test_kie_no_longer_sells_seedance():
+    """KIE lo retiró el 2026-12-18 (tarifas y documentación); los modelos siguen por otros proveedores."""
+    assert not [m for m in PROVIDERS["kie"].routes() if "seedance" in m]
+    assert get_catalog().get("bytedance/seedance-2.0/text-to-video")
+    assert get_catalog().get("bytedance/seedance-1.0-lite/text-to-video") is None  # solo lo vendía KIE

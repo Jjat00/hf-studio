@@ -1,4 +1,4 @@
-"""Seedance 2.5 Flash (`store/seedance_flash.py`): cuerpos y precios en APIMart y KIE. Sin gastar créditos."""
+"""Seedance 2.5 Flash (`store/seedance_flash.py`): cuerpos y precios en APIMart. Sin gastar créditos."""
 
 from __future__ import annotations
 
@@ -33,14 +33,13 @@ def price(provider: str, mode: str, hints: dict | None = None, **extra) -> float
     return route.price(logical(mode, **extra), hints or {}, _prices(provider))
 
 
-def test_ids_are_store_only_on_both_stores():
+def test_ids_are_store_only():
     higgsfield = {m["id"] for m in json.loads(Path(CATALOG_PATH).read_text(encoding="utf-8"))["models"]}
     for mode in MODES:
         mid = f"bytedance/seedance-2.5-flash/{mode}"
         assert mid in store.models() and mid not in higgsfield
         assert route_of("apimart", mid).model == "seedance-2-5-flash"
-        assert route_of("kie", mid).model == "bytedance/seedance-2-5-flash"
-        assert route_of("apimart", mid).settles_later and not route_of("kie", mid).settles_later
+        assert route_of("apimart", mid).settles_later
 
 
 def test_apimart_bodies():
@@ -66,42 +65,17 @@ def test_apimart_bodies():
     assert resolution["enum"] == ["480p", "720p"]  # Flash no tiene 1080p
 
 
-def test_kie_bodies():
-    assert body("kie", "text-to-video") == {
-        "prompt": "a fox", "duration": 5, "resolution": "720p", "aspect_ratio": "16:9", "generate_audio": True,
-    }  # fmt: skip
-    frames = body("kie", "image-to-video", image_url=IMG, end_image_url=END)
-    assert frames["first_frame_url"] == IMG and frames["last_frame_url"] == END
-    assert frames["aspect_ratio"] == "adaptive"
-    ref = body("kie", "reference-to-video", image_urls=[IMG], video_urls=[VID])
-    assert ref["reference_image_urls"] == [IMG] and ref["reference_video_urls"] == [VID]
-    assert body("kie", "video-edit", video_url=VID, audio_urls=[AUD]) == {
-        "prompt": "a fox", "resolution": "720p", "generate_audio": True, "reference_audio_urls": [AUD],
-        "reference_video_urls": [VID], "omni_reference_task_type": "edit", "aspect_ratio": "adaptive",
-        "duration": -1,
-    }  # fmt: skip
-    extend = body("kie", "video-extend", video_url=VID, duration=6)
-    assert extend["omni_reference_task_type"] == "extend" and extend["reference_video_urls"] == [VID]
-
-
 def test_prices():
-    # APIMart: 5 s × 0,14192 a 720p; KIE: 5 s × 0,205
+    # 5 s × 0,14192 a 720p
     assert price("apimart", "text-to-video") == pytest.approx(0.7096)
-    assert price("kie", "text-to-video", resolution="480p", duration=10) == pytest.approx(0.925)
     # Con video de referencia: tarifa de entrada × (salida + referencia)
     hints = {"input_video_seconds": 6}
     assert price("apimart", "reference-to-video", hints, video_urls=[VID], duration=8) == pytest.approx(
         1.2096
     )
-    assert price("kie", "reference-to-video", hints, video_urls=[VID], duration=8) == pytest.approx(1.785)
     assert price("apimart", "reference-to-video", video_urls=[VID]) is None  # falta la duración del video
     # Edición: el video cuenta como entrada y como salida
     assert price("apimart", "video-edit", {"input_video_seconds": 10}, video_url=VID) == pytest.approx(1.728)
-    assert price("kie", "video-edit", {"input_video_seconds": 10}, video_url=VID) == pytest.approx(2.55)
-    # Extensión: entrada más los segundos nuevos
-    assert price(
-        "kie", "video-extend", {"input_video_seconds": 10}, video_url=VID, duration=5
-    ) == pytest.approx(1.9125)
     edit = route_of("apimart", f"{sf.FAMILY}/video-edit")
     entry = logical("video-edit", video_url=VID)
     assert edit.reserve(entry, {"input_video_seconds": 10}, _prices("apimart")) == pytest.approx(
@@ -110,16 +84,16 @@ def test_prices():
 
 
 def test_input_video_limits():
-    for provider in ("apimart", "kie"):
-        edit = route_of(provider, f"{sf.FAMILY}/video-edit")
-        edit.check({}, {"input_video_seconds": 30})
-        for seconds in (3, 31):
-            with pytest.raises(ProviderError):
-                edit.check({}, {"input_video_seconds": seconds})
-        ref = route_of(provider, f"{sf.FAMILY}/reference-to-video")
-        ref.check({}, {"input_video_seconds": 2})
+    provider = "apimart"
+    edit = route_of(provider, f"{sf.FAMILY}/video-edit")
+    edit.check({}, {"input_video_seconds": 30})
+    for seconds in (3, 31):
         with pytest.raises(ProviderError):
-            ref.check({}, {"input_video_seconds": 31})
+            edit.check({}, {"input_video_seconds": seconds})
+    ref = route_of(provider, f"{sf.FAMILY}/reference-to-video")
+    ref.check({}, {"input_video_seconds": 2})
+    with pytest.raises(ProviderError):
+        ref.check({}, {"input_video_seconds": 31})
 
 
 def test_reference_needs_some_media():

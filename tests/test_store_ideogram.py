@@ -49,3 +49,26 @@ def test_ideogram_fields_from_other_variants_are_unsupported():
         with pytest.raises(ProviderError) as info:
             route_of("kie", mid).translate(logical, frozenset(logical))
         assert info.value.kind == "unsupported"
+
+
+def test_ideogram_46_dev_on_kie():
+    from hf_studio.catalog import get_catalog
+    from tests.test_routes import _prices, route_of, sample
+
+    kie, text, edit = _prices("kie"), "ideogram/v4.6-dev/text-to-image", "ideogram/v4.6-dev/edit"
+    route = route_of("kie", text)
+    assert route.translate(sample(text))["image_size"] == "auto"
+    assert route.price(sample(text), {}, kie) == 0.025
+    big = {**sample(text), "width": 3072, "height": 2048}
+    assert route.translate(big)["image_size"] == {
+        "width": 3072,
+        "height": 2048,
+    } and "width" not in route.translate(big)
+    assert route.price(big, {}, kie) == 0.05
+    with pytest.raises(ProviderError):
+        route.translate({**sample(text), "width": 4096, "height": 512})  # más de 6:1
+    assert get_catalog().validate(text, {"prompt": "x", "width": 1024})  # el alto va con el ancho
+    route = route_of("kie", edit)
+    assert route.price(sample(edit), {}, kie) == 0.05  # «auto» sin medir: la tarifa alta
+    assert route.price(sample(edit), {"input_image_pixels": 1024 * 1024}, kie) == 0.025
+    assert route.price({**sample(edit), "image_size": "square_hd"}, {}, kie) == 0.025

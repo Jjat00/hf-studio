@@ -2,7 +2,7 @@
 música y aislamiento de voz. Igual que el cambio de voz (voice.py): se cotizan con precio de la API de
 pago por uso, se lanzan con esa cotización y el resultado (un MP3) queda en la biblioteca.
 
-Precios de la API a 2026-09-24 (https://elevenlabs.io/pricing/api): texto a voz 0,05 USD por 1.000
+Precios de la API a 2026-12-18 (https://elevenlabs.io/pricing/api): texto a voz 0,05 USD por 1.000
 caracteres en Flash/Turbo y 0,10 en v3 y Multilingual v2; efectos 0,12 USD/min; música 0,15 USD/min;
 aislamiento 0,12 USD/min.
 """
@@ -29,8 +29,8 @@ MUSIC_MODEL = "elevenlabs/music"
 ISOLATE_MODEL = "elevenlabs/voice-isolator"
 AUDIO_MODELS = (TTS_MODEL, SFX_MODEL, MUSIC_MODEL, ISOLATE_MODEL)
 
-# Precios de lista. eleven_v4 (28-09-2026) tiene 72 % de descuento hasta el 12-10-2026: se cotiza a precio de
-# lista para no quedarse corto.
+# Precios de lista. eleven_turbo_v2_5 está retirado por ElevenLabs a favor de Flash, que es equivalente y cuesta lo
+# mismo: se sigue aceptando (presets y canvas guardados) y se envía como Flash.
 TTS_USD_PER_1K = {
     "eleven_v4": 0.10,
     "eleven_v4_turbo": 0.05,
@@ -39,6 +39,8 @@ TTS_USD_PER_1K = {
     "eleven_v3": 0.10,
     "eleven_multilingual_v2": 0.10,
 }
+# Eleven v4 y v4 Turbo admiten 100.000 caracteres desde 2026-11, pero aquí siguen en 10.000: el audio se pide en una sola
+# respuesta con 180 s de espera (voice.py) y uno tan largo se cobraría sin llegar a recibirse.
 TTS_MAX_CHARS = {
     "eleven_v4": 10000,
     "eleven_v4_turbo": 10000,
@@ -192,14 +194,15 @@ def estimate(body: BaseModel, source_seconds: float | None = None) -> dict:
     )
 
 
-SFX_REMOTE_MODEL = "eleven_text_to_sound_v2"
-MUSIC_REMOTE_MODEL = "music_v2"
+SFX_REMOTE_MODEL = "eleven_text_to_sound_v3"  # la v2 se retira el 2027-03-01
+MUSIC_REMOTE_MODEL = "music_v2_5"
+REPLACED_TTS = {"eleven_turbo_v2_5": "eleven_flash_v2_5"}
 
 
 def remote_model(body: BaseModel) -> str | None:
     """Modelo que se envía a ElevenLabs (lo que muestra el historial); el aislamiento no envía ninguno."""
     if isinstance(body, TextToSpeechIn):
-        return body.model_id
+        return REPLACED_TTS.get(body.model_id, body.model_id)
     if isinstance(body, SoundEffectIn):
         return SFX_REMOTE_MODEL
     if isinstance(body, MusicIn):
@@ -211,7 +214,7 @@ async def run(client: ElevenLabsClient, body: BaseModel, out: Path, source: str 
     """Genera el MP3 del servicio en `out`. Lanza VoiceError si ElevenLabs o ffmpeg fallan."""
     if isinstance(body, TextToSpeechIn):
         voice_id = await client.ensure_voice(body.voice_id, body.public_owner_id)
-        payload: dict = {"text": body.text, "model_id": body.model_id}
+        payload: dict = {"text": body.text, "model_id": remote_model(body)}
         if body.language_code:
             payload["language_code"] = body.language_code
         settings = {
