@@ -6,7 +6,7 @@ Spaces sin nada más. Clonar no gasta créditos, pero ocupa un espacio de voces 
 caracteres del texto de muestra una sola vez, aunque ElevenLabs devuelva tres muestras; guardar la elegida
 no cobra.
 
-Precio del diseño a 2026-10-30: ElevenLabs no publica una tarifa propia para la API; se cotiza como texto a
+Precio del diseño a 2026-12-18: ElevenLabs no publica una tarifa propia para la API; se cotiza como texto a
 voz Multilingual/v3 (0,10 USD por 1.000 caracteres a precio de lista) para no quedarse corto.
 """
 
@@ -26,6 +26,7 @@ from .voice import ElevenLabsClient, VoiceError, _run
 
 DESIGN_MODEL = "elevenlabs/voice-design"
 DESIGN_USD_PER_1K = 0.10
+TTV4_GUIDANCE = (2.5, 7.5)
 CLONE_MIN_SECONDS = 10.0  # menos no da una voz reconocible; ElevenLabs recomienda 1 a 2 minutos
 CLONE_MAX_SAMPLES = 25
 SAMPLE_MAX_SECONDS = 300.0  # cada muestra se recorta a 5 minutos: más no mejora el clon instantáneo
@@ -53,12 +54,16 @@ class DesignVoiceIn(BaseModel):
     text: str | None = Field(
         None, min_length=100, max_length=1000, description="Lo que dicen las muestras (cobra sus caracteres)"
     )
-    model_id: Literal["eleven_ttv_v3", "eleven_multilingual_ttv_v2"] = Field(
-        "eleven_ttv_v3",
-        description="eleven_ttv_v3 = más expresivo y multilingüe; multilingual_ttv_v2 = el anterior",
+    model_id: Literal["eleven_ttv_v4", "eleven_ttv_v3", "eleven_multilingual_ttv_v2"] = Field(
+        "eleven_ttv_v4",
+        description="eleven_ttv_v4 = el más expresivo, hecho para Eleven v4; ttv_v3 y multilingual_ttv_v2 = los "
+        "anteriores",
     )
     guidance_scale: float | None = Field(
-        None, ge=0, le=100, description="Más alto = sigue más la descripción (muy alto suena artificial)"
+        None,
+        ge=0,
+        le=100,
+        description="Más alto = sigue más la descripción (muy alto suena artificial); de 2,5 a 7,5 en eleven_ttv_v4",
     )
     seed: int | None = Field(None, ge=0, description="Misma semilla y mismos datos = misma voz")
     should_enhance: bool = Field(False, description="ElevenLabs amplía una descripción corta")
@@ -68,6 +73,10 @@ class DesignVoiceIn(BaseModel):
     def _has_text(self) -> DesignVoiceIn:
         if not self.text and self.language not in PREVIEW_TEXT:
             raise ValueError(f"Pass text (100 to 1000 characters) for language {self.language}")
+        low, high = TTV4_GUIDANCE
+        scale = self.guidance_scale
+        if self.model_id == "eleven_ttv_v4" and scale is not None and not low <= scale <= high:
+            raise ValueError(f"eleven_ttv_v4 takes guidance_scale from {low} to {high}")
         return self
 
     @property

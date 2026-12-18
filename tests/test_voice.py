@@ -482,7 +482,7 @@ async def test_design_voice_quote_samples_and_save(voice_env):
     assert [p["generated_voice_id"] for p in done["previews"]] == ["gen1", "gen2", "gen3"]
     assert "audio_base_64" not in done["previews"][0]
     sent = json.loads(next(c for c in fake.calls if c.url.path == "/v1/text-to-voice/design").content)
-    assert sent["voice_description"] == body["description"] and sent["model_id"] == "eleven_ttv_v3"
+    assert sent["voice_description"] == body["description"] and sent["model_id"] == "eleven_ttv_v4"
     preview = await http.get(done["previews"][1]["preview_url"])
     assert preview.status_code == 200 and preview.content == fake.voice_wav
 
@@ -494,6 +494,23 @@ async def test_design_voice_quote_samples_and_save(voice_env):
     assert saved.status_code == 201 and saved.json()["voice_id"] == "designed1"
     other = await http.post("/v1/voice/design/save", json={**save, "generated_voice_id": "ajena"})
     assert other.status_code == 404
+
+
+async def test_design_voice_v4_limits_the_guidance_scale(voice_env):
+    _, http, _, _ = voice_env
+    body = {"description": "A deep calm narrator voice", "language": "en", "guidance_scale": 20}
+    assert (await http.post("/v1/voice/design/estimate", json=body)).status_code == 422
+    older = {**body, "model_id": "eleven_ttv_v3"}
+    assert (await http.post("/v1/voice/design/estimate", json=older)).status_code == 200
+
+
+def test_current_elevenlabs_models():
+    from hf_studio.elevenlabs_audio import MusicIn, SoundEffectIn, TextToSpeechIn, remote_model
+
+    assert remote_model(SoundEffectIn(text="rain")) == "eleven_text_to_sound_v3"
+    assert remote_model(MusicIn(prompt="drones")) == "music_v2_5"
+    old = TextToSpeechIn(text="hola", voice_id="v", model_id="eleven_turbo_v2_5")
+    assert remote_model(old) == "eleven_flash_v2_5"  # retirado: se envía su equivalente
 
 
 async def test_design_voice_in_another_language_needs_text(voice_env):

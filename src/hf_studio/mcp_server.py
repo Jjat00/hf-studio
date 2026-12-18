@@ -693,7 +693,7 @@ def design_voice(
     description: str,
     language: str = "es",
     text: str | None = None,
-    model_id: str = "eleven_ttv_v3",
+    model_id: str = "eleven_ttv_v4",
     guidance_scale: float | None = None,
     seed: int | None = None,
     should_enhance: bool = False,
@@ -704,7 +704,8 @@ def design_voice(
     description (20 a 1000 caracteres; mejor en inglés o español detallado): edad, género, acento, tono,
     ritmo y emoción, p. ej. "mujer de 30 años, acento colombiano, cálida y pausada". language (es por
     defecto) fija el idioma del texto de muestra; text propio (100 a 1000 caracteres) para otro idioma o
-    para oírla con tu guion. Cobra los caracteres del texto una sola vez: sin quote_id devuelve el costo;
+    para oírla con tu guion. model_id: eleven_ttv_v4 (por defecto, el más expresivo; guidance_scale de 2.5 a 7.5),
+    eleven_ttv_v3 o eleven_multilingual_ttv_v2. Cobra los caracteres del texto una sola vez: sin quote_id devuelve el costo;
     con el OK del usuario, llama igual con ese quote_id. Las muestras se descargan a dest_dir para que el
     usuario las escuche; guarda la elegida con save_voice (gratis) o descarta todas."""
     body = {"description": description, "language": language, "text": text, "model_id": model_id,
