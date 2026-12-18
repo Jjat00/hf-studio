@@ -104,7 +104,7 @@ const es = {
     title: "Cada forma de crear video e imagen",
     body: "373 modelos: los 128 de Higgsfield y 245 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
     items: [
-      { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
+      { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance 2.6, FLUX 3.1, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "Inicio y final", desc: "Das el primer y el último fotograma; el modelo anima el resto." },
       { art: "references", title: "Referencias", desc: "Personajes, productos y lugares que se mantienen en cada toma, también como elementos @nombre en Kling 3.0." },
       { art: "video-edit", title: "Editar video", desc: "Cambia el estilo o la escena conservando cortes y movimiento." },
@@ -245,7 +245,7 @@ const es = {
   ways: {
     kicker: "Tres formas de usarlo",
     title: "Siempre con tus claves",
-    body: "Pagas directo a Higgsfield, APIMart, KIE y ElevenLabs con tus propias cuentas. Lo que cambia es dónde corre el estudio.",
+    body: "Pagas directo a Higgsfield, APIMart, KIE, fal.ai y ElevenLabs con tus propias cuentas. Lo que cambia es dónde corre el estudio.",
     available: "Disponible",
     soon: "Próximamente",
     items: [
@@ -272,9 +272,9 @@ const es = {
   start: {
     kicker: "Empieza en un minuto",
     title: "Instálalo en tu máquina",
-    body: "Clona el repo y ejecuta el script: te pide tus claves (Higgsfield, APIMart, KIE o ElevenLabs: basta una, la que tengas), las valida sin gastar créditos y abre el estudio en localhost:3000.",
-    reqs: ["Python 3.12 y uv", "Node.js 20 y pnpm", "ffmpeg para el audio", "Clave de la API de Higgsfield", "Opcional: claves de APIMart y KIE"],
-    note: "Sin suscripción: usa las APIs de Higgsfield, APIMart y KIE, así que pagas solo lo que generas, y al precio más bajo.",
+    body: "Clona el repo y ejecuta el script: te pide tus claves (Higgsfield, APIMart, KIE, fal.ai o ElevenLabs: basta una, la que tengas), las valida sin gastar créditos y abre el estudio en localhost:3000.",
+    reqs: ["Python 3.12 y uv", "Node.js 20 y pnpm", "ffmpeg para el audio", "Una clave de cualquier proveedor", "Opcional: más claves, para comparar precios"],
+    note: "Sin suscripción: usa las APIs de Higgsfield, APIMart, KIE y fal.ai, así que pagas solo lo que generas, y al precio más bajo.",
     agent: "O dile a tu agente que lo instale por ti",
     copy: "Copiar",
     copied: "Copiado",
@@ -284,7 +284,7 @@ const es = {
     body: "HF Studio es gratis y open source. Una estrella en GitHub ayuda a que más gente lo encuentre.",
     cta: "Dar una estrella",
     install: "Instálalo gratis",
-    disclaimer: "Proyecto personal, sin relación con Higgsfield, APIMart, KIE ni ElevenLabs. Usa sus APIs públicas con tus propias claves.",
+    disclaimer: "Proyecto personal, sin relación con Higgsfield, APIMart, KIE, fal.ai ni ElevenLabs. Usa sus APIs públicas con tus propias claves.",
     by: "Hecho por",
   },
 };
@@ -391,7 +391,7 @@ const en: Dict = {
     title: "Every way to make video and images",
     body: "373 models: Higgsfield's 128 plus 245 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
     items: [
-      { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
+      { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance 2.6, FLUX 3.1, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "First & last frame", desc: "Give the first and last frame; the model animates the rest." },
       { art: "references", title: "References", desc: "Characters, products and places that stay consistent across shots, also as @name elements in Kling 3.0." },
       { art: "video-edit", title: "Video edit", desc: "Change the style or the scene while keeping cuts and motion." },
@@ -532,7 +532,7 @@ const en: Dict = {
   ways: {
     kicker: "Three ways to use it",
     title: "Always with your own keys",
-    body: "You pay Higgsfield, APIMart, KIE and ElevenLabs directly with your own accounts. What changes is where the studio runs.",
+    body: "You pay Higgsfield, APIMart, KIE, fal.ai and ElevenLabs directly with your own accounts. What changes is where the studio runs.",
     available: "Available",
     soon: "Coming soon",
     items: [
@@ -559,9 +559,9 @@ const en: Dict = {
   start: {
     kicker: "Up and running in a minute",
     title: "Install it on your machine",
-    body: "Clone the repo and run the script: it asks for your keys (Higgsfield, APIMart, KIE or ElevenLabs: one is enough, whichever you have), validates them without spending credits and opens the studio at localhost:3000.",
-    reqs: ["Python 3.12 and uv", "Node.js 20 and pnpm", "ffmpeg for audio", "A Higgsfield API key", "Optional: APIMart and KIE keys"],
-    note: "No subscription: it uses the Higgsfield, APIMart and KIE APIs, so you only pay for what you generate, at the lowest price.",
+    body: "Clone the repo and run the script: it asks for your keys (Higgsfield, APIMart, KIE, fal.ai or ElevenLabs: one is enough, whichever you have), validates them without spending credits and opens the studio at localhost:3000.",
+    reqs: ["Python 3.12 and uv", "Node.js 20 and pnpm", "ffmpeg for audio", "A key from any provider", "Optional: more keys, to compare prices"],
+    note: "No subscription: it uses the Higgsfield, APIMart, KIE and fal.ai APIs, so you only pay for what you generate, at the lowest price.",
     agent: "Or let your agent install it for you",
     copy: "Copy",
     copied: "Copied",
@@ -571,7 +571,7 @@ const en: Dict = {
     body: "HF Studio is free and open source. A star on GitHub helps more people find it.",
     cta: "Star the repo",
     install: "Install it free",
-    disclaimer: "Personal project, not affiliated with Higgsfield, APIMart, KIE or ElevenLabs. It uses their public APIs with your own keys.",
+    disclaimer: "Personal project, not affiliated with Higgsfield, APIMart, KIE, fal.ai or ElevenLabs. It uses their public APIs with your own keys.",
     by: "Made by",
   },
 };
