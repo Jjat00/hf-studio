@@ -1,10 +1,11 @@
 """HappyWan en APIMart y KIE (`store/happywan.py`): traducción por modo y precio con y sin video de entrada.
-Sin gastar créditos: precios de tests/fixtures (2026-12-08)."""
+Sin gastar créditos: precios de tests/fixtures."""
 
 from __future__ import annotations
 
 import pytest
 
+from hf_studio.catalog import get_catalog
 from hf_studio.providers import ProviderError
 from tests.test_routes import _prices, route_of, sample
 
@@ -154,3 +155,38 @@ def test_prompts_longer_than_20000_characters_are_never_cut(provider, family):
         with pytest.raises(ProviderError) as info:
             route.translate({**sample(mid), "prompt": "x" * 20001})
         assert info.value.kind == "unsupported"
+
+
+def test_prime_4k_sdr_and_hdr():
+    apimart, kie = _prices("apimart"), _prices("kie")
+    mid = _id("happy-wan-prime", "text-to-video")
+    sdr = {**sample(mid), "resolution": "4k", "aspect_ratio": "DCI"}
+    hdr = {**sdr, "dynamic_range": "hdr"}
+    for provider in ("apimart", "kie"):
+        out = route_of(provider, mid).translate(hdr)
+        assert (out["resolution"], out["dynamic_range"], out["aspect_ratio"]) == ("4K", "hdr", "DCI")
+    assert route_of("apimart", mid).price(sdr, {}, apimart) == round(5 * 0.4852944, 4)
+    assert route_of("apimart", mid).price(hdr, {}, apimart) == round(5 * 0.5588232, 4)
+    assert route_of("kie", mid).price(sdr, {}, kie) == 2.55
+    assert route_of("kie", mid).price(hdr, {}, kie) == 2.95
+    extend = _id("happy-wan-prime", "video-extend")
+    source = {**sample(extend), "resolution": "4k", "dynamic_range": "hdr"}
+    assert route_of("kie", extend).price(source, {"input_video_seconds": 10}, kie) == round(2.95 + 3.1, 4)
+    frames = _id("happy-wan-prime", "image-to-video")
+    for provider in ("apimart", "kie"):  # UHD y DCI no van con primer o último fotograma
+        with pytest.raises(ProviderError):
+            route_of(provider, frames).translate(
+                {**sample(frames), "resolution": "4k", "aspect_ratio": "UHD"}
+            )
+
+
+def test_hdr_and_uhd_need_4k():
+    catalog = get_catalog()
+    mid, base = _id("happy-wan-prime", "text-to-video"), {"prompt": "a fox"}
+    assert (
+        catalog.validate(mid, {**base, "resolution": "4k", "dynamic_range": "hdr", "aspect_ratio": "UHD"})
+        == []
+    )
+    assert catalog.validate(mid, {**base, "resolution": "1080p", "dynamic_range": "hdr"})
+    assert catalog.validate(mid, {**base, "resolution": "1080p", "aspect_ratio": "UHD"})
+    assert catalog.validate(_id("happy-wan", "text-to-video"), {**base, "resolution": "4k"})  # solo Prime

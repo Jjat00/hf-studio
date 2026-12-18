@@ -20,6 +20,7 @@ from ..providers.routes import Route, Spec, per_second, unsupported
 
 NAME = "magi-2"
 SEED_MAX = 2147483647
+PROMPT_MAX = 15000
 RATIOS = {"21:9", "16:9", "4:3", "1:1", "3:4", "9:16"}
 
 
@@ -35,6 +36,10 @@ def _build(mode: str):
     def build(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
         if not str(source.get("prompt") or "").strip():
             raise unsupported("apimart", "APIMart needs a prompt for MAGI-2")
+        if len(source["prompt"]) > PROMPT_MAX:  # Higgsfield admite 20000
+            raise unsupported(
+                "apimart", f"APIMart takes prompts of up to {PROMPT_MAX:,} characters for MAGI-2"
+            )
         seed = source.get("seed")
         if isinstance(seed, int) and seed > SEED_MAX:
             raise unsupported("apimart", f"APIMart takes seeds up to {SEED_MAX} for MAGI-2")
