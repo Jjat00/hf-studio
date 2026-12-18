@@ -1,0 +1,14 @@
+{
+  "imagineart-1.5": 0.03,
+  "imagineart-1.5-pro": 0.054,
+  "imagineart-2.0": 0.045,
+  "imagineart-2.0-edit": 0.075,
+  "imagineart-frame-1.0|480p": 0.018,
+  "imagineart-frame-1.0|720p": 0.036,
+  "imagineart-image-enhance|16": 0.24,
+  "imagineart-image-enhance|2": 0.03,
+  "imagineart-image-enhance|4": 0.06,
+  "imagineart-image-enhance|8": 0.12,
+  "imagineart-video-upscale": 0.012,
+  "z-image-turbo": 0.015
+}

@@ -11,8 +11,8 @@
 [Español](README.es.md) · **English** · [Website and examples](https://hf-studio.jjato.com)
 
 **A self-hosted AI studio for video, image, audio and 3D on top of the [Higgsfield](https://docs.higgsfield.ai),
-[APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai) and
-[ElevenLabs](https://elevenlabs.io/docs) APIs.** 353 models, each generation sent to the cheapest provider you have a
+[APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai),
+[ImagineArt](https://platform.imagine.art) and [ElevenLabs](https://elevenlabs.io/docs) APIs.** 361 models, each generation sent to the cheapest provider you have a
 key for. One backend gives you a REST API, an **MCP server** so your agents (Claude Code, Codex, Claude Desktop,
 ChatGPT…) can generate for you, and a **web UI** to do it by hand. Everything lands in the same library. Bring your
 own keys: no subscription, you only pay the providers for what you generate.
@@ -28,8 +28,8 @@ so it always has a price to show you before it generates.
   them, with a safe fallback (see [Cheaper with more providers](#cheaper-with-more-providers)).
 - **One place for 128 Higgsfield models** (Seedance 2.5, Kling 4.5 Preview, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX, Grok Imagine,
   Soul, Ideogram, Recraft…), searchable by what they do (text-to-video, first/last frame, video edit, motion
-  transfer…) instead of by brand, **plus 225 models that only APIMart, KIE and fal.ai sell** (Nano Banana, GPT Image,
-  Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6 and 3D models such as Trellis 2, Hunyuan3D, Tripo and Meshy).
+  transfer…) instead of by brand, **plus 233 models that only APIMart, KIE, fal.ai and ImagineArt sell** (Nano Banana, GPT Image,
+  Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6, ImagineArt 2.0 and 3D models such as Trellis 2, Hunyuan3D, Tripo and Meshy).
 - **Agents that quote before they spend.** Every MCP tool that starts a paid run requires a single-use `quote_id` from a prior quote of
   the same request, and the server tells the agent to show you that cost and wait for your OK.
 - **Persistent jobs.** Async jobs stored in a database, with validation before spending, deduplication,
@@ -53,9 +53,10 @@ whenever you like: each one can make generations cheaper.
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Usually the cheapest for Seedance, Wan and Kling Omni/O3; also Grok Image 2.0, and store-only models such as Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu and SkyReels |
 | [KIE](https://kie.ai) | `KIE_API_KEY` | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1 Lite, Seedream, Ideogram 3 and talking avatars |
 | [fal.ai](https://fal.ai) | `FAL_KEY` | 3D models (GLB) from an image or a text: Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, on the `/3d` page; Ideogram 4.6 for images |
+| [ImagineArt](https://platform.imagine.art) | `IMAGINE_API_KEY` | Its own image models (ImagineArt 2.0 and 1.5, Z-Image Turbo), image enhance, Frame 1.0 talking video and video upscale; it also hosts your input files |
 
-- **Models Higgsfield does not have.** With an APIMart, KIE or fal.ai key, the catalog also offers 225 models that
-  only those stores sell (112 image, 102 video, 11 3D), marked as store models in the UI and `store: true` in the API:
+- **Models Higgsfield does not have.** With an APIMart, KIE, fal.ai or ImagineArt key, the catalog also offers 233 models that
+  only those stores sell (118 image, 104 video, 11 3D), marked as store models in the UI and `store: true` in the API:
   Nano Banana 1 to 3, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to v8.2 and
   Niji 8), Seedream 3 to 5.5, FLUX.2, FLUX 3 and Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image, Ideogram 3 and
   4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance 1.0 to 2.5 Flash, Vidu Q3/Q4, Hailuo 02 and 2.3,
@@ -158,7 +159,7 @@ whenever you like: each one can make generations cheaper.
   grade and ad multiplier, each a built-in preset over a catalog model: upload, adjust and generate.
 - **128 Higgsfield models** (103 video, 24 image, 1 custom references), each with its JSON Schema taken from the
   official docs (`hf-studio sync-catalog`; the newest ones, only on open.higgsfield.ai, are written by hand and kept by
-  the sync), and 225 store-only models from APIMart, KIE and fal.ai.
+  the sync), and 233 store-only models from APIMart, KIE, fal.ai and ImagineArt.
 - **Every video and image capability:** text-to-video, image-to-video, first and last frame, reference videos, video
   edit and extend, motion transfer, object swap and restyle (Genjutsu: anime, stop motion, 3D…
   keeping the motion and the audio, with Higgsfield's current styles), text-to-image, image editing and ad images (Ads
@@ -242,7 +243,7 @@ cd hf-studio
 
 Both are shortcuts for `uv run hf-studio start`, which works the same on Windows, macOS and Linux.
 
-The first run asks for your API keys (Higgsfield, APIMart, KIE, fal.ai and ElevenLabs; press Enter to skip any, but give
+The first run asks for your API keys (Higgsfield, APIMart, KIE, fal.ai, ImagineArt and ElevenLabs; press Enter to skip any, but give
 at least one), validates them without spending credits, creates `.env` and the UI key, installs the dependencies and
 starts everything. To add a key later, run `uv run hf-studio providers --add NAME` or put it in `.env` and restart.
 
@@ -288,7 +289,7 @@ server's environment variables.
 
 - **`STUDIO_PASSWORD` is required** (12+ characters): the UI is on the internet and spends your credits, so every page
   and API call asks for it. Without it the container does not start.
-- At least one provider key: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY`, `FAL_KEY` or `ELEVENLABS_API_KEY` (any of them;
+- At least one provider key: `HF_API_KEY`, `APIMART_API_KEY`, `KIE_API_KEY`, `FAL_KEY`, `IMAGINE_API_KEY` or `ELEVENLABS_API_KEY` (any of them;
   `ANTHROPIC_API_KEY` is optional), as in `.env.example`.
 - Mount a volume on `/data` (SQLite database and your files). Without it, each redeploy starts empty.
 
@@ -517,5 +518,5 @@ Issues and pull requests are welcome. If HF Studio is useful to you, a star help
 
 ## Disclaimer
 
-Personal project, not affiliated with Higgsfield, APIMart, KIE, fal.ai or ElevenLabs. It uses their public APIs with your
+Personal project, not affiliated with Higgsfield, APIMart, KIE, fal.ai, ImagineArt or ElevenLabs. It uses their public APIs with your
 own keys and credits. Their names and the model names belong to their owners.
