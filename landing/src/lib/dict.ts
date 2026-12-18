@@ -30,7 +30,7 @@ const es = {
     kicker: "Novedades",
     title: "Lo nuevo",
     body: "HF Studio crece cada semana: modelos nuevos en cuanto los proveedores los publican, funciones nuevas y rutas más baratas para los que ya estaban.",
-    updated: "Al 16 de diciembre de 2026",
+    updated: "Al 17 de diciembre de 2026",
     types: { model: "Modelo", feature: "Función", skill: "Skill", provider: "Proveedor" },
     anime: {
       date: "16 dic",
@@ -63,6 +63,10 @@ const es = {
       hint: "Mueve la línea",
     },
     items: [
+      { date: "17 dic", type: "model", name: "Muse Video 2", desc: "El video nuevo de Meta: de 4 a 30 s a 720p con sonido, desde texto, una imagen, referencias o un video para editar o continuar. Por APIMart, desde 0,012 USD/s, y fal.ai." },
+      { date: "17 dic", type: "model", name: "Muse Image 2", desc: "La imagen nueva de Meta: retratos, productos y lugares con detalle, y edición con hasta 10 referencias. Por APIMart, desde 0,005 USD, y fal.ai." },
+      { date: "16 dic", type: "feature", name: "Cinema Studio desde tu agente", desc: "Codex o Claude Code crean el proyecto, sus personajes y lugares con @nombre, las tomas y cada generación, por MCP o REST." },
+      { date: "16 dic", type: "feature", name: "Referencias cortas", desc: "Cada imagen y video lleva un código como a3f2c1-2: dile a tu agente «me quedo con a3f2c1-2» y sabe cuál es." },
       { date: "15 dic", type: "model", name: "PixVerse V7", desc: "Hasta 60 s a 2K con audio, desde texto, una imagen o referencias citadas con @nombre. Por APIMart y KIE." },
       { date: "15 dic", type: "model", name: "Nano Banana 3", desc: "La imagen nueva de Google, hasta 8K. En KIE, también su upscale y su separación por capas." },
       { date: "15 dic", type: "model", name: "LongCat Avatar 1.6", desc: "Una persona que habla desde una foto y un audio de hasta 3 minutos. Por KIE, desde 0,03 USD/s." },
@@ -309,7 +313,7 @@ const en: Dict = {
     kicker: "What's new",
     title: "What's new",
     body: "HF Studio grows every week: new models as soon as the providers release them, new features and cheaper routes for the ones already here.",
-    updated: "As of December 16, 2026",
+    updated: "As of December 17, 2026",
     types: { model: "Model", feature: "Feature", skill: "Skill", provider: "Provider" },
     anime: {
       date: "Dec 16",
@@ -342,6 +346,10 @@ const en: Dict = {
       hint: "Move the line",
     },
     items: [
+      { date: "Dec 17", type: "model", name: "Muse Video 2", desc: "Meta's new video model: 4 to 30 s at 720p with sound, from text, an image, references or a video to edit or continue. Through APIMart, from $0.012/s, and fal.ai." },
+      { date: "Dec 17", type: "model", name: "Muse Image 2", desc: "Meta's new image model: portraits, products and places in fine detail, and edits with up to 10 references. Through APIMart, from $0.005, and fal.ai." },
+      { date: "Dec 16", type: "feature", name: "Cinema Studio from your agent", desc: "Codex or Claude Code create the project, its characters and places as @name, the shots and every generation, over MCP or REST." },
+      { date: "Dec 16", type: "feature", name: "Short references", desc: "Every image and video carries a code like a3f2c1-2: tell your agent \"I'll take a3f2c1-2\" and it knows which one." },
       { date: "Dec 15", type: "model", name: "PixVerse V7", desc: "Up to 60 s at 2K with audio, from text, an image or references cited as @name. Through APIMart and KIE." },
       { date: "Dec 15", type: "model", name: "Nano Banana 3", desc: "Google's new image model, up to 8K. On KIE, also its upscale and its layer split." },
       { date: "Dec 15", type: "model", name: "LongCat Avatar 1.6", desc: "A person talking from a photo and up to 3 minutes of audio. Through KIE, from $0.03/s." },
