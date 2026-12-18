@@ -131,6 +131,65 @@ def _hdr_rate(text: str, res: str) -> float | None:
     return None
 
 
+# Kling O3 y Omni no tienen `resolution`: la da el modo.
+MODE_RESOLUTION = {"std": "720p", "pro": "1080p", "4k": "4k"}
+
+
+def _tier(args: dict, res: str, rates: dict) -> str:
+    """Resolución que se cobra. Sin campo `resolution`, la del modo o la única publicada (Motion Control Pro: 1080p)."""
+    if args.get("resolution"):
+        return res
+    if (tier := MODE_RESOLUTION.get(str(args.get("mode") or "").lower())) and tier in rates:
+        return tier
+    return next(iter(rates)) if len(rates) == 1 else res
+
+
+def _billed_seconds(
+    text: str, args: dict, seconds: float, input_secs: float | None, output_follows_input: bool
+) -> tuple[float | None, list[str]]:
+    """Segundos que se cobran: los de salida, la suma de los planos o, si el texto lo dice, los del video de origen
+    redondeados («Billed duration is the source video duration rounded up to a whole second»)."""
+    shots = args.get("multi_prompt")
+    if args.get("multi_shots") and isinstance(shots, list) and "sum of the" in text:
+        lengths = [shot.get("duration") for shot in shots if isinstance(shot, dict)]
+        if lengths and all(isinstance(n, int | float) for n in lengths):
+            return float(sum(lengths)), []
+    source = re.search(
+        r"Billed duration is the [\w-]+ video duration rounded (up to a|to the nearest) whole second"
+        r"(?:, capped at (\d+) seconds)?",
+        text,
+    )
+    rounds_up = "video and rounded up to a whole second" in text  # Seedance 2.5 video-edit
+    if not source and not (rounds_up and output_follows_input):
+        return seconds, []
+    if input_secs is None:
+        return None, ["input video duration"]
+    if source and source.group(1) == "to the nearest":
+        billed = max(1, math.floor(float(input_secs) + 0.5))
+    else:
+        billed = math.ceil(float(input_secs))
+    if source and source.group(2):
+        billed = min(billed, int(source.group(2)))
+    return float(billed), []
+
+
+def _sound_rates(text: str, res: str) -> tuple[tuple[float, float], str] | None:
+    """((sin sonido, con sonido), resolución) de los modelos que cobran distinto según el audio."""
+    if m := re.search(
+        r"USD per second of output video at (\d+[pK]): audio off \(sound=off\): "
+        + MONEY
+        + r"; audio on \(sound=on\): "
+        + MONEY,
+        text,
+    ):
+        return (float(m.group(2)), float(m.group(3))), m.group(1).lower()
+    if "| Resolution | Audio off | Audio on |" in text and (
+        m := re.search(rf"\| {re.escape(res)} \| {MONEY} \| {MONEY} \|", text)
+    ):
+        return (float(m.group(1)), float(m.group(2))), res
+    return None
+
+
 def approximate(
     description: str, args: dict, hints: dict, model_id: str | None = None, output_follows_input: bool = False
 ) -> dict:
@@ -207,14 +266,60 @@ def approximate(
     if per_rate or plain_rate:
         listed = per_rate.group(2 if has_video_input else 1) if per_rate else plain_rate.group(1)
         rates = {r.lower(): v for r, v in re.findall(r"(\d+[pK])(?: draft)?: " + MONEY, listed)}
-        if res in rates:
-            usd, basis = seconds * float(rates[res]), f"{seconds:g}s × ${rates[res]}/s at {res}"
+        tier = _tier(args, res, rates)
+        if tier in rates:
+            billed, missing = _billed_seconds(text, args, seconds, input_secs, output_follows_input)
+            if billed is None:
+                return {
+                    "usd": None,
+                    "basis": f"${rates[tier]}/s of input video at {tier}",
+                    "missing": missing,
+                }
+            usd, basis = billed * float(rates[tier]), f"{billed:g}s × ${rates[tier]}/s at {tier}"
             if str(args.get("dynamic_range") or "").lower() == "hdr":
-                hdr = _hdr_rate(text, res)
+                hdr = _hdr_rate(text, tier)
                 if hdr is None:
-                    return {"usd": None, "basis": f"no published HDR rate for {res}", "missing": []}
-                usd, basis = usd + seconds * hdr, f"{basis} + HDR {seconds:g}s × ${hdr:g}/s"
+                    return {"usd": None, "basis": f"no published HDR rate for {tier}", "missing": []}
+                usd, basis = usd + billed * hdr, f"{basis} + HDR {billed:g}s × ${hdr:g}/s"
             return {"usd": usd, "basis": basis, "missing": []}
+
+    # A3f) Con y sin sonido (2026-12-18). Kling 2.6 y 3.0: «USD per second of output video at 1080p: audio off
+    # (sound=off): $0.0666; audio on (sound=on): $0.1332». PixVerse V6: una tabla «| 720p | $0.045 | $0.060 |».
+    if sound := _sound_rates(text, res):
+        (off, on), tier = sound
+        with_sound = args.get("sound", "on") == "on" and args.get("generate_audio", True) is not False
+        rate, label = (on, "with audio") if with_sound else (off, "no audio")
+        billed, _ = _billed_seconds(text, args, seconds, input_secs, output_follows_input)
+        return {
+            "usd": billed * rate,
+            "basis": f"{billed:g}s × ${rate:g}/s at {tier} ({label})",
+            "missing": [],
+        }
+
+    # A3g) Kling 4.0 video-edit (2026-12-18): 720p y 1080p por segundo de salida; «4K: $0.329 × (output duration +
+    # max(total input video duration, output duration))». El recargo HDR va solo sobre la salida.
+    if edit := re.search(
+        r"are charged per second of output video: (.*?)\. .*?4K: " + MONEY + r" × \(output duration \+ max\(",
+        text,
+        re.DOTALL,
+    ):
+        rates = {r.lower(): float(v) for r, v in re.findall(r"(\d+p): " + MONEY, edit.group(1))}
+        if res == "4k":
+            if input_secs is None:
+                return {"usd": None, "basis": f"${edit.group(2)}/s of output + input video at 4k",
+                        "missing": ["input video duration"]}  # fmt: skip
+            billable = seconds + max(float(input_secs), seconds)
+            usd, basis = billable * float(edit.group(2)), f"{billable:g}s × ${edit.group(2)}/s at 4k"
+        elif res in rates:
+            usd, basis = seconds * rates[res], f"{seconds:g}s × ${rates[res]:g}/s at {res}"
+        else:
+            return {"usd": None, "basis": f"no published rate for {res}", "missing": []}
+        if str(args.get("dynamic_range") or "").lower() == "hdr":
+            hdr = _hdr_rate(text, res)
+            if hdr is None:
+                return {"usd": None, "basis": f"no published HDR rate for {res}", "missing": []}
+            usd, basis = usd + seconds * hdr, f"{basis} + HDR {seconds:g}s × ${hdr:g}/s"
+        return {"usd": usd, "basis": basis, "missing": []}
 
     # A3c) Kling 4.0 Flash (2026-11): «720p: without input video, $0.094 per output second. With input video, $0.063
     # per billable second. Billable duration = output duration + max(total input video duration, output duration)».
@@ -267,10 +372,24 @@ def approximate(
         return {"usd": billable * rate, "basis": f"({out_secs}s output + {float(input_secs):g}s of input video) × ${rate}/s at {res}",
                 "missing": []}  # fmt: skip
 
+    # A4b) Genjutsu Light desde 2026-12-18: «Price per second (output): 480p — $0.0739; 720p — $0.1471; …». Ya solo
+    # cobra la salida, que dura lo que el video de origen recortado a 15 s.
+    if m := re.search(r"Price per second \(output\): (.*)", text):
+        rates = {r.lower(): float(v) for r, v in re.findall(r"(\d+[pK]) — " + MONEY, m.group(1))}
+        if res not in rates:
+            return {"usd": None, "basis": f"no published rate for {res}", "missing": []}
+        if input_secs is None:
+            return {"usd": None, "basis": f"${rates[res]:g}/s of output at {res}",
+                    "missing": ["input video duration"]}  # fmt: skip
+        out_secs = math.ceil(min(float(input_secs), GENJUTSU_LIGHT_MAX_SECONDS))
+        return {"usd": out_secs * rates[res], "basis": f"{out_secs}s output × ${rates[res]:g}/s at {res}",
+                "missing": []}  # fmt: skip
+
     # A5) HappyWan (2026-12-08): «USD per second by resolution: 480p $0.05; 720p $0.10; 1080p $0.20. Price = (total
     # measured input video seconds + output seconds) × rate» y en Prime dos tarifas, «(480p / 720p / 1080p): input
     # video $0.0408 / $0.084 / $0.168; output video $0.068 / $0.14 / $0.28». En video-edit la salida dura lo que el
-    # video de origen: su esquema no tiene `duration` (`output_follows_input`).
+    # video de origen: su esquema no tiene `duration` (`output_follows_input`). Prime a 4K (2026-12-18) va aparte:
+    # «4K costs $0.279 per input video second plus $0.459 per SDR or $0.531 per HDR output second».
     single = re.search(r"USD per second by resolution: (.*?)\. Price = \(total measured input video", text)
     split = re.search(
         r"USD per second by resolution \(([^)]*)\): input video ([^;]*); output video (.*?)\. Price", text
@@ -284,6 +403,12 @@ def approximate(
             tiers = [t.strip().lower() for t in split.group(1).split("/")]
             rates_in = dict(zip(tiers, (float(v) for v in re.findall(MONEY, split.group(2))), strict=False))
             rates_out = dict(zip(tiers, (float(v) for v in re.findall(MONEY, split.group(3))), strict=False))
+            if uhd := re.search(
+                f"4K costs {MONEY} per input video second plus {MONEY} per SDR or {MONEY} per HDR output second",
+                text,
+            ):
+                hdr = str(args.get("dynamic_range") or "").lower() == "hdr"
+                rates_in["4k"], rates_out["4k"] = float(uhd.group(1)), float(uhd.group(3 if hdr else 2))
         if res not in rates_out or res not in rates_in:
             return {"usd": None, "basis": f"no published rate for {res}", "missing": []}
         if has_video_input and input_secs is None:
@@ -532,8 +657,12 @@ async def quote(hf, catalog, model: dict, args: dict, hints: dict) -> dict:
     props = model["input_schema"].get("properties", {})
     follows = model.get("output") == "video" and "duration" not in props
     # Las fórmulas de video se aplican a lo que el modelo hará: si faltan duración o resolución, sus valores por
-    # defecto (Kling 4.0 dura 10 s y sale en 1080p si no se dice otra cosa).
-    defaults = ("duration", "resolution") if model.get("output") == "video" else ()
+    # defecto (Kling 4.0 dura 10 s y sale en 1080p si no se dice otra cosa; Kling O3 va en modo pro).
+    defaults = (
+        ("duration", "resolution", "mode", "sound", "generate_audio")
+        if model.get("output") == "video"
+        else ()
+    )
     priced = {k: props[k]["default"] for k in defaults if k not in filled and "default" in props.get(k, {})}
     return normalize(raw, {**priced, **filled}, hints, placeholders, model["id"], follows)
 

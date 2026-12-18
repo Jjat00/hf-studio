@@ -1,3 +1,5 @@
+import pytest
+
 from hf_studio.pricing import approximate, fill_placeholders, normalize
 
 SEEDANCE = (
@@ -421,3 +423,99 @@ def test_happy_wan_placeholders_follow_negated_conditions():
         filled, added = fill_placeholders(catalog.get(model_id)["input_schema"], args)
         assert added == expected
         assert catalog.validate(model_id, filled) == []
+
+
+# Textos de /estimate a 2026-12-18: Higgsfield reescribió los de Kling 2.5 a 3.0, Motion Control, Genjutsu y PixVerse.
+BILLED_SOURCE = (
+    "Standard self-serve rates in USD per video second: {rates}. Billed duration is the {which} video duration rounded"
+    " {how} whole second{cap}. Total price = selected rate × billed duration in seconds."
+)
+SOUND_RATES = (
+    "Standard self-serve rates in USD per second of output video at 1080p: audio off (sound=off): $0.0962; audio on"
+    " (sound=on): $0.1443. Total price = selected rate × output duration in seconds. For explicit multi-shot requests,"
+    " output duration is the sum of the shot durations. Applicable customer discounts are reflected in the pricing API."
+)
+PIXVERSE = (
+    "Standard self-serve rates in USD per second of output video, before applicable customer discounts:\n\n"
+    "| Resolution | Audio off | Audio on |\n| --- | --- | --- |\n| 360p | $0.025 | $0.035 |\n| 720p | $0.045 | $0.060 |"
+    "\n\nAudio is selected with generate_audio. Total price = selected rate × output duration in seconds."
+)
+KLING4_EDIT_DEC = (
+    "Standard self-serve rates in USD. Video Edit requires input video.\n\n720p and 1080p are charged per second of"
+    " output video: 720p: $0.1544; 1080p: $0.2336. Input video duration is not added to the billed duration at these"
+    " resolutions.\n\n4K: $0.329 × (output duration + max(total input video duration, output duration)), in seconds."
+    " Input video duration includes reference videos and video-based elements after the 30-second trim.\n\nHDR adds"
+    " $0.047 per second of output video at 1080p or $0.078 at 4K, after base-price discounts, including fixed-price"
+    " agreements. SDR has no additional charge."
+)
+HAPPYWAN_4K = (
+    "USD per second by resolution (480p / 720p / 1080p): input video $0.0408 / $0.084 / $0.168; output video $0.068 /"
+    " $0.14 / $0.28. Price = total measured input video seconds × input rate + output seconds × output rate. Output"
+    " seconds equal the requested duration. 4K costs $0.279 per input video second plus $0.459 per SDR or $0.531 per"
+    " HDR output second."
+)
+
+
+def test_models_billed_by_the_source_video_need_its_length():
+    genjutsu = BILLED_SOURCE.format(
+        rates="480p: $0.1540; 720p: $0.3446", which="source", how="up to a", cap=""
+    )
+    video = {"video_url": "https://x/v.mp4", "resolution": "720p"}
+    assert approximate(genjutsu, video, {"input_video_seconds": 12.4})["usd"] == pytest.approx(13 * 0.3446)
+    unknown = approximate(genjutsu, video, {})
+    assert unknown["usd"] is None and unknown["missing"] == ["input video duration"]  # nunca 5 s supuestos
+
+    motion = BILLED_SOURCE.format(
+        rates="1080p: $0.0779", which="motion-reference", how="to the nearest", cap=""
+    )
+    only = {"video_url": "https://x/v.mp4"}  # sin campo `resolution`: la única tarifa publicada
+    assert approximate(motion, only, {"input_video_seconds": 12.4})["usd"] == pytest.approx(12 * 0.0779)
+    assert approximate(motion, only, {"input_video_seconds": 12.5})["usd"] == pytest.approx(13 * 0.0779)
+
+
+def test_kling_o3_rate_follows_the_mode_and_its_cap():
+    text = BILLED_SOURCE.format(
+        rates="720p: $0.0945; 1080p: $0.1263",
+        which="source",
+        how="to the nearest",
+        cap=", capped at 10 seconds",
+    )
+    video = {"video_urls": ["https://x/v.mp4"]}
+    assert approximate(text, {**video, "mode": "pro"}, {"input_video_seconds": 8})["usd"] == pytest.approx(
+        1.0104
+    )
+    assert approximate(text, {**video, "mode": "std"}, {"input_video_seconds": 25})["usd"] == pytest.approx(
+        0.945
+    )
+
+
+def test_rates_with_and_without_sound():
+    assert approximate(SOUND_RATES, {"duration": 10, "sound": "on"}, {})["usd"] == pytest.approx(1.443)
+    assert approximate(SOUND_RATES, {"duration": 10, "sound": "off"}, {})["usd"] == pytest.approx(0.962)
+    shots = {"duration": 5, "multi_shots": True, "multi_prompt": [{"duration": 3}, {"duration": 6}]}
+    assert approximate(SOUND_RATES, shots, {})["usd"] == pytest.approx(9 * 0.1443)
+    clip = {"duration": 5, "resolution": "720p"}
+    assert approximate(PIXVERSE, {**clip, "generate_audio": True}, {})["usd"] == pytest.approx(0.30)
+    assert approximate(PIXVERSE, {**clip, "generate_audio": False}, {})["usd"] == pytest.approx(0.225)
+
+
+def test_kling4_edit_bills_the_input_only_at_4k():
+    edit = {"duration": 10, "video_url": "https://x/v.mp4"}
+    hints = {"input_video_seconds": 3}
+    assert approximate(KLING4_EDIT_DEC, {**edit, "resolution": "1080p"}, hints)["usd"] == pytest.approx(2.336)
+    assert approximate(KLING4_EDIT_DEC, {**edit, "resolution": "4k"}, hints)["usd"] == pytest.approx(6.58)
+    hdr = approximate(KLING4_EDIT_DEC, {**edit, "resolution": "4k", "dynamic_range": "hdr"}, hints)
+    assert hdr["usd"] == pytest.approx(7.36)
+    assert approximate(KLING4_EDIT_DEC, {**edit, "resolution": "4k"}, {})["usd"] is None
+
+
+def test_genjutsu_light_bills_only_the_output_and_happywan_prime_has_4k():
+    light = "Price per second (output): 480p — $0.0739; 720p — $0.1471; 1080p — $0.2936."
+    video = {"video_url": "https://x/v.mp4", "resolution": "1080p"}
+    assert approximate(light, video, {"input_video_seconds": 8.2})["usd"] == pytest.approx(9 * 0.2936)
+    assert approximate(light, video, {"input_video_seconds": 40})["usd"] == pytest.approx(15 * 0.2936)
+    uhd = {"duration": 5, "resolution": "4k"}
+    assert approximate(HAPPYWAN_4K, uhd, {})["usd"] == pytest.approx(5 * 0.459)
+    assert approximate(HAPPYWAN_4K, {**uhd, "dynamic_range": "hdr"}, {})["usd"] == pytest.approx(5 * 0.531)
+    extend = {**uhd, "video_url": "https://x/v.mp4"}
+    assert approximate(HAPPYWAN_4K, extend, {"input_video_seconds": 10})["usd"] == pytest.approx(2.295 + 2.79)
