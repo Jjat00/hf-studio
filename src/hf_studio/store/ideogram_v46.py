@@ -32,9 +32,10 @@ QUALITIES = ["very_low", "low", "medium", "high"]
 # Precio por imagen de cada página: (hasta 2K, más de 2K). very_low solo existe hasta 2K.
 TEXT_PRICES = {"very_low": (0.008, 0.008), "low": (0.03, 0.06), "medium": (0.06, 0.12), "high": (0.10, 0.20)}
 EDIT_PRICES = {"very_low": (0.008, 0.008), "low": (0.03, 0.06), "medium": (0.06, 0.20), "high": (0.22, 0.60)}
+UNIT = 0.001  # unidad de facturación que da la API de precios de fal desde 2026-12
 DOCUMENTED = {
-    TEXT: {p for pair in TEXT_PRICES.values() for p in pair},
-    EDIT: {p for pair in EDIT_PRICES.values() for p in pair},
+    TEXT: {UNIT, *(p for pair in TEXT_PRICES.values() for p in pair)},
+    EDIT: {UNIT, *(p for pair in EDIT_PRICES.values() for p in pair)},
 }
 
 

@@ -319,6 +319,17 @@ def test_ideogram_46_prices_per_image_and_quality():
     )
 
 
+def test_prices_accept_both_the_old_figure_and_the_billing_unit():
+    """Desde 2026-12 la API de precios de fal da la unidad de facturación (0,05 en Trellis) y no el precio de la página."""
+    for unit in (0.25, 0.05):
+        assert route_of("fal", TRELLIS).price(sample(TRELLIS), {}, {"fal-ai/trellis-2": unit}) == 0.3
+    from hf_studio.store.image_tools import fal_topaz_price
+
+    for unit in (0.08, 0.01):
+        prices = {"topaz/upscale/image/precision": unit}
+        assert fal_topaz_price({"upscale_factor": 1}, {"input_image_pixels": 1000}, prices) == 0.08
+
+
 def test_an_unknown_fal_price_is_not_guessed():
     """Si fal cambió el precio (o la cuenta tiene otra tarifa), la cotización queda desconocida."""
     assert route_of("fal", TRELLIS).price(sample(TRELLIS), {}, {"fal-ai/trellis-2": 0.27}) is None

@@ -53,19 +53,19 @@ HUNYUAN36_IMAGE = "hunyuan-3d/v3.6/image-to-3d"
 HUNYUAN36_TEXT = "hunyuan-3d/v3.6/text-to-3d"
 TRIPO35_IMAGE = "tripo3d/h3.5/image-to-3d"
 TRIPO35_TEXT = "tripo3d/h3.5/text-to-3d"
-# Cifras de la página de cada modelo: el precio unitario que da la API de fal debe ser una de ellas.
+# El precio unitario que da la API de fal debe ser una cifra de la página del modelo o su unidad de facturación.
 DOCUMENTED = {
-    TRELLIS: (0.25, 0.30, 0.35),
-    HUNYUAN_IMAGE: (0.375,),
-    HUNYUAN_TEXT: (0.225, 0.375, 0.45),
-    TRIPO: (0.20, 0.30, 0.40),
-    TRIPO_TEXT: (0.10, 0.20, 0.30),
+    TRELLIS: (0.05, 0.25, 0.30, 0.35),
+    HUNYUAN_IMAGE: (0.02, 0.375,),
+    HUNYUAN_TEXT: (0.02, 0.225, 0.375, 0.45),
+    TRIPO: (0.01, 0.20, 0.30, 0.40),
+    TRIPO_TEXT: (0.01, 0.10, 0.20, 0.30),
     MESHY_TEXT: (0.80, 1.20),
     MESHY_IMAGE: (0.80, 1.20),
-    HUNYUAN36_IMAGE: (0.60, 0.80, 1.40, 2.00),
-    HUNYUAN36_TEXT: (0.80, 2.00),
-    TRIPO35_IMAGE: (0.30, 0.40, 0.50, 0.60),
-    TRIPO35_TEXT: (0.30, 0.40, 0.50, 0.60),
+    HUNYUAN36_IMAGE: (0.02, 0.60, 0.80, 1.40, 2.00),
+    HUNYUAN36_TEXT: (0.02, 0.80, 2.00),
+    TRIPO35_IMAGE: (0.01, 0.30, 0.40, 0.50, 0.60),
+    TRIPO35_TEXT: (0.01, 0.30, 0.40, 0.50, 0.60),
 }
 VIEWS = ("back_image_url", "left_image_url", "right_image_url")
 
