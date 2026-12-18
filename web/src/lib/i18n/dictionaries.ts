@@ -276,7 +276,7 @@ const es = {
       higgsfield: "Genera todos los modelos, incluidos los propios (Soul…), y aloja gratis tus archivos de entrada.",
       apimart: "Suele ser el más barato en Seedance y Wan; también vende modelos que Higgsfield no tiene. Las tareas fallidas se reembolsan.",
       kie: "Suele ser el más barato en Hailuo, MiniMax y Wan; también vende modelos que Higgsfield no tiene. Las cuentas nuevas reciben 80 créditos gratis.",
-      fal: "Modelos 3D desde una imagen o un texto (Trellis, Hunyuan3D, Tripo, Meshy) e Ideogram 4.6, que ningún otro proveedor vende. También aloja tus archivos de entrada.",
+      fal: "Modelos 3D desde una imagen o un texto (Trellis, Hunyuan3D, Tripo, Meshy, Seed3D), FLUX 3.1 e Ideogram 4.6, que ningún otro proveedor vende. También aloja tus archivos de entrada.",
     } as Record<string, string>,
   },
   usage: {
