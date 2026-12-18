@@ -13,6 +13,7 @@ import pytest
 from hf_studio.config import Settings
 from hf_studio.providers import ProviderError
 from hf_studio.providers.imagineart import ImagineArtProvider
+from hf_studio.store.imagineart import MODELS
 from tests.test_providers import mock
 
 
@@ -176,6 +177,8 @@ def test_routes_declare_only_the_imagineart_models():
         "imagineart/frame-1.0/image-to-video",
         "imagineart/video-upscale",
     }
+    frame = next(m for m in MODELS if m["id"] == "imagineart/frame-1.0/image-to-video")
+    assert frame["input_schema"]["properties"]["resolution"]["enum"] == ["480p", "720p"]
     out = routes["imagineart/imagineart-1.5/text-to-image"].translate(
         {"prompt": "x", "aspect_ratio": "1:1", "style": "vivid"}
     )
