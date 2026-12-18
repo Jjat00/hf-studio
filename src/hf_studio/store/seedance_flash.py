@@ -1,6 +1,6 @@
 """Seedance 2.5 Flash (ByteDance): la versión rápida y barata de Seedance 2.5, solo 480p y 720p, de 4 a 30 s.
 
-Higgsfield no la vende; la ofrecen las dos tiendas (revisado el 2026-11-16):
+Higgsfield no la vende; la ofrece APIMart (revisado el 2026-12-18):
 
 - APIMart `seedance-2-5-flash`: https://docs.apimart.ai/en/api-reference/videos/seedance-2-5-flash/generation.md.
   Texto, primer y último fotograma (`image_with_roles`, `size: adaptive`), referencias (hasta 10 imágenes,
@@ -9,10 +9,7 @@ Higgsfield no la vende; la ofrecen las dos tiendas (revisado el 2026-11-16):
   retiene la tarifa por segundo de la resolución (`seedance-2-5-flash|<RES>`; con video de referencia
   `|<RES>-input` por salida más segundos de referencia; `duration: -1` retiene 30 s de salida) y liquida por
   tokens: el precio es aproximado, como Seedance 2.5.
-- KIE `bytedance/seedance-2-5-flash`: https://docs.kie.ai/market/bytedance/seedance-2-5-flash.md. Lo mismo con
-  `first_frame_url`/`last_frame_url` y `reference_*_urls`; edición y extensión con `omni_reference_task_type`
-  (a diferencia de Seedance 2.5 en KIE). Precio por segundo `bytedance/seedance-2-5-flash, <res> no video` y,
-  con video de referencia, `..., <res> with video` por salida más segundos de referencia.
+KIE retiró todo Seedance el 2026-12-18 (tarifas, documentación y páginas); antes también lo ofrecía.
 No se exponen `web_search`, `return_last_frame`, `nsfw_check` ni los `asset://` de caras aprobadas.
 """
 
@@ -21,8 +18,6 @@ from __future__ import annotations
 from typing import Any
 
 from ..providers.apimart_routes import _frames, _seedance_price, _seedance_reserve
-from ..providers.kie_routes import SEEDANCE_FRAMES, SEEDANCE_REFS
-from ..providers.kie_routes import _seedance_price as _kie_seedance_price
 from ..providers.routes import Route, Spec, unsupported, video_seconds
 from ._common import choice, model, prompt, url, urls
 
@@ -30,16 +25,15 @@ FAMILY = "bytedance/seedance-2.5-flash"
 NAME = "Seedance 2.5 Flash"
 DOCS = "https://docs.apimart.ai/en/api-reference/videos/seedance-2-5-flash/generation"
 APIMART = "seedance-2-5-flash"
-KIE = "bytedance/seedance-2-5-flash"
 RATIOS = ["16:9", "4:3", "1:1", "3:4", "9:16", "21:9"]
 MODES = ("text-to-video", "image-to-video", "reference-to-video", "video-edit", "video-extend")
 MAX_VIDEO_SECONDS = 30  # suma de los videos de entrada (referencia, edición o extensión)
 MIN_EDIT_SECONDS = 4
 NOTE = (
-    "ByteDance's fast Seedance 2.5 (480p or 720p, 4 to 30 s, optional audio), through APIMart or KIE "
+    "ByteDance's fast Seedance 2.5 (480p or 720p, 4 to 30 s, optional audio), through APIMart "
     "(not Higgsfield). Cheaper than Seedance 2.5; use Seedance 2.5 for 1080p."
 )
-BILLING = "APIMart bills by tokens afterwards (approximate quote); KIE bills a fixed rate per second."
+BILLING = "APIMart bills by tokens afterwards (approximate quote)."
 WITH_VIDEO = "With input video, the input seconds are billed too (at a lower rate) on top of the output."
 
 
@@ -192,57 +186,6 @@ def apimart() -> dict[str, Route]:
                 keep=(*keep, "video_url", *media),
                 fixed={"omni_reference_task_type": "extend", "size": "adaptive"},
                 build=_apimart_video,
-            ),
-            "video-extend",
-        ),
-    }
-
-
-def _kie_video(source: dict[str, Any], out: dict[str, Any]) -> dict[str, Any]:
-    out["reference_video_urls"] = [out.pop("video_url")]
-    return out
-
-
-def kie() -> dict[str, Route]:
-    keep = ("prompt", "duration", "resolution", "aspect_ratio", "generate_audio")
-    refs = {"image_urls": SEEDANCE_REFS["image_urls"], "audio_urls": SEEDANCE_REFS["audio_urls"]}
-    price = _kie_seedance_price(KIE, "with video")
-
-    def route(spec: Spec, mode: str) -> Route:
-        check = _check("kie", mode) if mode in ("reference-to-video", "video-edit", "video-extend") else None
-        return Route("kie", KIE, spec, price, check=check)
-
-    return {
-        _id("text-to-video"): route(Spec("kie", KIE, keep=keep), "text-to-video"),
-        _id("image-to-video"): route(
-            Spec("kie", KIE, keep=keep, rename=SEEDANCE_FRAMES, fixed={"aspect_ratio": "adaptive"}),
-            "image-to-video",
-        ),
-        _id("reference-to-video"): route(
-            Spec(
-                "kie", KIE, keep=keep, rename=SEEDANCE_REFS, fixed={"omni_reference_task_type": "reference"}
-            ),
-            "reference-to-video",
-        ),
-        _id("video-edit"): route(
-            Spec(
-                "kie",
-                KIE,
-                keep=("prompt", "resolution", "generate_audio", "video_url"),
-                rename=refs,
-                fixed={"omni_reference_task_type": "edit", "aspect_ratio": "adaptive", "duration": -1},
-                build=_kie_video,
-            ),
-            "video-edit",
-        ),
-        _id("video-extend"): route(
-            Spec(
-                "kie",
-                KIE,
-                keep=(*keep, "video_url"),
-                rename=refs,
-                fixed={"omni_reference_task_type": "extend", "aspect_ratio": "adaptive"},
-                build=_kie_video,
             ),
             "video-extend",
         ),

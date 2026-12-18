@@ -1,7 +1,7 @@
 """Seedance 2.5 Draft: borrador barato a 480p y, del borrador elegido, el video final a 1080p con la misma escena.
 
 El final reutiliza el prompt, las referencias, la duración, el formato, la semilla y el audio del borrador, así
-que es la misma toma en alta calidad, no otra tirada. Lo ofrecen Higgsfield (desde el 2026-11) y las tiendas:
+que es la misma toma en alta calidad, no otra tirada. Lo ofrecen Higgsfield (desde el 2026-11) y APIMart:
 
 - Higgsfield: https://open.higgsfield.ai/models/bytedance/seedance-2.5/finalize-draft/api-reference. Borrador con
   `draft: true` en el mismo endpoint de Seedance 2.5 (fuerza 480p, MP4 y bitrate estándar; se cotiza con su
@@ -14,10 +14,7 @@ que es la misma toma en alta calidad, no otra tirada. Lo ofrecen Higgsfield (des
   «Draft mode»). Borrador con `draft: true` (solo 480p); final con `draft_task_id` (solo 1080p, sin reenviar
   prompt ni medios; `output_format` sí). El borrador vale 3 días. Se cobra como un video normal a 480p y el
   final a 1080p (`1080P-input` si el borrador llevaba videos de referencia), liquidado por tokens.
-- KIE `bytedance/seedance-2-5` con `draft: true` (vale 7 días): https://docs.kie.ai/market/bytedance/seedance-2-5.md;
-  final con `bytedance/seedance-2-5-draft` y `draft_task_id`:
-  https://docs.kie.ai/market/bytedance/seedance-2-5-draft.md. La tabla de KIE no tiene fila del final: se cotiza
-  como un video normal a 1080p (aproximado).
+KIE también lo hacía hasta que retiró Seedance (2026-12-18).
 
 El final se envía al mismo proveedor que hizo el borrador (el router lo resuelve desde la generación, ver
 `routing.Router.plan`) y con el id de tarea de ese proveedor.
@@ -37,8 +34,7 @@ FINAL_ID = f"{FAMILY}/final"
 MODES = ("text-to-video", "image-to-video", "reference-to-video")
 DOCS = "https://docs.apimart.ai/en/api-reference/videos/seedance-2-5/generation"
 # Cuánto vale un borrador en cada tienda para hacer su final.
-EXPIRES = {"higgsfield": timedelta(days=7), "apimart": timedelta(days=3), "kie": timedelta(days=7)}
-KIE_FINAL = "bytedance/seedance-2-5-draft"
+EXPIRES = {"higgsfield": timedelta(days=7), "apimart": timedelta(days=3)}
 HIGGSFIELD_FINAL = "bytedance/seedance-2.5/finalize-draft"
 # USD por segundo de salida del final en Higgsfield, sin y con video de entrada en el borrador (2026-11-24).
 HIGGSFIELD_FINAL_USD = {False: 0.6518, True: 0.7858}
@@ -81,12 +77,12 @@ def _models() -> list[dict[str, Any]]:
                 ),
                 "family": "seedance-2-5-draft",
                 "notes": [
-                    "A 480p preview billed like a normal 480p Seedance 2.5 video, on Higgsfield, APIMart or KIE.",
+                    "A 480p preview billed like a normal 480p Seedance 2.5 video, on Higgsfield or APIMart.",
                     (
                         f"To get the 1080p video, run {FINAL_ID} with draft_generation_id = this generation's id. It "
                         "keeps the prompt, references, duration, aspect ratio, seed and audio, so it is the same shot."
                     ),
-                    "The draft can be finished within 7 days on Higgsfield and KIE, and 3 days on APIMart.",
+                    "The draft can be finished within 7 days on Higgsfield and 3 days on APIMart.",
                     *base.get("notes", []),
                 ],
                 "docs_url": DOCS,
@@ -193,34 +189,5 @@ def apimart() -> dict[str, Route]:
     routes[FINAL_ID] = Route(
         "apimart", "seedance-2.5", translate, price, settles_later=True,
         notes=("Same scene as the draft at 1080p; APIMart settles it by tokens after generating",),
-    )  # fmt: skip
-    return routes
-
-
-def kie() -> dict[str, Route]:
-    from ..providers.kie_routes import seedance
-
-    base = seedance()
-    routes = {draft_id(m): _as_draft(base[f"bytedance/seedance-2.5/{m}"], "kie") for m in MODES}
-
-    def translate(logical: dict[str, Any], explicit: frozenset[str] | None = None) -> dict[str, Any]:
-        return {
-            "draft_task_id": _info(logical)["task_id"],
-            "resolution": "1080p",
-            "output_format": logical.get("output_format") or "mp4",
-        }
-
-    def price(i: dict, hints: dict, prices: dict) -> float | None:
-        found = _final_seconds(hints)
-        if found is None:
-            return None
-        seconds, video = found
-        return per_second(
-            prices, f"bytedance/seedance-2-5, 1080p {'with video' if video else 'no video'}", seconds
-        )
-
-    routes[FINAL_ID] = Route(
-        "kie", KIE_FINAL, translate, price, settles_later=True,
-        notes=("Same scene as the draft at 1080p; KIE lists no price for it, quoted like a normal 1080p video",),
     )  # fmt: skip
     return routes

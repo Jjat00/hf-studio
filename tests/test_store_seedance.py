@@ -14,11 +14,10 @@ from hf_studio.store import seedance as s
 
 FIXTURES = Path(__file__).parent / "fixtures"
 PRICES = {
-    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8"))
-    for name in ("apimart", "kie")
+    name: json.loads((FIXTURES / f"prices_{name}.json").read_text(encoding="utf-8")) for name in ("apimart",)
 }
 IMG, END, VID = "https://cdn.test/a.png", "https://cdn.test/b.png", "https://cdn.test/r.mp4"
-ROUTES = {"apimart": s.apimart(), "kie": s.kie()}
+ROUTES = {"apimart": s.apimart()}
 
 
 def logical(model_id: str, **extra) -> dict:
@@ -41,12 +40,10 @@ def refused(provider: str, model_id: str, **extra) -> None:
 
 def test_models_and_routes():
     ids = {m["id"] for m in s.MODELS}
-    assert len(ids) == 12
+    assert len(ids) == 10
     assert not any("seedance-1.5" in i for i in ids)  # retirado de KIE y APIMart (2026-11-11 y 2026-11-12)
     assert not any(i.startswith(("bytedance/seedance-2.0/", "bytedance/seedance-2.5/")) for i in ids)
-    only_kie = {"bytedance/seedance-1.0-lite/text-to-video", "bytedance/seedance-1.0-lite/image-to-video"}
-    assert set(ROUTES["apimart"]) == ids - only_kie
-    assert set(ROUTES["kie"]) == ids - {"bytedance/seedance-1.0-pro-fast/text-to-video"}
+    assert set(ROUTES["apimart"]) == ids
 
 
 def test_seedance_1_0():
@@ -56,23 +53,8 @@ def test_seedance_1_0():
         "image_with_roles": [{"url": IMG, "role": "first_frame"}, {"url": END, "role": "last_frame"}],
     }  # fmt: skip
     assert price("apimart", pro, image_url=IMG) == pytest.approx(0.22)
-    assert body("kie", pro, image_url=IMG, camera_fixed=True, seed=3) == {
-        "prompt": "a fox", "duration": "5", "resolution": "720p", "image_url": IMG, "camera_fixed": True, "seed": 3,
-    }  # fmt: skip
-    assert price("kie", pro, image_url=IMG, resolution="1080p", duration=10) == pytest.approx(0.7)
-    # KIE: solo 5 o 10 s y, en pro, sin último fotograma; APIMart no fija la cámara
-    refused("kie", pro, image_url=IMG, duration=7)
-    refused("kie", pro, image_url=IMG, end_image_url=END)
-    refused("apimart", pro, image_url=IMG, camera_fixed=True)
-    lite = "bytedance/seedance-1.0-lite/text-to-video"
-    assert body("kie", lite, aspect_ratio="9:21")["aspect_ratio"] == "9:21"
-    fast = "bytedance/seedance-1.0-pro-fast/image-to-video"
-    assert body("kie", fast, image_url=IMG, duration=10, resolution="1080p") == {
-        "prompt": "a fox", "duration": "10", "resolution": "1080p", "image_url": IMG,
-    }  # fmt: skip
-    assert price("kie", fast, image_url=IMG, duration=10, resolution="1080p") == 0.36
-    refused("kie", fast, image_url=IMG, resolution="480p")
-    refused("apimart", fast, image_url=IMG, end_image_url=END)
+    refused("apimart", pro, image_url=IMG, camera_fixed=True)  # APIMart no fija la cámara
+    refused("apimart", "bytedance/seedance-1.0-pro-fast/image-to-video", image_url=IMG, end_image_url=END)
 
 
 def test_seedance_2_0_fast_and_mini():
@@ -80,27 +62,13 @@ def test_seedance_2_0_fast_and_mini():
     assert body("apimart", t2v, aspect_ratio="9:16") == {
         "prompt": "a fox", "duration": 5, "resolution": "720p", "generate_audio": True, "size": "9:16",
     }  # fmt: skip
-    assert body("kie", t2v) == {
-        "prompt": "a fox", "duration": 5, "resolution": "720p", "generate_audio": True, "aspect_ratio": "16:9",
-    }  # fmt: skip
     assert price("apimart", t2v) == pytest.approx(0.428)
-    assert price("kie", t2v, resolution="480p") == pytest.approx(0.2925)
     i2v = "bytedance/seedance-2.0-mini/image-to-video"
-    assert body("kie", i2v, image_url=IMG, end_image_url=END) == {
-        "prompt": "a fox", "duration": 5, "resolution": "720p", "generate_audio": True,
-        "first_frame_url": IMG, "last_frame_url": END, "aspect_ratio": "adaptive",
-    }  # fmt: skip
     assert body("apimart", i2v, image_url=IMG)["size"] == "adaptive"
     ref = "bytedance/seedance-2.0-mini/reference-to-video"
-    assert body("kie", ref, image_urls=[IMG], video_urls=[VID]) == {
-        "prompt": "a fox", "duration": 5, "resolution": "720p", "generate_audio": True, "aspect_ratio": "16:9",
-        "reference_image_urls": [IMG], "reference_video_urls": [VID],
-    }  # fmt: skip
-    # Con video de referencia se cobra la entrada más la salida, a la tarifa «with video»
-    assert price("kie", ref, {"input_video_seconds": 4}, video_urls=[VID]) == pytest.approx(0.025 * 9)
+    # Con video de referencia se cobra la entrada más la salida, a la tarifa «-input»
     assert price("apimart", ref, {"input_video_seconds": 4}, video_urls=[VID]) == pytest.approx(
         0.02376 * 9, abs=1e-4
     )
-    assert price("kie", ref, video_urls=[VID]) is None  # sin la duración del video no hay precio
+    assert price("apimart", ref, video_urls=[VID]) is None  # sin la duración del video no hay precio
     refused("apimart", t2v, seed=1)
-    refused("kie", i2v, image_url=IMG, image_urls=[IMG])

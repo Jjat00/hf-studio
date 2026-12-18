@@ -52,50 +52,12 @@ def _need_prompt(source: dict, out: dict) -> dict:
     return out
 
 
-# --- Seedance 2.0 y 2.5 -------------------------------------------------------------------------
+REFERENCES = {"image_urls": "reference_image_urls", "video_urls": "reference_video_urls",
+              "audio_urls": "reference_audio_urls"}  # fmt: skip
+FRAMES = {"image_url": "first_frame_url", "end_image_url": "last_frame_url"}
 
-SEEDANCE_REFS = {"image_urls": "reference_image_urls", "video_urls": "reference_video_urls",
-                 "audio_urls": "reference_audio_urls"}  # fmt: skip
-SEEDANCE_FRAMES = {"image_url": "first_frame_url", "end_image_url": "last_frame_url"}
-
-
-def _seedance_price(row: str, with_video: str):
-    def price(i: dict, hints: dict, prices: dict) -> float | None:
-        res = i.get("resolution", "720p")
-        if i.get("video_urls") or i.get("video_url"):
-            seconds = video_seconds(hints)
-            if seconds is None:
-                return None
-            output = seconds if i.get("duration", -1) == -1 else i["duration"]
-            return per_second(prices, f"{row}, {res} {with_video}", seconds + output)
-        return per_second(prices, f"{row}, {res} {'no video input' if row.endswith('-2') else 'no video'}",
-                          i.get("duration"))  # fmt: skip
-
-    return price
-
-
-def seedance() -> dict[str, Route]:
-    routes = {}
-    keep = ("prompt", "duration", "resolution", "aspect_ratio", "generate_audio")
-    for version, model in (("2.0", "bytedance/seedance-2"), ("2.5", "bytedance/seedance-2-5")):
-        base = f"bytedance/seedance-{version}"
-        price = _seedance_price(model, "with video input" if version == "2.0" else "with video")
-        drop = {"bitrate_mode"} if version == "2.5" else set()
-        notes = ("bitrate_mode is not available on KIE; KIE's default bitrate is used",) if drop else ()
-        keep_t2v = (*keep, "output_format") if version == "2.5" else keep
-        routes[f"{base}/text-to-video"] = Route(
-            P, model, Spec(P, model, keep=keep_t2v, drop=drop), price, notes=notes
-        )
-        routes[f"{base}/image-to-video"] = Route(
-            P, model, Spec(P, model, keep=keep, rename=SEEDANCE_FRAMES, drop=drop, fixed={"aspect_ratio": "adaptive"}),
-            price, notes=notes,
-        )  # fmt: skip
-        routes[f"{base}/reference-to-video"] = Route(
-            P, model, Spec(P, model, keep=keep, rename=SEEDANCE_REFS, drop=drop), price, notes=notes
-        )
-    # Edición y extensión no se ofrecen: KIE no tiene ese modo y mandar el clip como referencia es otra
-    # operación (revisión 28 de Codex). Se quedan en Higgsfield y APIMart.
-    return routes
+# Seedance: KIE lo retiró entero el 2026-12-18 (tarifas, documentación y páginas). Su API aún reconoce los ids, pero sin
+# tarifa publicada no se ofrece: lo hacen Higgsfield, APIMart y fal.ai.
 
 
 # --- Kling 3.0 ----------------------------------------------------------------------------------
@@ -425,6 +387,7 @@ def _wan3_spec(model: str) -> Spec:
                 "image_urls": "reference_image_urls", "video_urls": "reference_video_urls",
                 "audio_urls": "reference_audio_urls", "file_url": "reference_file_urls", "link_url": "reference_link_urls"},
         convert={"resolution": _upper_p, "enable_thinking": only_default("enable_thinking", False),
+                 "prompt_extend": only_default("prompt_extend", False),
                  "file_url": lambda v: [v], "link_url": lambda v: [v]},
     )  # fmt: skip
 
@@ -477,7 +440,7 @@ def others() -> dict[str, Route]:
     )  # fmt: skip
     routes["minimax/h3/image-to-video"] = Route(
         P, "minimax-h3/image-to-video",
-        (Spec(P, "minimax-h3/image-to-video", rename=SEEDANCE_FRAMES,
+        (Spec(P, "minimax-h3/image-to-video", rename=FRAMES,
                          convert={**wm, "aspect_ratio": lambda v: None}, allowed={"aspect_ratio": {"auto", "adaptive"}})),
         h3_price("image to video"),
     )  # fmt: skip
@@ -489,7 +452,7 @@ def others() -> dict[str, Route]:
 
     routes["minimax/h3/reference-to-video"] = Route(
         P, "minimax-h3/reference-to-video",
-        (Spec(P, "minimax-h3/reference-to-video", rename=SEEDANCE_REFS,
+        (Spec(P, "minimax-h3/reference-to-video", rename=REFERENCES,
                          convert={**wm, "aspect_ratio": lambda v: "adaptive" if v == "auto" else v}, build=h3_refs)),
         h3_price("reference to video"),
     )  # fmt: skip
@@ -608,8 +571,9 @@ def recent() -> dict[str, Route]:
         )  # fmt: skip
     routes["z-image/turbo"] = Route(
         P, "z-image",
-        Spec(P, "z-image", keep=("prompt", "aspect_ratio"),
-             convert={"seed": _fixed_seed,
+        Spec(P, "z-image", keep=("aspect_ratio",),
+             convert={"prompt": _max_chars("prompt", 1000),
+                      "seed": _fixed_seed,
                       "resolution": only_default("resolution", "1k"),
                       "prompt_extend": only_default("prompt_extend", False)},
              allowed={"aspect_ratio": {"1:1", "4:3", "3:4", "16:9", "9:16"}}),
@@ -635,5 +599,5 @@ def kie_routes() -> dict[str, Route]:
     from ..store import routes as store_routes
 
     return {
-        **seedance(), **kling(), **kling4(), **kling4_flash(), **wan(), **others(), **recent(), **store_routes(P)
+        **kling(), **kling4(), **kling4_flash(), **wan(), **others(), **recent(), **store_routes(P)
     }  # fmt: skip
