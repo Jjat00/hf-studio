@@ -1,4 +1,4 @@
-"""Muse Image 2 y Muse Video 2 de Meta en APIMart y fal.ai (`store/muse2.py`). Sin gastar créditos."""
+"""Muse Image 2 y Muse Video 2 de Meta en APIMart, KIE y fal.ai (`store/muse2.py`). Sin gastar créditos."""
 
 from __future__ import annotations
 
@@ -30,6 +30,11 @@ def test_models_routes_and_old_ids():
     assert ids == {m.T2I, m.EDIT, m.T2V, m.I2V, m.R2V, m.V2V, m.CONTINUE}
     assert set(m.apimart()) == {m.T2I, m.EDIT, m.T2V, m.I2V, m.R2V}
     assert set(m.fal()) == ids
+    assert set(m.kie()) == ids - {
+        m.T2I,
+        m.EDIT,
+        m.I2V,
+    }  # KIE no vende la imagen ni tiene primer fotograma exacto
     assert all(store.models()[i]["store"] for i in ids)
     assert APIMartProvider._submit_path("muse-image-2-ext") == "/v1/images/generations"
     assert APIMartProvider._submit_path("muse-video-2-ext") == "/v1/videos/generations"
@@ -83,6 +88,25 @@ def test_video_prices():
         cont.price({**sample(m.CONTINUE), "duration": 5}, {"input_video_seconds": 60}, FAL) == 2.8
     )  # 30 + 5 s
     assert fal.price(sample(m.T2V), {}, {}) is None  # sin precio de fal para el endpoint
+
+
+def test_kie_video():
+    kie, text = _prices("kie"), route_of("kie", m.T2V)
+    assert body("kie", m.T2V, prompt="waves") == {
+        "prompt": "waves", "duration": 5, "ratio": "16:9", "resolution": "720p",
+    }  # fmt: skip
+    assert text.price({**sample(m.T2V), "duration": 10}, {}, kie) == 0.3  # 0,03 USD por segundo generado
+    assert body("kie", m.R2V, image_urls=[IMG])["reference_images"] == [IMG]
+    v2v = route_of("kie", m.V2V)
+    assert body("kie", m.V2V, video_urls=[VID], aspect_ratio="16:9")["reference_videos"] == [VID]
+    assert v2v.price({**sample(m.V2V), "duration": 5}, {"input_video_seconds": 20}, kie) == 0.15
+    assert body("kie", m.CONTINUE, video_url=VID, aspect_ratio="9:16")["previous_video"] == VID
+    for mid in (m.V2V, m.CONTINUE):  # «auto» sigue al video en fal; en KIE, al prompt
+        refused("kie", mid, aspect_ratio="auto")
+    refused("kie", m.T2V, prompt="x" * 32001)
+    v2v.check({}, {"input_video_seconds": 30})
+    with pytest.raises(ProviderError):
+        v2v.check({}, {"input_video_seconds": 31})
 
 
 def test_warns_when_the_uploaded_references_weigh_more_than_11_mb():

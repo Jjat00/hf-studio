@@ -32,7 +32,9 @@ EXPECTED_UNSUPPORTED = {
     # El final de un borrador necesita el borrador resuelto por el router (proveedor e id de tarea): solo con el id
     # de la generación, el traductor lo rechaza (ver tests/test_store_seedance_draft.py).
     ("apimart", "bytedance/seedance-2.5-draft/final"),
-}
+    # Muse con video de entrada: el formato «auto» sigue al video en fal y al prompt en KIE
+    ("kie", "meta/muse-video-2/video-to-video"), ("kie", "meta/muse-video-2/continue-video"),
+}  # fmt: skip
 ROUTED = [
     (name, mid, route.model)
     for name, cls in PROVIDERS.items()
