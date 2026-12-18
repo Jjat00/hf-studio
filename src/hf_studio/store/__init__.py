@@ -27,7 +27,7 @@ from typing import Any
 
 # Modelos cuyo precio en algún proveedor depende de los píxeles de la imagen de entrada: el servidor la mide al
 # cotizar (`hints["input_image_pixels"]`, api.complete_hints).
-MEASURE_IMAGE = frozenset({"topaz/image-upscale"})
+MEASURE_IMAGE = frozenset({"topaz/image-upscale", "ideogram/v4.6-dev/edit"})
 # Y los que cobran por el tamaño o los fps del video de entrada: aunque el cliente ya dé la duración, el servidor
 # descarga el primer video para medirlo (los demás modelos no repiten esa descarga en cada cotización).
 MEASURE_VIDEO = frozenset({"topaz/video-upscale"})
