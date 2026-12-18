@@ -27,7 +27,7 @@ export const TILES: Feature[] = [
   { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Lo nuevo de Kling: hasta 45 s, con borrador a 480p desde 0,049 USD/s", "Kling's newest: up to 45 s, with 480p drafts from $0.049/s"), href: "/video?model=kling-video/v4.5-preview/text-to-video", kind: "Video", icon: "frames", art: "" },
   { title: l("Crear 3D", "Create 3D"), description: l("Tripo, Hunyuan3D, Meshy y Trellis: de una foto o un texto a un GLB", "Tripo, Hunyuan3D, Meshy and Trellis: from a photo or a text to a GLB"), href: "/3d", kind: "Image", badge: "NEW", icon: "layers", art: "" },
   { title: l("Muse Video 2", "Muse Video 2"), description: l("Lo nuevo de Meta: hasta 30 s con sonido, desde 0,012 USD/s", "Meta's newest: up to 30 s with sound, from $0.012/s"), href: "/video?model=meta/muse-video-2/text-to-video", kind: "Video", icon: "sparkles", art: "" },
-  { title: l("ImagineArt 2.0", "ImagineArt 2.0"), description: l("El modelo de imagen de ImagineArt: fotos, pósters y texto preciso, desde 0,045 USD", "ImagineArt's image model: photos, posters and accurate text, from $0.045"), href: "/image?model=imagineart/imagineart-2.0/text-to-image", kind: "Image", badge: "NEW", icon: "sparkles", art: "" },
+  { title: l("ImagineArt 2.0", "ImagineArt 2.0"), description: l("El modelo de imagen de ImagineArt, desde 0,045 USD", "ImagineArt's image model, from $0.045"), href: "/image?model=imagineart/imagineart-2.0/text-to-image", kind: "Image", badge: "NEW", icon: "sparkles", art: "" },
   { title: l("MCP para agentes", "MCP for Agents"), description: l("Claude Code y Codex crean por ti", "Claude Code and Codex create for you"), href: "/mcp", kind: "Agents", icon: "terminal", art: "" },
 ];
 

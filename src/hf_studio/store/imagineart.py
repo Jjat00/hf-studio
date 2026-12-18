@@ -116,7 +116,7 @@ def _models() -> list[dict[str, Any]]:
             properties={
                 "image_url": url("The face or scene to animate."),
                 "audio_url": url("The voice track the video speaks (1 to 60 seconds)."),
-                "resolution": choice(["480p", "720p"], "720p", "Output resolution."),
+                "resolution": choice(["720p"], "720p", "Output resolution (the only one Frame 1.0 accepts)."),
                 "prompt": prompt(500, "Optional direction for the performance."),
             },
             required=["image_url", "audio_url"],

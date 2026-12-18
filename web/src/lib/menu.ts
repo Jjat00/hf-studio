@@ -82,7 +82,7 @@ export const MEGA_MENUS: MegaMenu[] = [
       { title: l("Crear 3D", "Create 3D"), description: l("Un modelo 3D (GLB) desde una foto o un texto", "A 3D model (GLB) from a photo or a text"), href: "/3d", icon: Box, badge: "NEW" },
     ],
     models: [
-      { title: l("ImagineArt 2.0", "ImagineArt 2.0"), description: l("El modelo de imagen de ImagineArt: fotos, pósters y texto preciso, desde 0,045 USD", "ImagineArt's image model: photos, posters and accurate text, from $0.045"), href: img("imagineart/imagineart-2.0/text-to-image"), icon: Sparkles, badge: "NEW" },
+      { title: l("ImagineArt 2.0", "ImagineArt 2.0"), description: l("El modelo de imagen de ImagineArt, desde 0,045 USD", "ImagineArt's image model, from $0.045"), href: img("imagineart/imagineart-2.0/text-to-image"), icon: Sparkles, badge: "NEW" },
       { title: l("Muse Image 2", "Muse Image 2"), description: l("Lo nuevo de Meta: retratos, productos y lugares con detalle, desde 0,005 USD", "Meta's newest: portraits, products and places in fine detail, from $0.005"), href: img("meta/muse-image-2/text-to-image"), icon: Sparkles },
       { title: l("Nano Banana 3", "Nano Banana 3"), description: l("Hasta 14 referencias, fondo transparente y 8K, desde 0,012 USD", "Up to 14 references, transparent backgrounds and 8K, from $0.012"), href: img("google/nano-banana-3/text-to-image"), icon: Sparkles },
       { title: l("Trellis 2", "Trellis 2"), description: l("Una foto a 3D con textura, desde 0,25 USD", "One photo to textured 3D, from $0.25"), href: "/3d?model=microsoft/trellis-2/image-to-3d", icon: Box },
