@@ -49,6 +49,9 @@ def _raise_for(response: httpx.Response) -> None:
     if status == 400 and "concurrent" in message.lower():
         # La API no publica un código propio para esto; el texto solo decide un reintento, nunca un fallo.
         kind = "concurrency"
+    elif status == 403 and "model_unavailable" in message.lower():
+        # Higgsfield no ofrece ahora ese modelo (MAGI-2, 2026-12-19): no es falta de saldo ni algo que reintentar.
+        kind = "not_found"
     else:
         kind = {400: "bad_request", 401: "auth", 403: "credits", 404: "not_found", 422: "validation"}.get(
             status, "unavailable" if status in (423, 503) else "server" if status >= 500 else "bad_request"

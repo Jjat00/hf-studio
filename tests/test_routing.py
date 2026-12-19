@@ -47,7 +47,7 @@ class Fakes:
     def __init__(self):
         self.sent: dict[str, list] = {"higgsfield": [], "apimart": [], "kie": []}
         self.apimart_submit = "ok"  # ok | credits | timeout | no_id | bad_gateway
-        self.hf_submit = "ok"  # ok | concurrency
+        self.hf_submit = "ok"  # ok | concurrency | model_unavailable
         self.apimart_task = "processing"  # processing | completed | failed
         self.kie_task = "generating"
         self.kie_credits = 1000.0
@@ -82,6 +82,8 @@ class Fakes:
                 return httpx.Response(200, json={"public_url": f"https://cdn.test/up-{n}.png",
                                                  "upload_url": f"https://storage.test/put-{n}"})  # fmt: skip
             self.sent["higgsfield"].append(json.loads(request.content))
+            if self.hf_submit == "model_unavailable":
+                return httpx.Response(403, json={"detail": "model_unavailable"})
             if self.hf_submit == "concurrency":
                 return httpx.Response(400, json={"detail": "Too many concurrent generations for this model"})
             return httpx.Response(200, json={"status": "queued", "request_id": "hf-1"})
@@ -216,6 +218,19 @@ async def test_higgsfield_concurrency_falls_back_within_the_approved_price(env):
     state = (await http.get(f"/v1/generations/{job['id']}")).json()
     assert state["provider"] == "apimart" and state["status"] == "pending"
     assert state["attempts"][0]["error_kind"] == "concurrency"
+    await tick(app)
+    assert fakes.sent["apimart"][0]["model"] == "magi-2"
+
+
+async def test_a_model_higgsfield_switched_off_goes_to_the_next_provider_at_once(env):
+    app, http, fakes = env
+    fakes.hf_usd, fakes.hf_submit = "0.40", "model_unavailable"
+    job = (await http.post("/v1/generations", json={"model": MAGI, "input": MAGI_IN})).json()
+    assert job["provider"] == "higgsfield"
+    await tick(app)
+    state = (await http.get(f"/v1/generations/{job['id']}")).json()
+    assert state["provider"] == "apimart" and state["status"] == "pending"
+    assert state["attempts"][0]["error_kind"] == "not_found"  # no «credits»: la cuenta tiene saldo
     await tick(app)
     assert fakes.sent["apimart"][0]["model"] == "magi-2"
 
