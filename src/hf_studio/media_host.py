@@ -22,7 +22,8 @@ log = logging.getLogger(__name__)
 
 NO_HOST = (
     "Uploading files needs a key from a provider that hosts them: Higgsfield (HF_API_KEY), APIMart"
-    " (APIMART_API_KEY) or KIE (KIE_API_KEY). Add one to .env and restart HF Studio."
+    " (APIMART_API_KEY), KIE (KIE_API_KEY), fal.ai (FAL_KEY) or ImagineArt (IMAGINE_API_KEY)."
+    " Add one to .env and restart HF Studio."
 )
 
 

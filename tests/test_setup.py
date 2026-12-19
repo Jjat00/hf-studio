@@ -54,7 +54,7 @@ def test_set_env_replaces_active_or_commented_lines_and_appends_new_ones(tmp_pat
 
 
 def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):
-    answers = iter(["id:secret", "am-key", "", "", ""])  # Higgsfield sí, APIMart sí, KIE, fal y ElevenLabs no
+    answers = iter(["id:secret", "am-key", "", "", "", ""])  # Higgsfield y APIMart sí; el resto no
     monkeypatch.setattr(setup.getpass, "getpass", lambda prompt: next(answers))
     assert setup.ensure_env(interactive=True)
     values = setup.read_env(repo / ".env")
@@ -65,10 +65,11 @@ def test_first_run_copies_the_example_and_asks_for_the_keys(repo, monkeypatch):
 @pytest.mark.parametrize(
     ("answers", "saved"),
     [
-        (["", "", "kie-key", "", ""], "KIE_API_KEY"),
-        (["", "am-key", "", "", ""], "APIMART_API_KEY"),
-        (["", "", "", "fal-key", ""], "FAL_KEY"),
-        (["", "", "", "", "el-key"], "ELEVENLABS_API_KEY"),
+        (["", "", "kie-key", "", "", ""], "KIE_API_KEY"),
+        (["", "am-key", "", "", "", ""], "APIMART_API_KEY"),
+        (["", "", "", "fal-key", "", ""], "FAL_KEY"),
+        (["", "", "", "", "im-key", ""], "IMAGINE_API_KEY"),
+        (["", "", "", "", "", "el-key"], "ELEVENLABS_API_KEY"),
     ],
 )
 def test_any_single_key_is_enough(repo, monkeypatch, answers, saved):
@@ -85,7 +86,8 @@ def test_skipping_every_key_asks_once_more_and_then_fails(repo, monkeypatch):
     assert not setup.ensure_env(interactive=True)
     assert (
         asked
-        == ["HF_API_KEY: ", "APIMART_API_KEY: ", "KIE_API_KEY: ", "FAL_KEY: ", "ELEVENLABS_API_KEY: "] * 2
+        == ["HF_API_KEY: ", "APIMART_API_KEY: ", "KIE_API_KEY: ", "FAL_KEY: ", "IMAGINE_API_KEY: ",
+            "ELEVENLABS_API_KEY: "] * 2
     )
 
 
@@ -260,7 +262,7 @@ def test_missing_keys_are_offered_on_the_first_run_only(repo, monkeypatch):
     (repo / ".env").unlink()
     monkeypatch.setenv("HF_API_KEY", "id:secret")
     assert setup.ensure_env(interactive=True)
-    assert asked == ["APIMART_API_KEY: ", "KIE_API_KEY: ", "FAL_KEY: ", "ELEVENLABS_API_KEY: "]
+    assert asked == ["APIMART_API_KEY: ", "KIE_API_KEY: ", "FAL_KEY: ", "IMAGINE_API_KEY: ", "ELEVENLABS_API_KEY: "]
 
 
 def test_launching_the_agent_cli_can_fail_without_a_traceback(monkeypatch):
