@@ -135,6 +135,20 @@ def test_anime_skill_ships_with_its_example():
     assert all(2 <= end - start <= 4 for start, end in spans)
 
 
+def test_anime_references_are_linked_and_well_timed():
+    _, body, files, _ = builtin()["escena-anime"]
+    assert all(
+        path in body for path in files
+    )  # el agente solo lee los archivos que nombran las instrucciones
+    example = files["references/otros-tonos.md"]
+    spans = [
+        (int(a) * 60 + int(b), int(c) * 60 + int(d))
+        for a, b, c, d in re.findall(r"^(\d):(\d\d)-(\d):(\d\d) ", example, re.MULTILINE)
+    ]
+    assert spans[0][0] == 0 and spans[-1][1] == 24 and "24-second" in example
+    assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
+
+
 async def test_skill_card_for_the_gallery(env):  # noqa: F811
     _, http, claude = env
     md = SKILL_MD.replace(

@@ -5,6 +5,8 @@ examples:
 - Una pelea de fuego contra hielo en una piscina abandonada
 - Anime de 20 s, una chica persigue un tren al atardecer
 - Duelo de espadas bajo la lluvia en un tejado de Tokio
+- Dos amigas se despiden en una estación, estilo retro de los 90
+- Un episodio de anime de 2 minutos con los mismos personajes
 name: escena-anime
 description: >-
   Convierte una idea simple en una escena de anime 2D dibujada a mano (peleas, persecuciones, momentos emotivos, openings) para Kling 4.5 Preview: crea con el usuario los personajes como model sheet, el mapa del lugar, la lista de tomas con tiempos y cámara, el estilo, la luz y el sonido, y escribe el prompt por bloques. Úsala cuando el usuario pida anime, una pelea de anime, una escena estilo manga o shonen, o "un video animado tipo anime", aunque no nombre la skill.
@@ -25,7 +27,9 @@ Pregunta solo lo que falte, en este orden, y decide tú lo demás (márcalo como
    Kling 4.5). Más de 45 s se hace en partes (ver 7).
 3. **Tono:** pelea épica, persecución, momento emotivo, comedia, terror, opening de serie. Si la idea ya lo dice,
    no preguntes.
-4. **Diálogo:** japonés con una línea por personaje (recomendado, suena a anime), español, o sin diálogo.
+4. **Estilo de dibujo:** ofrece 3 o 4 que encajen con el tono, sacados de `references/estilos.md` (léelo con
+   `read_skill_file`), y recomienda uno. Trae también las paletas por emoción, estación y clima.
+5. **Diálogo:** japonés con una línea por personaje (recomendado, suena a anime), español, o sin diálogo.
 
 En modo `auto`, decide todo y dilo en dos frases. Con "decide tú", decide.
 
@@ -50,13 +54,33 @@ fijos que las tomas usen (una torre, una ventana larga, tuberías en el techo, u
 juegue en la acción: algo se rompe, se inunda, se congela o se cae. Elige lugares con textura (abandonados,
 mojados, con vapor, con luz que entra) antes que un fondo neutro.
 
-## 4. Las tomas: cortas, cronometradas, una cámara por toma
+## 4. El final primero
 
-El anime se siente rápido porque corta mucho: nunca una acción larga. Escribe una lista de tomas con tiempos
-(`0:02-0:06`), de 2 a 4 s cada una, que sumen la duración exacta. Cada toma: dónde está la cámara, **un**
-movimiento de cámara y **una** acción, y cómo deja paso a la siguiente.
+Antes de escribir tomas, decide cuatro cosas y cuéntaselas al usuario en dos frases:
+- **La última imagen:** qué tiene que entender quien mira, sin diálogo que lo explique.
+- **La decisión y su precio:** qué elige el personaje y qué pierde por elegirlo.
+- **La pista:** un objeto o gesto del principio que vuelve al final con otro significado.
+- **El intento fallido:** algo que no funciona y enseña cómo ganar (o qué decir). Muéstralo antes de la solución.
 
-Arco que funciona en 30 s (escálalo a la duración):
+Reserva primero los segundos del final, del silencio y de la última reacción; reparte el resto.
+
+## 5. Las tomas: cronometradas, una cámara por toma
+
+Escribe una lista de tomas con tiempos (`0:02-0:06`) seguidas, que sumen la duración exacta. Cada toma: dónde está
+la cámara, **un** movimiento de cámara y **una** acción, y cómo deja paso a la siguiente. El ritmo sale del tono:
+
+| Escena | Duración de cada toma | Qué manda |
+| --- | --- | --- |
+| Pelea espectacular (por defecto) | 2 a 4 s | Corta mucho; cada golpe provoca el siguiente |
+| Duelo que se gana pensando | 4 a 7 s | Un intercambio entero por toma: amago, contacto y consecuencia |
+| Persecución o baile | 2 a 5 s | La ruta: quién va delante, a qué distancia y qué la cambia |
+| Conversación o despedida | 5 a 9 s | Una línea corta y la reacción de quien escucha |
+| Ambiente, viaje, recuerdo | 4 a 8 s | Un solo cambio de luz, clima o época |
+
+Para todo lo que no sea una pelea espectacular, lee `references/otros-tonos.md`: cómo se dirige cada tipo y un
+ejemplo completo de conversación.
+
+Arco de una pelea de 30 s (escálalo a la duración):
 - 0-2 s: plano de situación, la calma antes (el primer fotograma).
 - 2-13 s: intercambio y escalada; cada golpe provoca el siguiente.
 - 13-16 s: impact frames (fotogramas de impacto: pantalla de un color con siluetas negras, otra de otro color,
@@ -67,6 +91,9 @@ Arco que funciona en 30 s (escálalo a la duración):
 - 23-27 s: el golpe más grande, el lugar reacciona entero.
 - 27-30 s: después: plano abierto, el lugar cambiado, una línea de diálogo cada uno.
 
+Para que un golpe pese: pie que se clava y cadera que gira antes del brazo; cámara legible en el contacto, con las
+dos siluetas separadas; y después el cuerpo que se desplaza y algo del lugar que responde tarde (polvo, tela, agua).
+
 Vocabulario de cámara: crash zoom, whip pan, cámara en mano que tiembla, cámara baja que corre junto al
 personaje, cenital desde lo alto, órbita alrededor de los dos, cámara dentro del humo o del vapor, plano fijo
 a ras de suelo, travelling lateral con el golpe, enfoque que salta del primer término al fondo.
@@ -75,9 +102,9 @@ Añade una línea **CAMERA LIFE**: la cámara es un operador vivo dentro de la p
 sacudón en cada golpe, whip pans que se pasan y vuelven, crash zooms a las reacciones, cambios de foco tardíos,
 la lente se moja, se ensucia y se golpea). Esa línea es la que evita que parezca un pase de diapositivas.
 
-## 5. Estilo, luz y sonido: tres bloques fijos
+## 6. Estilo, luz y sonido: tres bloques fijos
 
-- **Estilo:** anime de acción 2D dibujado a mano, línea limpia y segura, cel shading en dos tonos, fondos
+- **Estilo:** el bloque del estilo elegido en `references/estilos.md`. Si el usuario no elige: anime de acción 2D dibujado a mano, línea limpia y segura, cel shading en dos tonos, fondos
   pintados con profundidad, smears, after-images, escombros y efectos dibujados a mano, poses fuertes y
   siluetas claras, animado en dos (12 dibujos por segundo) con timing seco. Describe rasgos, no nombres de
   estudios ni de series.
@@ -89,10 +116,11 @@ la lente se moja, se ensucia y se golpea). Esa línea es la que evita que parezc
   colisión, más los efectos de cada elemento (fuego que ruge, hielo que cruje, vidrio que estalla). El silencio
   antes del golpe más grande es el mejor truco del prompt.
 
-Para tonos que no son pelea, cambia el arco y no los bloques: en un momento emotivo, tomas más largas (3 a
-4 s), cámara lenta y suave, un piano o un violín, y el silencio antes de la frase importante.
+Para tonos que no son pelea, cambia el arco y no los bloques: cámara lenta y suave, un piano o un violín, y el
+silencio antes de la frase importante. En una conversación, CAMERA LIFE es una cámara quieta o un acercamiento
+lento, no un operador que tiembla, y sobran los impact frames.
 
-## 6. El prompt por bloques (en inglés; el diálogo en el idioma elegido)
+## 7. El prompt por bloques (en inglés; el diálogo en el idioma elegido)
 
 Usa estos bloques en este orden, con el título de cada uno en mayúsculas en su propia línea. Escribe todo como lo
 que debe haber, nunca como lo que hay que evitar. Un ejemplo completo está en `references/ejemplo-tormenta.md` de
@@ -105,12 +133,12 @@ LOCATION MAP     el lugar y sus puntos fijos (paso 3)
 FIRST FRAME      composición del primer fotograma: altura de cámara, FOV en grados, quién entra por dónde, qué
                  está ya pasando, dónde está el punto de contacto, el contraste de la imagen
 OPTICS           tipos de plano y su FOV (por ejemplo "ground shots at 100°-107°, crash zooms from 84° to 47°")
-CAMERA LIFE      la línea del operador vivo (paso 4)
+CAMERA LIFE      la línea del operador vivo (paso 5)
 SHOTS            la lista con tiempos, una línea por toma
 PHYSICS          cómo se comportan los elementos al tocarse (vapor, escarcha, chispas, agua, polvo)
 LIGHTING         las dos fuentes de color y el cambio del clímax
 AUDIO            música de un instrumento, el silencio con sus tiempos exactos, el golpe y los efectos
-STYLE            el bloque de estilo (paso 5)
+STYLE            el bloque de estilo (paso 6)
 QUALITY          4K, crisp lines, stable faces, hair and outfits from the first frame to the last, well-drawn
                  hands and feet, consistent colours, consistent screen direction, every hit readable
 POSITIVE CONSTRAINTS  composición asimétrica (sujeto en un tercio, acción en diagonal, un objeto desenfocado en
@@ -119,7 +147,15 @@ POSITIVE CONSTRAINTS  composición asimétrica (sujeto en un tercio, acción en 
                  todo el diálogo en <idioma>, cortes secos salvo que una toma diga que es continua
 ```
 
-## 7. Modelo y propuesta
+**Repasa el prompt antes de proponerlo.** Léelo una vez como si no tuviera sonido y otra como quien dobla las voces:
+- Los tiempos van seguidos desde 0:00 y acaban en la duración exacta.
+- Cada mano llega a lo que toca desde donde estaba, y la toma enseña el objeto y la mano a la vez.
+- Nadie cambia de lado de la pantalla sin que se vea el cruce.
+- Lo que se rompe, se moja o se pierde sigue así en las tomas siguientes.
+- Cada línea cabe dicha a ritmo natural (unas 2 o 3 palabras por segundo) y se ve quién la dice.
+- Ningún bloque contradice a otro (por ejemplo, LIGHTING de noche y una toma a pleno sol).
+
+## 8. Modelo y propuesta
 
 1. `find_models` con "kling 4.5 preview text to video" y `get_model` de `kling-video/v4.5-preview/text-to-video`:
    confirma duración (3 a 45 s), aspect ratios y precio.
@@ -131,20 +167,22 @@ POSITIVE CONSTRAINTS  composición asimétrica (sujeto en un tercio, acción en 
    `propose_generation` con el prompt completo. En el chat, resume los bloques en pocas líneas; no pegues el
    prompt.
 
-**Más de 45 s, o una serie con los mismos personajes:** divide en partes de hasta 45 s que compartan los mismos
-bloques CHARACTERS, LOCATION MAP, STYLE y LIGHTING palabra por palabra. Para que la parte 2 empiece donde acabó
-la 1, usa `kling-video/v4.5-preview/image-to-video` con el último fotograma de la parte 1 como `image_url` (en un
-proyecto, `chain_shot` te lo da). Para fijar la cara de un personaje entre videos, ofrece antes su hoja con
-/character-sheet en estilo anime y un primer fotograma hecho con un modelo de imagen con referencias, que pasa a
-image-to-video como `image_url`.
+**Más de 45 s, varias escenas o una serie con los mismos personajes:** lee `references/episodio.md` antes de
+escribir: cómo repartir la historia en clips, llevar la continuidad, preparar las hojas de personajes, lugares y
+objetos, y decidir qué clips se generan a la vez.
 
-## 8. Si algo sale mal
+**Para fijar una cara o un lugar entre videos:** `kling-video/v4.5-preview/image-to-video` con un primer fotograma
+(`image_url`) hecho a partir de esas hojas. Ese modelo no admite varias imágenes de referencia.
+
+## 9. Si algo sale mal
 
 Mira el resultado con `review_generation` antes de opinar y propone la versión corregida:
 - **La cara o la ropa cambian entre tomas:** más detalle en CHARACTERS y repite el detalle firma dentro de las
   tomas donde aparece el personaje.
 - **La pelea se siente lenta o flotante:** tomas más cortas, una sola acción y un solo movimiento de cámara en
   cada una.
+- **Una conversación se siente vacía:** falta el gesto que cambia algo; dale a quien escucha una reacción visible.
+- **No se entiende por qué gana:** enseña antes la regla o la debilidad, en una toma propia y de cerca.
 - **Parece 3D y no dibujado:** refuerza STYLE con "hand-drawn line art", "cel shading" y "animated on twos".
 - **Los golpes no pegan:** añade impact frames y un momento de silencio justo antes del golpe más grande.
 - **Sale gente de más:** "exactly two characters" en SCENE CONTEXT y nombra a los dos en cada toma.
