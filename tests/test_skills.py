@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
@@ -151,11 +152,13 @@ def test_anime_references_are_linked_and_well_timed():
     assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
 
 
-def test_anime_samples_have_unique_valid_ids():
+def test_anime_samples_have_their_picture():
     _, body, files, _ = builtin()["escena-anime"]
     ids = re.findall(r"`(anime/[a-z0-9-]+)`", body + files["references/estilos.md"])
     assert len(ids) == len(set(ids)) == 20
     assert all(SAMPLE_ID.fullmatch(i) for i in ids)
+    samples = Path(__file__).parents[1] / "web/public/samples"
+    assert [i for i in ids if not (samples / f"{i}.jpg").is_file()] == []
 
 
 @pytest.mark.parametrize("edited", [False, True])
