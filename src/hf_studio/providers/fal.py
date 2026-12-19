@@ -20,6 +20,7 @@ van con `PUT upload_url`. La cabecera `X-Fal-Object-Lifecycle` fija cuánto dura
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import mimetypes
@@ -129,6 +130,11 @@ def extract_outputs(result: Any) -> list[dict]:
 
 
 log = logging.getLogger(__name__)
+
+
+# Endpoints que usamos y que /models/pricing no conoce (404, comprobado el 2026-12-19): con uno en el lote falla entero.
+NO_PRICE = {"fal-ai/topaz/upscale/video"}
+PRICE_RETRIES = 4
 
 
 class FalProvider(Provider):
@@ -339,24 +345,34 @@ class FalProvider(Provider):
             return {}
         endpoints = sorted({r.model for found in self.routes().values()
                             for r in (found if isinstance(found, tuple) else (found,))})  # fmt: skip
+        endpoints = [e for e in endpoints if e not in NO_PRICE]
         prices: dict[str, float] = {}
-        for start in range(0, len(endpoints), 50):
-            chunk = endpoints[start : start + 50]
-            response = await self._api.get("/models/pricing", params={"endpoint_id": ",".join(chunk)})
-            if response.status_code == 404 and len(chunk) > 1:
-                # fal responde 404 a todo el lote si uno solo de sus endpoints no tiene precio (2026-12: Topaz
-                # video): se piden de uno en uno y se salta el que falte, para que los demás sigan al día.
-                for endpoint in chunk:
-                    one = await self._api.get("/models/pricing", params={"endpoint_id": endpoint})
-                    if one.status_code == 404:
-                        log.warning("fal.ai has no price for %s", endpoint)
-                        continue
-                    one.raise_for_status()
-                    prices.update(_usd_prices(one.json()))
+        pending = [endpoints[i : i + 50] for i in range(0, len(endpoints), 50)]
+        while pending:
+            chunk = pending.pop(0)
+            response = await self._get_prices(chunk)
+            if response.status_code == 404:
+                # fal responde 404 a todo el lote si uno solo de sus endpoints no tiene precio: se parte por la mitad
+                # hasta dar con él (de uno en uno se agota su límite de peticiones) y los demás siguen al día.
+                if len(chunk) == 1:
+                    log.warning("fal.ai has no price for %s", chunk[0])
+                else:
+                    half = len(chunk) // 2
+                    pending[:0] = [chunk[:half], chunk[half:]]
                 continue
             response.raise_for_status()
             prices.update(_usd_prices(response.json()))
         return prices
+
+    async def _get_prices(self, endpoints: list[str]) -> httpx.Response:
+        """Una consulta de precios; si fal pide esperar (429), espera lo que diga `Retry-After` y repite."""
+        for _ in range(PRICE_RETRIES):
+            response = await self._api.get("/models/pricing", params={"endpoint_id": ",".join(endpoints)})
+            if response.status_code != 429:
+                break
+            wait = response.headers.get("retry-after", "")
+            await asyncio.sleep(min(int(wait) if wait.isdigit() else 30, 60) + 1)
+        return response
 
 
 def _usd_prices(data: dict) -> dict[str, float]:

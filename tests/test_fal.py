@@ -38,6 +38,7 @@ class FakeFal:
             {"model_glb": {"url": GLB, "content_type": "model/gltf-binary"}},
         )
         self.unit_price = {"fal-ai/trellis-2": 0.25}
+        self.price_calls = self.price_limits = 0  # consultas de precios, y cuántas responden 429
         self.no_price: set[str] = set()  # endpoints a los que /models/pricing responde 404 (y al lote entero)
         self.billing: tuple[int, dict] = (
             200,
@@ -54,6 +55,10 @@ class FakeFal:
         if request.url.host == "api.fal.ai":
             if request.url.path == "/v1/models/pricing":
                 ids = request.url.params["endpoint_id"].split(",")
+                self.price_calls += 1
+                if self.price_limits:
+                    self.price_limits -= 1
+                    return httpx.Response(429, headers={"retry-after": "35"}, json={})
                 if self.no_price & set(ids):
                     return httpx.Response(404, json={"detail": "Not found"})
                 prices = [{"endpoint_id": e, "unit_price": self.unit_price[e], "unit": "generation", "currency": "USD"}
@@ -562,5 +567,24 @@ async def test_one_endpoint_without_price_does_not_sink_the_rest():
     p = provider(fake)
     try:
         assert await p.fetch_prices() == fake.unit_price
+        assert fake.price_calls <= 15  # por mitades, no uno a uno
+    finally:
+        await p.aclose()
+
+
+async def test_prices_wait_when_fal_limits_the_requests(monkeypatch):
+    waits = []
+
+    async def sleep(seconds):
+        waits.append(seconds)
+
+    monkeypatch.setattr("hf_studio.providers.fal.asyncio.sleep", sleep)
+    fake = FakeFal()
+    fake.no_price = {"fal-ai/topaz/upscale/video"}  # no se pide: tumbaría el lote
+    fake.price_limits = 1
+    p = provider(fake)
+    try:
+        assert await p.fetch_prices() == fake.unit_price
+        assert waits == [36] and fake.price_calls == 2
     finally:
         await p.aclose()
