@@ -101,28 +101,44 @@ export function Markdown({ text }: { text: string }) {
   );
 }
 
+/** Imagen de muestra de una opción (web/public/samples); si falta, la opción queda solo con texto. */
+function OptionSample({ id }: { id: string }) {
+  const [missing, setMissing] = useState(false);
+  if (missing) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={`/samples/${id}.jpg`} alt="" onError={() => setMissing(true)} className="aspect-video w-full bg-surface-4 object-cover" />
+  );
+}
+
 /** Pregunta del agente con respuestas en las que se hace clic, o una propia. Solo la última se puede responder. */
 function QuestionCard({ q, onAnswer }: { q: ChatQuestion; onAnswer?: (text: string) => void }) {
   const { t } = useI18n();
   const s = t.supercomputer;
   const [other, setOther] = useState<string | null>(null);
   const active = Boolean(onAnswer);
+  const withSamples = q.options.some((o) => o.sample);
   return (
     <div className={clsx("rounded-2xl border p-4", active ? "border-lime/40 bg-surface-2" : "border-line bg-surface-2/50")}>
       <p className="text-[15px] font-semibold text-fg">{q.question}</p>
-      <div className="mt-3 flex flex-col gap-2">
+      <div className={clsx("mt-3", withSamples ? "grid grid-cols-1 gap-2 sm:grid-cols-2" : "flex flex-col gap-2")}>
         {q.options.map((o) => (
           <button
             key={o.label}
             type="button"
             disabled={!active}
             onClick={() => onAnswer?.(o.label)}
-            className="rounded-xl border border-line-2 bg-surface-3 px-3 py-2 text-left transition enabled:hover:border-lime/60 enabled:hover:bg-surface-4 disabled:opacity-60"
+            className="flex flex-col overflow-hidden rounded-xl border border-line-2 bg-surface-3 text-left transition enabled:hover:border-lime/60 enabled:hover:bg-surface-4 disabled:opacity-60"
           >
-            <span className="text-sm font-medium text-fg">{o.label}</span>
-            {o.detail && <span className="block text-xs text-fg-3">{o.detail}</span>}
+            {o.sample && <OptionSample id={o.sample} />}
+            <span className="block px-3 py-2">
+              <span className="text-sm font-medium text-fg">{o.label}</span>
+              {o.detail && <span className="block text-xs text-fg-3">{o.detail}</span>}
+            </span>
           </button>
         ))}
+      </div>
+      <div className="mt-2 flex flex-col gap-2 empty:hidden">
         {active &&
           (other === null ? (
             <button type="button" onClick={() => setOther("")} className="rounded-xl border border-dashed border-line-2 px-3 py-2 text-left text-sm text-fg-3 hover:text-fg">
