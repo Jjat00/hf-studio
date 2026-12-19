@@ -185,7 +185,10 @@ def builtin() -> dict[str, tuple[str, str, dict[str, str], dict]]:
 # Versiones anteriores de las skills incluidas (`digest` de lo que se instaló). Una copia que sigue igual a una de
 # ellas no la editó nadie: se pone al día. Al cambiar una skill ya publicada, añade aquí la huella de la anterior.
 SUPERSEDED: dict[str, set[str]] = {
-    "escena-anime": {"97868397153d6dc3c77552fd09ee82ab608241dcda713d8f1e6a100de471d862"},
+    "escena-anime": {
+        "97868397153d6dc3c77552fd09ee82ab608241dcda713d8f1e6a100de471d862",
+        "a571a12a97f57f186461e70c1509e153168568d554e72ac0c1143d7c79650610",
+    },
 }
 
 

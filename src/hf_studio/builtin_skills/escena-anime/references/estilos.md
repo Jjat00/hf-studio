@@ -8,22 +8,26 @@ la línea ni los colores de la ropa.
 
 ## Estilos
 
-| Estilo | Va bien para | Bloque STYLE |
-| --- | --- | --- |
-| Acción moderna | Peleas, persecuciones | Hand-drawn 2D anime action, bold outer contours, two-tone cel shading with wedge-shaped shadows, painted backgrounds, smears and after-images on fast limbs, animated on twos |
-| TV actual | Escolar, comedia, aventura | Clean modern TV anime, thin even line art, crisp two-tone shading, separated hair locks with sharp highlights, soft painted interiors |
-| Retro de los 90 | Drama, policial, nostalgia | 1990s cel animation, tapered ink lines, one hard shadow per form, muted teal and warm skin tones, light film grain, gouache backgrounds |
-| Ciencia ficción de los 80 | Naves, ciudades, robots | 1980s sci-fi anime cel, broad silhouettes, precise panel seams, small airbrushed metal glints, amber instrument light against cool blue shadow |
-| Seinen realista | Suspense, crimen, drama adulto | Realistic seinen anime, natural proportions, individual noses and jawlines, true cloth folds, subdued colours, practical light sources |
-| Romance delicado | Amor, confesiones | Delicate romantic anime, fine lashes, layered translucent irises, soft blush, pale light, small floating points of colour |
-| Película pintada | Naturaleza, viajes, infancia | Hand-painted anime feature look, simple expressive faces, warm grey line, broad flat colour on figures, richly painted foliage and skies |
-| Tinta oscura | Duelos duros, terror | Dark inked anime, heavy black shadow shapes, rough dry-brush edges, few desaturated colours, one saturated accent |
-| Lápiz independiente | Íntimo, onírico | Independent animation, loose pencil outlines, transparent washes with paper grain showing, empty space left around the figures |
-| Mecha | Robots gigantes | Mecha anime, separate armour plates with visible joint gaps, hard reflections between plates, people and buildings in frame for scale |
-| Chibi | Humor, mascotas | Chibi anime, oversized heads, compact bodies, one clear costume detail per character, simple flat colour backgrounds |
-| Opening a dos tintas | Títulos, teasers | Graphic two-colour anime opening, flat silhouettes, strong negative space, hard graphic cuts, one colour swap at the climax |
-| Papel recortado | Cuentos, leyendas | Layered cut-paper animation, visible paper edges and small cast shadows between layers, limited palette, stepped movement |
-| Píxel | Videojuego | Pixel art animation, strict pixel grid, limited palette, readable sprites, parallax background layers |
+Al preguntar por el estilo, pon en el campo `sample` de cada opción de `ask_user` el id de su muestra, tal cual: el
+usuario ve la misma escena dibujada en cada estilo y elige mirando. Describe además en `detail`, en pocas palabras, cómo
+se ve (línea, sombra y color), por si la imagen no carga.
+
+| Estilo | Muestra (`sample`) | Va bien para | Bloque STYLE |
+| --- | --- | --- | --- |
+| Acción moderna | `anime/accion-moderna` | Peleas, persecuciones | Hand-drawn 2D anime action, bold outer contours, two-tone cel shading with wedge-shaped shadows, painted backgrounds, smears and after-images on fast limbs, animated on twos |
+| TV actual | `anime/tv-actual` | Escolar, comedia, aventura | Clean modern TV anime, thin even line art, crisp two-tone shading, separated hair locks with sharp highlights, soft painted interiors |
+| Retro de los 90 | `anime/retro-90` | Drama, policial, nostalgia | 1990s cel animation, tapered ink lines, one hard shadow per form, muted teal and warm skin tones, light film grain, gouache backgrounds |
+| Ciencia ficción de los 80 | `anime/ciencia-ficcion-80` | Naves, ciudades, robots | 1980s sci-fi anime cel, broad silhouettes, precise panel seams, small airbrushed metal glints, amber instrument light against cool blue shadow |
+| Seinen realista | `anime/seinen-realista` | Suspense, crimen, drama adulto | Realistic seinen anime, natural proportions, individual noses and jawlines, true cloth folds, subdued colours, practical light sources |
+| Romance delicado | `anime/romance-delicado` | Amor, confesiones | Delicate romantic anime, fine lashes, layered translucent irises, soft blush, pale light, small floating points of colour |
+| Película pintada | `anime/pelicula-pintada` | Naturaleza, viajes, infancia | Hand-painted anime feature look, simple expressive faces, warm grey line, broad flat colour on figures, richly painted foliage and skies |
+| Tinta oscura | `anime/tinta-oscura` | Duelos duros, terror | Dark inked anime, heavy black shadow shapes, rough dry-brush edges, few desaturated colours, one saturated accent |
+| Lápiz independiente | `anime/lapiz-independiente` | Íntimo, onírico | Independent animation, loose pencil outlines, transparent washes with paper grain showing, empty space left around the figures |
+| Mecha | `anime/mecha` | Robots gigantes | Mecha anime, separate armour plates with visible joint gaps, hard reflections between plates, people and buildings in frame for scale |
+| Chibi | `anime/chibi` | Humor, mascotas | Chibi anime, oversized heads, compact bodies, one clear costume detail per character, simple flat colour backgrounds |
+| Opening a dos tintas | `anime/dos-tintas` | Títulos, teasers | Graphic two-colour anime opening, flat silhouettes, strong negative space, hard graphic cuts, one colour swap at the climax |
+| Papel recortado | `anime/papel-recortado` | Cuentos, leyendas | Layered cut-paper animation, visible paper edges and small cast shadows between layers, limited palette, stepped movement |
+| Píxel | `anime/pixel` | Videojuego | Pixel art animation, strict pixel grid, limited palette, readable sprites, parallax background layers |
 
 ## Movimiento
 

@@ -26,9 +26,10 @@ Pregunta solo lo que falte, en este orden, y decide tú lo demás (márcalo como
 2. **Duración:** 15 s (un momento), 30 s (recomendado: una pelea completa con su clímax) o 45 s (el máximo de
    Kling 4.5). Más de 45 s se hace en partes (ver 7).
 3. **Tono:** pelea épica, persecución, momento emotivo, comedia, terror, opening de serie. Si la idea ya lo dice,
-   no preguntes.
+   no preguntes. Cada opción lleva su imagen en `sample`: `anime/tono-pelea`, `anime/tono-persecucion`,
+   `anime/tono-emotivo`, `anime/tono-comedia`, `anime/tono-terror`, `anime/tono-opening`.
 4. **Estilo de dibujo:** ofrece 3 o 4 que encajen con el tono, sacados de `references/estilos.md` (léelo con
-   `read_skill_file`), y recomienda uno. Trae también las paletas por emoción, estación y clima.
+   `read_skill_file`), y recomienda uno. Pon la muestra de cada uno en `sample` para que el usuario los vea. El archivo trae también las paletas por emoción, estación y clima.
 5. **Diálogo:** japonés con una línea por personaje (recomendado, suena a anime), español, o sin diálogo.
 
 En modo `auto`, decide todo y dilo en dos frases. Con "decide tú", decide.

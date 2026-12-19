@@ -10,6 +10,7 @@ import pytest
 
 from hf_studio import skills as skill_files
 from hf_studio.skills import SkillError, builtin, invoked, parse_skill_md
+from hf_studio.supercomputer import SAMPLE_ID
 
 from .test_supercomputer import env, send, tool  # noqa: F401  (fixture)
 
@@ -148,6 +149,13 @@ def test_anime_references_are_linked_and_well_timed():
     ]
     assert spans[0][0] == 0 and spans[-1][1] == 24 and "24-second" in example
     assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
+
+
+def test_anime_samples_have_unique_valid_ids():
+    _, body, files, _ = builtin()["escena-anime"]
+    ids = re.findall(r"`(anime/[a-z0-9-]+)`", body + files["references/estilos.md"])
+    assert len(ids) == len(set(ids)) == 20
+    assert all(SAMPLE_ID.fullmatch(i) for i in ids)
 
 
 @pytest.mark.parametrize("edited", [False, True])
