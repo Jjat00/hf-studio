@@ -7,6 +7,7 @@ el agente las carga solo con la herramienta `use_skill` cuando su descripción e
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -179,6 +180,23 @@ def builtin() -> dict[str, tuple[str, str, dict[str, str], dict]]:
         }
         found[slug] = (description, body, check_files(files), parse_card(text))
     return found
+
+
+# Versiones anteriores de las skills incluidas (`digest` de lo que se instaló). Una copia que sigue igual a una de
+# ellas no la editó nadie: se pone al día. Al cambiar una skill ya publicada, añade aquí la huella de la anterior.
+SUPERSEDED: dict[str, set[str]] = {
+    "escena-anime": {"97868397153d6dc3c77552fd09ee82ab608241dcda713d8f1e6a100de471d862"},
+}
+
+
+def digest(description: str, body: str, files: dict[str, str] | None) -> str:
+    content = json.dumps([description, body, files or {}], sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(content.encode()).hexdigest()
+
+
+def outdated(slug: str, description: str, body: str, files: dict[str, str] | None) -> bool:
+    """La copia instalada es una versión anterior de HF Studio, sin cambios del usuario."""
+    return digest(description, body, files) in SUPERSEDED.get(slug, ())
 
 
 def unseeded(storage_dir: Path) -> tuple[list[str], Path]:

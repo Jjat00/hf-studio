@@ -8,6 +8,7 @@ from itertools import pairwise
 
 import pytest
 
+from hf_studio import skills as skill_files
 from hf_studio.skills import SkillError, builtin, invoked, parse_skill_md
 
 from .test_supercomputer import env, send, tool  # noqa: F401  (fixture)
@@ -147,6 +148,28 @@ def test_anime_references_are_linked_and_well_timed():
     ]
     assert spans[0][0] == 0 and spans[-1][1] == 24 and "24-second" in example
     assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
+
+
+@pytest.mark.parametrize("edited", [False, True])
+async def test_builtin_skills_are_updated_unless_the_user_edited_them(env, monkeypatch, edited):  # noqa: F811
+    _, http, _ = env
+    old = {"slug": "escena-anime", "description": "Versión anterior", "body": "Pasos viejos", "files": {}}
+    monkeypatch.setattr(
+        skill_files,
+        "SUPERSEDED",
+        {"escena-anime": {skill_files.digest(old["description"], old["body"], old["files"])}},
+    )
+    body = "Mis pasos" if edited else old["body"]
+    assert (await http.post("/v1/skills", json={**old, "body": body})).status_code < 300
+    await http.get("/v1/skills")
+    now = (await http.get("/v1/skills/escena-anime")).json()
+    assert now["body"] == (body if edited else builtin()["escena-anime"][1])
+    assert bool(now["files"]) is not edited
+
+
+def test_current_builtin_skills_are_not_marked_as_superseded():
+    for slug, (description, body, files, _) in builtin().items():
+        assert not skill_files.outdated(slug, description, body, files)
 
 
 async def test_skill_card_for_the_gallery(env):  # noqa: F811
