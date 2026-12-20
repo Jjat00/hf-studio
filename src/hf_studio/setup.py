@@ -62,13 +62,15 @@ ELEVENLABS_KEY_URL = "https://elevenlabs.io/app/settings/api-keys"
 KEYS_INTRO = (
     "HF Studio needs at least one API key, from any provider; none of them is required on its own."
     " Higgsfield, APIMart and KIE generate images and video (each one goes to the cheapest provider with a key);"
-    " fal.ai makes 3D models, FLUX 3.1 and Ideogram 4.6; ElevenLabs generates voice, sound effects and music."
+    " fal.ai makes 3D models, FLUX 3.1 and Ideogram 4.6 images; ImagineArt adds its own image models and Frame 1.0"
+    " talking video; ElevenLabs generates voice, sound effects and music."
     " Add as many as you like and press Enter to skip any."
     " Characters show as * while you paste or type."
 )
 NO_KEYS = (
     "No API key found. HF Studio needs at least one, from any provider: HF_API_KEY (Higgsfield),"
-    " APIMART_API_KEY (APIMart), KIE_API_KEY (KIE), FAL_KEY (fal.ai, 3D, FLUX 3.1 and Ideogram 4.6) or ELEVENLABS_API_KEY"
+    " APIMART_API_KEY (APIMart), KIE_API_KEY (KIE), FAL_KEY (fal.ai, 3D, FLUX 3.1 and Ideogram 4.6),"
+    " IMAGINE_API_KEY (ImagineArt) or ELEVENLABS_API_KEY"
     " (ElevenLabs, audio only)."
     " Put it in .env or run `uv run hf-studio providers --add NAME`."
 )
@@ -222,7 +224,7 @@ def ensure_env(interactive: bool, validate=None) -> bool:
 
 
 def ask_missing_keys(validate=None) -> None:
-    """Ofrece cada proveedor sin clave (Higgsfield, APIMart, KIE, fal.ai y ElevenLabs), con sus enlaces."""
+    """Ofrece cada proveedor sin clave (Higgsfield, APIMart, KIE, fal.ai, ImagineArt y ElevenLabs)."""
     from .providers.registry import PROVIDERS
 
     for cls in PROVIDERS.values():
