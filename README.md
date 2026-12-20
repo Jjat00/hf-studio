@@ -109,7 +109,7 @@ whenever you like: each one can make generations cheaper.
   generate goes to the active project. The **AI Director** chat (Claude, optional `ANTHROPIC_API_KEY`) writes the
   treatment, the script breakdown and the shot list, keeps the project documents and reviews frames of your videos,
   with built-in directing skills.
-- **Supercomputer** (`/supercomputer`): a chat agent (Claude) that clears up your idea with clickable questions,
+- **Supercomputer** (`/supercomputer`): a chat agent (Claude) that clears up your idea with clickable questions (options can show a sample image),
   finds and reads models, searches the web and proposes generations with their price and provider. It never
   generates on its own: your click does, or automatic generation under a USD cap you set. It follows **skills**
   (`/skills`, Claude's SKILL.md format) that you call with `/name`.
@@ -191,11 +191,11 @@ whenever you like: each one can make generations cheaper.
 
 ## Included skills
 
-HF Studio ships with 14 skills in Claude's SKILL.md format, in [`src/hf_studio/builtin_skills/`](src/hf_studio/builtin_skills/). Each installation receives them once and keeps them in `/skills`, where you can edit or delete them (a deleted one does not come back on restart) and add your own. Call one with `/name` in the Supercomputer chat.
+HF Studio ships with 14 skills in Claude's SKILL.md format, in [`src/hf_studio/builtin_skills/`](src/hf_studio/builtin_skills/). Each installation receives them once and keeps them in `/skills`, where you can edit or delete them (a deleted one does not come back on restart) and add your own. When HF Studio improves a skill, the copies you have not edited are updated on startup; edited ones are left alone. Call one with `/name` in the Supercomputer chat.
 
 | Skill | What it does |
 | --- | --- |
-| [`/escena-anime`](src/hf_studio/builtin_skills/escena-anime/SKILL.md) | From a simple idea to a hand-drawn 2D anime scene for Kling 4.5 Preview: characters, location, shots, camera, light and sound. |
+| [`/escena-anime`](src/hf_studio/builtin_skills/escena-anime/SKILL.md) | From a simple idea to a hand-drawn 2D anime scene for Kling 4.5 Preview: characters, location, shots, camera, light and sound. 14 drawing styles and 6 tones (fight, chase, emotional, comedy, horror, opening) with a sample of each, and episodes of several clips. |
 | [`/tratamiento`](src/hf_studio/builtin_skills/tratamiento/SKILL.md) | Turns a vague idea into a director's treatment and the project brief. |
 | [`/desglose-guion`](src/hf_studio/builtin_skills/desglose-guion/SKILL.md) | Breaks a script into scenes, characters, locations and props to produce it. |
 | [`/lista-de-tomas`](src/hf_studio/builtin_skills/lista-de-tomas/SKILL.md) | Turns an idea into a numbered shot list with its storyboard. |

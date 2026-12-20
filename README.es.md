@@ -109,7 +109,7 @@ cuando quieras: cada una puede abaratar las generaciones.
   opcional) escribe el tratamiento, el desglose del guion y la lista de tomas, mantiene los documentos del proyecto
   y revisa fotogramas de tus videos, con skills de dirección incluidas.
 - **Supercomputer** (`/supercomputer`): un agente de chat (Claude) que aclara tu idea con preguntas que se
-  responden con un clic, busca y lee modelos, busca en la web y propone generaciones con su precio y proveedor.
+  responden con un clic (las opciones pueden llevar una imagen de muestra), busca y lee modelos, busca en la web y propone generaciones con su precio y proveedor.
   Nunca genera por su cuenta: lo hace tu clic, o la generación automática con el tope en USD que tú pongas. Sigue
   **skills** (`/skills`, formato SKILL.md de Claude) que llamas con `/nombre`.
 - **Content Factory** (`/factory`): videos narrados dibujados con código, sin imágenes ni video de IA. Diez formatos
@@ -195,11 +195,11 @@ cuando quieras: cada una puede abaratar las generaciones.
 
 ## Skills incluidas
 
-HF Studio trae 14 skills en el formato SKILL.md de Claude, en [`src/hf_studio/builtin_skills/`](src/hf_studio/builtin_skills/). Cada instalación las recibe una vez y quedan en `/skills`, donde puedes editarlas o borrarlas (una borrada no vuelve al reiniciar) y sumar las tuyas. Se llaman con `/nombre` en el chat del Supercomputer.
+HF Studio trae 14 skills en el formato SKILL.md de Claude, en [`src/hf_studio/builtin_skills/`](src/hf_studio/builtin_skills/). Cada instalación las recibe una vez y quedan en `/skills`, donde puedes editarlas o borrarlas (una borrada no vuelve al reiniciar) y sumar las tuyas. Cuando HF Studio mejora una skill, las copias que no editaste se ponen al día al arrancar; las editadas no se tocan. Se llaman con `/nombre` en el chat del Supercomputer.
 
 | Skill | Qué hace |
 | --- | --- |
-| [`/escena-anime`](src/hf_studio/builtin_skills/escena-anime/SKILL.md) | De una idea simple a una escena de anime 2D dibujada a mano para Kling 4.5 Preview: personajes, lugar, tomas, cámara, luz y sonido. |
+| [`/escena-anime`](src/hf_studio/builtin_skills/escena-anime/SKILL.md) | De una idea simple a una escena de anime 2D dibujada a mano para Kling 4.5 Preview: personajes, lugar, tomas, cámara, luz y sonido. 14 estilos de dibujo y 6 tonos (pelea, persecución, emotivo, comedia, terror, opening) con una muestra de cada uno, y episodios de varios clips. |
 | [`/tratamiento`](src/hf_studio/builtin_skills/tratamiento/SKILL.md) | Aterriza una idea vaga en un tratamiento de director y el brief del proyecto. |
 | [`/desglose-guion`](src/hf_studio/builtin_skills/desglose-guion/SKILL.md) | Parte un guion en escenas, personajes, lugares y props para producirlo. |
 | [`/lista-de-tomas`](src/hf_studio/builtin_skills/lista-de-tomas/SKILL.md) | Convierte una idea en una lista de tomas numerada con su storyboard. |
