@@ -1,6 +1,6 @@
-"""FLUX 3.1 de Black Forest Labs (2026-12) en fal.ai: video con sonido e imagen, cada uno con su versión Fast.
+"""FLUX 3.1 de Black Forest Labs (2026-12) en fal.ai y APIMart: video con sonido e imagen, con su versión Fast.
 
-Higgsfield, APIMart y KIE se quedan en FLUX 3 (`flux.py`). Fuentes (revisadas el 2026-12-18), el `llms.txt` de cada
+Higgsfield y KIE se quedan en FLUX 3 (`flux.py`). Fuentes (revisadas el 2026-12-18), el `llms.txt` de cada
 modelo, p. ej. https://fal.ai/models/blackforestlabs/flux-3.1/text-to-video/llms.txt:
 
 - Video, `blackforestlabs/flux-3.1/{text,image,reference}-to-video` y `.../fast/...`: 5 a 20 s, 720p nativo y 1080p,
@@ -10,6 +10,12 @@ modelo, p. ej. https://fal.ai/models/blackforestlabs/flux-3.1/text-to-video/llms
   vigente a 720p, así que su proporción con la de lista da el descuento de todas; si no es 100, 75 o 50 %, no se adivina.
 - Imagen, `.../text-to-image` y `.../edit-image` (hasta 10 referencias, sin recargo): 1k, 2k y 4k (`IMAGE_USD`).
   Desde el 2026-12-26 la API de precios también da el 25 % de descuento en imagen, aunque su ficha muestra la lista.
+- APIMart (revisado el 2026-12-26), `flux-3.1-video` en `/v1/videos/generations` y `flux-3.1-image` en
+  `/v1/images/generations`: https://docs.apimart.ai/en/api-reference/videos/flux-3.1-video/generation.md. Un solo id con `mode`
+  quality o fast. Video: `resolution` hd, fhd, qhd o uhd (720p a 4K), `first_frame_image` o referencias (hasta 8). Imagen:
+  `resolution` 1MP, 4MP y 16MP (los 1k, 2k y 4k de fal), hasta 10 `image_urls`, `match_first_image` como el `auto` de editar
+  de fal, y sin expansión del prompt. Tabla pública con las mismas tarifas de lista de fal, sin la oferta: es más cara
+  hasta el 2027-01-06 y sirve de respaldo.
 No se exponen `bounding_boxes`, `safety_tolerance` ni la duración `auto` (no se puede cotizar).
 """
 
@@ -17,13 +23,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..providers.routes import Route, Spec, unsupported
+from ..providers.routes import Route, Spec, only_default, per_second, per_unit, unsupported
 from ._common import choice, model, prompt, url, urls
 
 P = "fal"
 VENDOR = "black-forest-labs"
 BASE = "blackforestlabs/flux-3.1"
-NOTE = "Only fal.ai sells FLUX 3.1 (APIMart and KIE have FLUX 3)."
+NOTE = "Through fal.ai or APIMart (Higgsfield and KIE have FLUX 3)."
 RESOLUTIONS = ["720p", "1080p", "1440p", "2160p"]
 VIDEO_RATIOS = ["auto", "16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "9:21", "2:1"]
 IMAGE_RATIOS = ["auto", "1:1", "16:9", "9:16", "4:3", "3:4", "3:2", "2:3", "5:4", "4:5", "7:5", "5:7", "21:9",
@@ -120,7 +126,7 @@ def _models() -> list[dict[str, Any]]:
                     required=["prompt", "image_urls"] if edit else ["prompt"],
                     docs_url=f"https://fal.ai/models/{_endpoint(endpoint, fast)}",
                     summary=("Edits or combines up to 10 images" if edit else "Images up to 4K")
-                    + f" with Black Forest Labs' FLUX 3.1{tier}, through fal.ai.",
+                    + f" with Black Forest Labs' FLUX 3.1{tier}.",
                     notes=[NOTE, f"Per image at 1k, 2k and 4k: {_dollars(IMAGE_USD[fast].values())}."],
                 )
             )  # fmt: skip
@@ -157,9 +163,12 @@ def _image_price(endpoint: str, rates: dict[str, float]):
     return price
 
 
-def _references(source: dict[str, Any], hints: dict[str, Any]) -> None:
-    if sum(len(source.get(k) or []) for k in ("image_urls", "video_urls", "audio_urls")) > MAX_REFERENCES:
-        raise unsupported(P, f"FLUX 3.1 takes at most {MAX_REFERENCES} references in total")
+def _references(provider: str):
+    def check(source: dict[str, Any], hints: dict[str, Any]) -> None:
+        if sum(len(source.get(k) or []) for k in ("image_urls", "video_urls", "audio_urls")) > MAX_REFERENCES:
+            raise unsupported(provider, f"FLUX 3.1 takes at most {MAX_REFERENCES} references in total")
+
+    return check
 
 
 def fal() -> dict[str, Route]:
@@ -170,7 +179,7 @@ def fal() -> dict[str, Route]:
             endpoint, refs = _endpoint(mode, fast), mode == "reference-to-video"
             routes[_id(mode, fast)] = Route(
                 P, endpoint, Spec(P, endpoint, keep=("prompt", "duration", "resolution", "aspect_ratio", *media)),
-                _video_price(endpoint, VIDEO_USD[fast, refs]), check=_references if refs else None,
+                _video_price(endpoint, VIDEO_USD[fast, refs]), check=_references(P) if refs else None,
             )  # fmt: skip
         for mode, name in IMAGE_MODES.items():
             endpoint = _endpoint(name, fast)
@@ -179,5 +188,53 @@ def fal() -> dict[str, Route]:
                 Spec(P, endpoint, keep=("prompt", "resolution", "aspect_ratio", "enable_prompt_expansion",
                                         "output_format", "image_urls")),
                 _image_price(endpoint, IMAGE_USD[fast]),
+            )  # fmt: skip
+    return routes
+
+
+# --- APIMart -------------------------------------------------------------------------------------
+
+A = "apimart"
+APIMART_VIDEO, APIMART_IMAGE = "flux-3.1-video", "flux-3.1-image"
+APIMART_IMAGE_MODELS = frozenset({APIMART_IMAGE})
+APIMART_TIERS = {"720p": "hd", "1080p": "fhd", "1440p": "qhd", "2160p": "uhd"}
+APIMART_PIXELS = {"1k": "1MP", "2k": "4MP", "4k": "16MP"}
+
+
+def apimart() -> dict[str, Route]:
+    routes = {}
+    for fast in (False, True):
+        fixed = {"mode": "fast" if fast else "quality"}
+        rate = fixed["mode"].upper()
+        for mode in VIDEO_MODES:
+            refs = mode == "reference-to-video"
+
+            def video_price(
+                i: dict, h: dict, p: dict, row: str = f"{rate}{'-REF' if refs else ''}"
+            ) -> float | None:
+                tier = APIMART_TIERS[i.get("resolution", "720p")].upper()
+                return per_second(p, f"{APIMART_VIDEO}|{row}-{tier}", i.get("duration"))
+
+            routes[_id(mode, fast)] = Route(
+                A, APIMART_VIDEO,
+                Spec(A, APIMART_VIDEO, keep=("prompt", "duration", "aspect_ratio", "image_urls", "video_urls", "audio_urls"),
+                     convert={"resolution": APIMART_TIERS.get}, rename={"image_url": "first_frame_image"}, fixed=fixed),
+                video_price, check=_references(A) if refs else None,
+            )  # fmt: skip
+        for mode in IMAGE_MODES:
+            auto = "match_first_image" if mode == "edit" else "auto"
+
+            def image_price(i: dict, h: dict, p: dict, row: str = rate) -> float | None:
+                return per_unit(p, f"{APIMART_IMAGE}|{row}-{APIMART_PIXELS[i.get('resolution', '1k')]}")
+
+            def ratio(value: str, auto: str = auto) -> str:
+                return auto if value == "auto" else value
+
+            routes[_id(mode, fast)] = Route(
+                A, APIMART_IMAGE,
+                Spec(A, APIMART_IMAGE, keep=("prompt", "output_format", "image_urls"), fixed=fixed,
+                     convert={"resolution": APIMART_PIXELS.get, "aspect_ratio": ratio,
+                              "enable_prompt_expansion": only_default("enable_prompt_expansion", False)}),
+                image_price,
             )  # fmt: skip
     return routes

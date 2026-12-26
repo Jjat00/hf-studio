@@ -1,4 +1,4 @@
-"""FLUX 3.1 en fal.ai (`store/flux31.py`): video e imagen. Sin gastar créditos."""
+"""FLUX 3.1 en fal.ai y APIMart (`store/flux31.py`): video e imagen. Sin gastar créditos."""
 
 from __future__ import annotations
 
@@ -54,3 +54,28 @@ def test_image_prices():
         assert route.price(sample(mid), {}, {route.model: 0.5}) is None
     listed = route_of("fal", "black-forest-labs/flux-3.1/text-to-image")
     assert listed.price(sample("black-forest-labs/flux-3.1/text-to-image"), {}, {listed.model: 0.03}) == 0.03
+
+
+def test_apimart_bodies_and_prices():
+    prices = _prices("apimart")
+    video = "black-forest-labs/flux-3.1-fast/image-to-video"
+    asked = {**sample(video), "resolution": "1440p"}
+    route = route_of("apimart", video)
+    assert route.translate(asked) == {
+        "prompt": asked["prompt"], "duration": 5, "resolution": "qhd", "aspect_ratio": "auto", "mode": "fast",
+        "first_frame_image": asked["image_url"],
+    }  # fmt: skip
+    assert route.price(asked, {}, prices) == 1.3  # 0,26 USD/s
+    refs = "black-forest-labs/flux-3.1/reference-to-video"
+    assert route_of("apimart", refs).price({**sample(refs), "resolution": "2160p"}, {}, prices) == 2.2
+    with pytest.raises(ProviderError):
+        route_of("apimart", refs).check({"image_urls": ["x"] * 5, "video_urls": ["x"] * 4}, {})
+    edit = "black-forest-labs/flux-3.1/edit"
+    asked = {**sample(edit), "resolution": "4k"}
+    assert route_of("apimart", edit).translate(asked) == {
+        "prompt": asked["prompt"], "image_urls": asked["image_urls"], "output_format": "jpeg", "mode": "quality",
+        "resolution": "16MP", "aspect_ratio": "match_first_image",
+    }  # fmt: skip
+    assert route_of("apimart", edit).price(asked, {}, prices) == 0.28
+    with pytest.raises(ProviderError):  # APIMart no expande el prompt
+        route_of("apimart", edit).translate({**asked, "enable_prompt_expansion": True})
