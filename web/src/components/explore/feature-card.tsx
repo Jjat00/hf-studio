@@ -1,12 +1,12 @@
 "use client";
 
-import { Brush, Clapperboard, Clock, Film, ImageIcon, Layers, Move, Repeat, Sparkles, SquareTerminal, UserRound, Wand2, BarChart3, Video, Bot, Workflow } from "lucide-react";
+import { Box, Brush, Clapperboard, Clock, Film, ImageIcon, Layers, Move, Repeat, Sparkles, SquareTerminal, UserRound, Wand2, BarChart3, Video, Bot, Workflow } from "lucide-react";
 import Link from "next/link";
 import { useI18n } from "@/components/i18n-provider";
 import type { Feature } from "@/lib/features";
 
-const ICONS = { bars: BarChart3, frames: Film, layers: Layers, wand: Wand2, clock: Clock, swap: Repeat, move: Move, sparkles: Sparkles, brush: Brush, terminal: SquareTerminal, user: UserRound, workflow: Workflow, clapper: Clapperboard };
-const KIND_ICON = { Video, Image: ImageIcon, Agents: Bot };
+const ICONS = { bars: BarChart3, frames: Film, layers: Layers, wand: Wand2, clock: Clock, swap: Repeat, move: Move, sparkles: Sparkles, brush: Brush, terminal: SquareTerminal, user: UserRound, workflow: Workflow, clapper: Clapperboard, box: Box };
+const KIND_ICON = { Video, Image: ImageIcon, "3D": Box, Agents: Bot };
 
 /** Tarjeta compacta de la portada: icono, chip de tipo, título con insignia y descripción. */
 export function FeatureCard({ f }: { f: Feature }) {
