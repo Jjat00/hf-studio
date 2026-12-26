@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from hf_studio.catalog import get_catalog
+from hf_studio.pricing import approximate
 from hf_studio.providers import ProviderError
 from hf_studio.providers.registry import PROVIDERS
 from hf_studio.providers.routes import routes_for, with_defaults
@@ -42,7 +43,7 @@ def test_v7_is_a_store_model_on_both_stores():
     assert not any(m.startswith("pixverse/v7/") for m in PROVIDERS["higgsfield"].routes())
     for model_id in (T2V, I2V, R2V):
         model = get_catalog().get(model_id)
-        assert model["store"] is True and model["family"] == "pixverse-v7"
+        assert model["store"] is (model_id == R2V) and model["family"] == "pixverse-v7"
         for provider in ("apimart", "kie"):
             assert routes_for(PROVIDERS[provider].routes(), model_id)
 
@@ -136,3 +137,19 @@ def test_reference_clips_last_at_least_three_seconds(provider):
     with pytest.raises(ProviderError):
         route.check({**logical(R2V, image_urls=[IMG], audio_urls=[VID])}, {"input_audio_seconds": 2})
     route.check(one, {"input_video_seconds": 3})
+
+
+def test_higgsfield_sells_text_and_image_to_video():
+    routes = pixverse_v7.higgsfield()
+    assert {mid: r.model for mid, r in routes.items()} == {T2V: T2V, I2V: I2V}
+    assert routes[T2V].translate(logical(T2V, resolution="2k", duration=60)) == {
+        "prompt": "a fox in the snow", "duration": 60, "resolution": "2K", "aspect_ratio": "16:9", "generate_audio": True,
+    }  # fmt: skip
+    with pytest.raises(ProviderError, match="needs a prompt"):
+        routes[I2V].translate(logical(I2V, image_url=IMG))
+    text = (
+        "Rates per second of output video are $0.078125 at 480p, $0.15625 at 720p, $0.296875 at 1080p and $0.53125 at "
+        "2K. Audio is included. A five-second video at 720p costs $0.78125 before customer discounts."
+    )
+    assert approximate(text, {"duration": 10, "resolution": "2k"}, {})["usd"] == pytest.approx(5.3125)
+    assert approximate(text, {"duration": 5}, {})["usd"] == pytest.approx(0.78125)
