@@ -25,6 +25,7 @@
   "ideogram/v4.6": 0.001,
   "ideogram/v4.6/edit": 0.001,
   "kling/v4.5-preview/image-to-video": 0.246,
+  "kling/v4.5-preview/reference-to-video": 0.246,
   "kling/v4.5-preview/text-to-video": 0.246,
   "meshy/v7.1/image-to-3d": 0.8,
   "meshy/v7.1/text-to-3d": 0.8,

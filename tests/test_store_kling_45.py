@@ -1,5 +1,5 @@
 """Kling 4.5 Preview (`store/kling_45.py`): 1080p en Higgsfield, fal.ai, APIMart o KIE, borrador a 480p y su final en
-Sin gastar."""
+Higgsfield o KIE, y referencias. Sin gastar."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ async def test_higgsfield_quotes_the_draft_and_the_1080p_rate(env):  # noqa: F81
     _, http, fakes = env
     fakes.hf_formula = RATES
     for resolution, rate, providers in (
-        ("480p", 0.049, ["higgsfield"]),
+        ("480p", 0.049, ["higgsfield", "kie"]),
         ("1080p", 0.197, ["higgsfield", "apimart", "kie"]),
     ):
         quote = (await http.post("/v1/estimate", json={
@@ -138,14 +138,15 @@ async def test_higgsfield_is_the_cheapest_at_1080p(env):  # noqa: F811
     draft = (await http.post("/v1/estimate", json={
         "model": k.TEXT, "input": {"prompt": "x", "duration": 10, "resolution": "480p"},
     })).json()  # fmt: skip
-    assert [o["provider"] for o in draft["options"]] == ["higgsfield"]
+    assert [(o["provider"], o["usd"]) for o in draft["options"]] == [("higgsfield", 0.49), ("kie", 0.59)]
 
 
-def test_kie_makes_only_the_1080p_version():
+def test_kie_makes_1080p_and_drafts():
     routes = k.kie()
     prices = {
         "kling 4.5 preview, text-to-video, 1080p": 0.221,
         "kling 4.5 preview, image-to-video, 1080p": 0.221,
+        "kling 4.5 preview, image-to-video, 480p": 0.059,
     }
     text = {"prompt": "x", "duration": 20, "resolution": "1080p", "aspect_ratio": "9:16"}
     assert routes[k.TEXT].model == "kling-4.5-preview/text-to-video"
@@ -160,6 +161,52 @@ def test_kie_makes_only_the_1080p_version():
         "first_frame_url": "https://cdn.test/a.png", "last_frame_url": "https://cdn.test/b.png",
         "resolution": "1080p", "duration": 10,  # siempre: sin ella KIE cobra lo que dure el video
     }  # fmt: skip
-    routes[k.IMAGE].check(image, {})
-    with pytest.raises(ProviderError):  # su 480p no se termina en ninguna parte
-        routes[k.IMAGE].check({**image, "resolution": "480p"}, {})
+    draft = {**image, "resolution": "480p"}
+    assert (
+        routes[k.IMAGE].translate(draft, frozenset(draft))["draft"] is True
+    )  # sin esto no se podría terminar
+    assert routes[k.IMAGE].price(draft, {}, prices) == 0.59
+    with pytest.raises(ProviderError, match="20,000"):
+        routes[k.TEXT].translate({**text, "prompt": "x" * 20001})
+
+
+def test_references():
+    asked = {"prompt": "@Image1 rides @image2 by @image_3", "image_urls": ["https://cdn.test/a.png"] * 3,
+             "duration": 12, "resolution": "1080p", "aspect_ratio": "9:16"}  # fmt: skip
+    kie, fal = k.kie()[k.REFERENCE], k.fal()[k.REFERENCE]
+    assert (kie.model, fal.model) == (k.KIE_REFERENCE, k.FAL_REFERENCE)
+    # KIE solo entiende @image_N; fal admite las dos formas.
+    assert kie.translate(asked) == {**asked, "prompt": "@image_1 rides @image_2 by @image_3"}
+    assert fal.translate(asked) == asked
+    draft = {**asked, "resolution": "480p"}
+    assert kie.translate(draft)["draft"] is True
+    with pytest.raises(ProviderError, match="add @Image2"):  # un borrador debe citar todas
+        kie.translate({**draft, "prompt": "@Image1 walks"})
+    assert kie.price(asked, {}, {"kling 4.5 preview, reference-to-video, 1080p": 0.221}) == 2.652
+
+
+async def test_a_kie_draft_is_finished_on_kie(env):  # noqa: F811
+    app, http, fakes = env
+    job = (await http.post("/v1/generations", json={
+        "model": k.REFERENCE, "max_usd": 5,
+        "input": {"prompt": "@Image1 walks", "image_urls": ["https://cdn.test/a.png"], "duration": 12,
+                  "resolution": "480p"},
+    })).json()  # fmt: skip
+    await tick(app)
+    assert fakes.sent["kie"][0]["input"]["draft"] is True
+    async with app.state.sessions() as s:
+        await s.execute(
+            update(Job)
+            .where(Job.id == job["id"])
+            .values(status="completed", finished_at=utcnow(), hf_request_id="kie-draft")
+        )
+        await s.commit()
+    asked = {"model": k.FINAL_ID, "input": {"draft_generation_id": job["id"]}}
+    quote = (await http.post("/v1/estimate", json=asked)).json()
+    assert [(o["provider"], o["model"], o["usd"]) for o in quote["options"]] == [
+        ("kie", k.KIE_FINAL, round(12 * 0.221, 4)),
+    ]
+    await http.post("/v1/generations", json={**asked, "max_usd": quote["usd"]})
+    await tick(app)
+    assert fakes.sent["kie"][-1]["model"] == k.KIE_FINAL
+    assert fakes.sent["kie"][-1]["input"] == {"draft_task_id": "kie-draft"}
