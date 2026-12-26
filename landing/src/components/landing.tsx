@@ -160,7 +160,7 @@ function Stats() {
   );
 }
 
-/** Precios de la ruta más barata en la caché de HF Studio el 2026-12-18 (APIMart, KIE y Higgsfield).
+/** Precios de la ruta más barata en la caché de HF Studio el 2026-12-26 (APIMart, KIE y Higgsfield).
  * Cada tarjeta muestra una generación real de ese mismo modelo. */
 type ModelCard = { name: string; media: { type: "video" | "image"; src: string; position?: string }; price?: string; route: string; fresh?: boolean; desc: { es: string; en: string } };
 const MODELS: ModelCard[] = [
@@ -169,7 +169,7 @@ const MODELS: ModelCard[] = [
   { name: "Gemini Omni Flash", media: { type: "video", src: "anime-batalla" }, route: "APIMart · KIE", desc: { es: "El video de Google con audio nativo, de 360p a 4K y hasta 6 referencias.", en: "Google's video model with native audio, 360p to 4K and up to 6 references." } },
   { name: "Kling 4.0 Flash", media: { type: "video", src: "kling-flash-autopista", position: "object-[50%_40%]" }, price: "$0.0850/s", route: "KIE", desc: { es: "Kling a 720p a una fracción del precio, con referencias y video de entrada.", en: "Kling at 720p for a fraction of the price, with references and input video." } },
   { name: "Genjutsu Restyle", media: { type: "video", src: "crochet", position: "object-[50%_60%]" }, route: "Higgsfield", desc: { es: "Cambia el estilo de tu video (anime, crochet, 3D) con el mismo movimiento.", en: "Restyle your video (anime, crochet, 3D) with the same motion." } },
-  { name: "Kling 4.5 Preview", fresh: true, media: { type: "video", src: "kling45-tejados" }, price: "$0.1770/s", route: "KIE", desc: { es: "De 3 a 45 segundos a 1080p, con un borrador barato a 480p.", en: "3 to 45 seconds at 1080p, with a cheap 480p draft." } },
+  { name: "Kling 4.5 Preview", fresh: true, media: { type: "video", src: "kling45-tejados" }, price: "$0.1970/s", route: "Higgsfield", desc: { es: "De 3 a 45 segundos a 1080p, con un borrador barato a 480p.", en: "3 to 45 seconds at 1080p, with a cheap 480p draft." } },
   { name: "Seedream 5.5", media: { type: "image", src: "seedream-auto", position: "object-[50%_55%]" }, price: "$0.028/img", route: "APIMart", desc: { es: "Imagen de ByteDance a 2K con hasta 10 referencias.", en: "ByteDance's image model at 2K with up to 10 references." } },
   { name: "Nano Banana 2.1", media: { type: "image", src: "nano-cabana" }, price: "$0.012/img", route: "APIMart", desc: { es: "Crea y edita imágenes con una frase, hasta 4K.", en: "Create and edit images with one sentence, up to 4K." } },
 ];
