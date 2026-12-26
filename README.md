@@ -12,7 +12,7 @@
 
 **A self-hosted AI studio for video, image, audio and 3D on top of the [Higgsfield](https://docs.higgsfield.ai),
 [APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai) and
-[ElevenLabs](https://elevenlabs.io/docs) APIs.** 373 models, each generation sent to the cheapest provider you have a
+[ElevenLabs](https://elevenlabs.io/docs) APIs.** 384 models, each generation sent to the cheapest provider you have a
 key for. One backend gives you a REST API, an **MCP server** so your agents (Claude Code, Codex, Claude Desktop,
 ChatGPT…) can generate for you, and a **web UI** to do it by hand. Everything lands in the same library. Bring your
 own keys: no subscription, you only pay the providers for what you generate.
@@ -26,9 +26,9 @@ so it always has a price to show you before it generates.
 
 - **The cheapest provider for each video and image:** the same model through Higgsfield, APIMart or KIE, quoted on all of
   them, with a safe fallback (see [Cheaper with more providers](#cheaper-with-more-providers)).
-- **One place for 128 Higgsfield models** (Seedance 2.5, Kling 4.5 Preview, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX, Grok Imagine,
+- **One place for 146 Higgsfield models** (Seedance 2.6, Seedance 2.5, Kling 4.5 Preview, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX, Grok Imagine,
   Soul, Ideogram, Recraft…), searchable by what they do (text-to-video, first/last frame, video edit, motion
-  transfer…) instead of by brand, **plus 245 models that only APIMart, KIE and fal.ai sell** (Nano Banana, GPT Image,
+  transfer…) instead of by brand, **plus 238 models that only APIMart, KIE and fal.ai sell** (Nano Banana, GPT Image,
   Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6 and 3D models such as Trellis 2, Hunyuan3D, Tripo and Meshy).
 - **Agents that quote before they spend.** Every MCP tool that starts a paid run requires a single-use `quote_id` from a prior quote of
   the same request, and the server tells the agent to show you that cost and wait for your OK.
@@ -49,18 +49,18 @@ whenever you like: each one can make generations cheaper.
 
 | Provider | Key | What it adds |
 | --- | --- | --- |
-| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Its 128 models, including its own (Soul, Genjutsu, AI Influencer, Ads Studio…), and it hosts your input files for free |
+| [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Its 146 models, including its own (Soul, Genjutsu, AI Influencer, Ads Studio…), and it hosts your input files for free |
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Usually the cheapest for Seedance, Wan and Kling Omni/O3; also Grok Image 2.0, and store-only models such as Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu and SkyReels |
 | [KIE](https://kie.ai) | `KIE_API_KEY` | Usually the cheapest for Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 and Z-Image, and store-only models such as Nano Banana, GPT Image, Veo 3.1 Lite, Seedream, Ideogram 3 and talking avatars |
-| [fal.ai](https://fal.ai) | `FAL_KEY` | 3D models (GLB) from an image or a text: Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1 and 7.5, Seed3D 3.0, on the `/3d` page; FLUX 3.1 (video and images) and Ideogram 4.6 |
+| [fal.ai](https://fal.ai) | `FAL_KEY` | 3D models (GLB) from an image or a text: Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, 7.5 and T3, Seed3D 3.0, on the `/3d` page; Ideogram 4.6, Mischief 2 and Fabric 2.0, and FLUX 3.1 (video and images) |
 
-- **Models Higgsfield does not have.** With an APIMart, KIE or fal.ai key, the catalog also offers 245 models that
-  only those stores sell (118 image, 111 video, 16 3D), marked as store models in the UI and `store: true` in the API:
+- **Models Higgsfield does not have.** With an APIMart, KIE or fal.ai key, the catalog also offers 238 models that
+  only those stores sell (116 image, 104 video, 18 3D), marked as store models in the UI and `store: true` in the API:
   Nano Banana 1 to 3, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to v8.2 and
   Niji 8), Seedream 3 to 5.5, FLUX.2, FLUX 3, FLUX 3.1 and Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image, Ideogram 3 and
-  4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance 1.0 to 2.6, Vidu Q3/Q4, Hailuo 02 and 2.3,
-  SkyReels V4, Zoe, Muse Video, Wan 2.2/2.5, Kling 2.1, talking avatars (Kling AI Avatar, InfiniteTalk, OmniHuman),
-  upscalers (Topaz and KIE's own) and 3D models (Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1 and 7.5, Seed3D 3.0).
+  4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance 1.0 and 2.0 Fast, Mischief 2, Vidu Q3/Q4, Hailuo 02 and 2.3,
+  SkyReels V4, Zoe, Muse Video, Wan 2.2/2.5, Kling 2.1, talking avatars (Kling AI Avatar, InfiniteTalk, OmniHuman, Fabric),
+  upscalers (Topaz and KIE's own) and 3D models (Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, 7.5 and T3, Seed3D 3.0).
   Each family is one module in `src/hf_studio/store/`, with the same fidelity rule and quoting as the rest.
 
 - **Quote every provider, run the cheapest.** `/v1/estimate`, the UI and `estimate_cost` show every option, the
@@ -132,7 +132,7 @@ whenever you like: each one can make generations cheaper.
   a clean background.
 - **Draft first, then 1080p:** Seedance 2.5 Draft makes a cheap 480p draft, and "Finalize" renders that same scene
   at 1080p (Higgsfield or APIMart). Kling 4.5 Preview does the same: at 480p it makes a draft that
-  "Finalize" renders at 1080p on Higgsfield.
+  "Finalize" renders at 1080p on the provider that made it (Higgsfield or KIE).
 - **Spaces, a node canvas to generate step by step** (`/spaces`, inspired by Magnific Spaces): connect texts,
   media, lists and any catalog model, and each step's output feeds the next one. Every node shows its cost in USD
   before you generate and keeps its run history. Right-click or press `/` to add a node; drag an output to an empty
@@ -156,9 +156,9 @@ whenever you like: each one can make generations cheaper.
   yours, or with other video models and 8 movements. Every step is quoted before it runs.
 - **One-click Apps:** relight, change color palette, face swap, character swap, reframe, video relight, video color
   grade and ad multiplier, each a built-in preset over a catalog model: upload, adjust and generate.
-- **128 Higgsfield models** (103 video, 24 image, 1 custom references), each with its JSON Schema taken from the
+- **146 Higgsfield models** (119 video, 26 image, 1 custom references), each with its JSON Schema taken from the
   official docs (`hf-studio sync-catalog`; the newest ones, only on open.higgsfield.ai, are written by hand and kept by
-  the sync), and 245 store-only models from APIMart, KIE and fal.ai.
+  the sync), and 238 store-only models from APIMart, KIE and fal.ai.
 - **Every video and image capability:** text-to-video, image-to-video, first and last frame, reference videos, video
   edit and extend, motion transfer, object swap and restyle (Genjutsu: anime, stop motion, 3D…
   keeping the motion and the audio, with Higgsfield's current styles), text-to-image, image editing and ad images (Ads
@@ -224,7 +224,7 @@ Runs natively on Windows, macOS and Linux (and in WSL). CI tests the backend on 
   - Higgsfield ([console.higgsfield.ai](https://console.higgsfield.ai)), APIMart ([apimart.ai](https://apimart.ai)) or
     KIE ([kie.ai](https://kie.ai)) for video and image; with several, each generation goes to the cheapest (see
     [Cheaper with more providers](#cheaper-with-more-providers)).
-  - fal.ai ([fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)) for 3D models, FLUX 3.1 and Ideogram 4.6.
+  - fal.ai ([fal.ai/dashboard/keys](https://fal.ai/dashboard/keys)) for 3D models, FLUX 3.1, Ideogram 4.6, Mischief 2 and Fabric 2.0.
   - ElevenLabs ([elevenlabs.io/app/settings/api-keys](https://elevenlabs.io/app/settings/api-keys)) for voice, effects
     and music. Pay-as-you-go balance or a plan both work.
   - Optional: an Anthropic key (`ANTHROPIC_API_KEY`) for the Claude-powered parts (Supercomputer, AI Director, Content
@@ -420,7 +420,7 @@ Next.js 16 and Tailwind 4, with a look inspired by higgsfield.ai. The logo, name
   with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), 3D (`/3d`), Voices (`/voices`), Elements (`/elements`), Providers (`/providers`), Use cases, Presets and Apps (with
   published flows at `/flows/<id>`), Spaces (`/spaces`), Library (with detail at `/history/<id>`), Usage (`/usage`:
   spend by day, provider and model, plus each provider's balance), Models (`/models`) and MCP.
-- **Forms** are generated from each model's `input_schema`, so all 373 models work without model-specific code.
+- **Forms** are generated from each model's `input_schema`, so all 384 models work without model-specific code.
 - **Voice** (`/voice`): pick a video, mark the segment on the timeline, search a voice (your account or the ElevenLabs
   public library, with preview), add an effect and choose how much of the original audio stays.
 - **Audio** (`/audio`): text-to-speech (expressive v3, stable v2 or cheap Flash, with language), sound effects, music
