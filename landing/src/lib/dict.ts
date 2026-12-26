@@ -6,7 +6,7 @@ export const AUTHOR = "https://jaimeaza.tech";
 /** Textos de la landing. Misma forma en los dos idiomas: el tipo sale del español. */
 const es = {
   tagline: "Tu estudio de IA para video, imagen y audio",
-  nav: { news: "Novedades", models: "Modelos", spaces: "Spaces", audio: "Audio", agents: "Agentes", start: "Instalar", docs: "Docs", star: "Estrella en GitHub" },
+  nav: { news: "Novedades", models: "Modelos", threeD: "3D", spaces: "Spaces", audio: "Audio", agents: "Agentes", start: "Instalar", docs: "Docs", star: "Estrella en GitHub" },
   hero: {
     eyebrow: "Open source · MIT · en tu máquina o tu nube",
     title1: "Todos los modelos de IA",
@@ -14,6 +14,7 @@ const es = {
     body: "Video, imagen, audio y modelos 3D con 384 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart, KIE y fal.ai. Con tus claves y sin suscripción: pagas solo lo que generas.",
     ctaInstall: "Instálalo gratis",
     ctaModels: "Ver los modelos",
+    cta3d: "Crear en 3D",
     credit: "Generado con HF Studio",
     agentTitle: "O pégale esto a tu agente",
     agentHint: "Claude Code, Codex, Cursor… lo instala, te pide las claves y se conecta.",
@@ -122,6 +123,14 @@ const es = {
       { art: "upscale", title: "Mejorar resolución", desc: "Topaz y los escaladores de KIE para fotos y videos, hasta 4K. Si KIE falla, pasa a fal.ai." },
       { art: "3d", title: "Imagen o texto a 3D", desc: "Un modelo 3D (GLB) para girar y descargar, con Tripo, Hunyuan3D, Meshy o Trellis, desde 0,10 USD." },
     ],
+  },
+  threeD: {
+    kicker: "3D · desde una foto o un texto",
+    title: "Crea modelos 3D",
+    body: "Sube la foto de un objeto o descríbelo y recibe un modelo con textura. Gíralo en el visor y descarga el GLB para Blender, Unity, la web o impresión 3D.",
+    modelsLabel: "Modelos",
+    where: "En tu estudio está en la barra principal, en 3D (localhost:3000/3d). Usa tu clave de fal.ai, desde 0,10 USD por modelo, y ves el costo antes de generar.",
+    cta: "Instálalo gratis",
   },
   spaces: {
     kicker: "Spaces · lienzo de nodos",
@@ -298,7 +307,7 @@ export type Dict = typeof es;
 
 const en: Dict = {
   tagline: "Your AI studio for video, image and audio",
-  nav: { news: "What's new", models: "Models", spaces: "Spaces", audio: "Audio", agents: "Agents", start: "Install", docs: "Docs", star: "Star on GitHub" },
+  nav: { news: "What's new", models: "Models", threeD: "3D", spaces: "Spaces", audio: "Audio", agents: "Agents", start: "Install", docs: "Docs", star: "Star on GitHub" },
   hero: {
     eyebrow: "Open source · MIT · on your machine or your cloud",
     title1: "Every AI model",
@@ -306,6 +315,7 @@ const en: Dict = {
     body: "Video, image, audio and 3D models with 384 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart, KIE and fal.ai. Your own keys, no subscription: you only pay for what you generate.",
     ctaInstall: "Install it free",
     ctaModels: "See the models",
+    cta3d: "Create in 3D",
     credit: "Made with HF Studio",
     agentTitle: "Or paste this into your agent",
     agentHint: "Claude Code, Codex, Cursor… it installs it, asks for your keys and connects itself.",
@@ -414,6 +424,14 @@ const en: Dict = {
       { art: "upscale", title: "Upscale", desc: "Topaz and KIE's upscalers for photos and videos, up to 4K. If KIE fails, it moves to fal.ai." },
       { art: "3d", title: "Image or text to 3D", desc: "A 3D model (GLB) to spin and download, with Tripo, Hunyuan3D, Meshy or Trellis, from $0.10." },
     ],
+  },
+  threeD: {
+    kicker: "3D · from a photo or a text",
+    title: "Create 3D models",
+    body: "Upload a photo of an object or describe it and get a textured model. Spin it in the viewer and download the GLB for Blender, Unity, the web or 3D printing.",
+    modelsLabel: "Models",
+    where: "In your studio it is in the main bar, under 3D (localhost:3000/3d). It uses your fal.ai key, from $0.10 per model, and you see the cost before generating.",
+    cta: "Install it free",
   },
   spaces: {
     kicker: "Spaces · node canvas",

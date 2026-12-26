@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { ArrowRight, AtSign, BookOpen, Bot, Check, Clapperboard, Cloud, Coins, Copy, Film, Globe, Image as ImageIcon, Layers, Library, Repeat, Scissors, Shapes, ShieldCheck, Sparkles, Star, Terminal, User, Wand2, Zap } from "lucide-react";
+import { ArrowRight, AtSign, BookOpen, Bot, Box, Check, Clapperboard, Cloud, Coins, Copy, Film, Globe, Image as ImageIcon, Layers, Library, Repeat, Scissors, Shapes, ShieldCheck, Sparkles, Star, Terminal, User, Wand2, Zap } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { REPO, AUTHOR } from "@/lib/dict";
 import { SITE } from "@/lib/site";
@@ -30,6 +30,7 @@ function Nav() {
   const links = [
     ["#novedades", t.nav.news],
     ["#modelos", t.nav.models],
+    ["#3d", t.nav.threeD],
     ["#spaces", t.nav.spaces],
     ["#audio", t.nav.audio],
     ["#agentes", t.nav.agents],
@@ -38,12 +39,12 @@ function Nav() {
   ];
   return (
     <header className="absolute inset-x-0 top-0 z-40">
-      <nav className={clsx(WRAP, "flex h-[72px] items-center gap-10")}>
+      <nav className={clsx(WRAP, "flex h-[72px] items-center gap-6 xl:gap-10")}>
         <a href="#" className="flex items-center gap-2.5">
           <Logo size={26} />
           <span className="text-[19px] font-[650] tracking-[-0.02em]">HF Studio</span>
         </a>
-        <div className="hidden items-center gap-7 lg:flex">
+        <div className="hidden items-center gap-4 whitespace-nowrap lg:flex xl:gap-7">
           {links.map(([href, label]) => (
             <a key={href} href={href} className="text-sm font-medium text-fg-2 transition-colors hover:text-fg">
               {label}
@@ -105,6 +106,9 @@ function Hero() {
           </a>
           <a href="#modelos" className={BTN_D}>
             {t.hero.ctaModels} <ArrowRight className="size-4" />
+          </a>
+          <a href="#3d" className={BTN_D}>
+            <Box className="size-4" /> {t.hero.cta3d}
           </a>
         </div>
         <AgentPrompt />
@@ -498,6 +502,38 @@ function Capabilities() {
             </div>
           );
         })}
+      </div>
+    </section>
+  );
+}
+
+const THREE_D_MODELS = ["Meshy T3 Preview", "Meshy 7.5", "Seed3D 3.0", "Tripo H3.5", "Hunyuan3D 3.6", "Trellis 2"];
+
+/** Sección 3D: a dónde llevan «3D» de la barra y el botón de la portada. */
+function ThreeD() {
+  const { t } = useI18n();
+  const d = t.threeD;
+  return (
+    <section id="3d" className={`${WRAP} scroll-mt-6`}>
+      <div className="grid overflow-hidden rounded-xl border border-line bg-surface-2 lg:grid-cols-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={`${M}/cap-3d.webp`} alt="" loading="lazy" className="aspect-[16/9] size-full object-cover lg:aspect-auto" />
+        <div className="flex flex-col justify-center p-6 md:p-10">
+          <Kicker>{d.kicker}</Kicker>
+          <h2 className="headline mt-3 text-[44px] md:text-[64px]">{d.title}</h2>
+          <p className="mt-4 text-[17px] text-fg-2">{d.body}</p>
+          <ul aria-label={d.modelsLabel} className="mt-5 flex flex-wrap gap-2">
+            {THREE_D_MODELS.map((name) => (
+              <li key={name} className="rounded-md bg-surface-3 px-2.5 py-1 text-[13px] font-medium text-fg-2">
+                {name}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 text-[15px] leading-snug text-fg-3">{d.where}</p>
+          <a href="#empezar" className={clsx(BTN_W, "mt-6 self-start")}>
+            <Zap className="size-4" /> {d.cta}
+          </a>
+        </div>
       </div>
     </section>
   );
@@ -1146,6 +1182,7 @@ export function Landing() {
         <Models />
         <Providers />
         <Feats />
+        <ThreeD />
         <Capabilities />
         <Spaces />
         <Audio />
