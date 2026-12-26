@@ -27,6 +27,8 @@
   "kling/v4.5-preview/image-to-video": 0.246,
   "kling/v4.5-preview/reference-to-video": 0.246,
   "kling/v4.5-preview/text-to-video": 0.246,
+  "meshy/t3-preview/image-to-3d": 0.8,
+  "meshy/t3-preview/text-to-3d": 0.8,
   "meshy/v7.1/image-to-3d": 0.8,
   "meshy/v7.1/text-to-3d": 0.8,
   "meshy/v7.5/image-to-3d": 0.8,
@@ -39,10 +41,12 @@
   "meta/muse-video-2/reference-to-video": 0.04,
   "meta/muse-video-2/text-to-video": 0.04,
   "meta/muse-video-2/video-to-video": 0.04,
+  "tbc/mischief/mischief-2/image-to-video": 0.005,
   "topaz/upscale/image/precision": 0.01,
   "tripo3d/h3.1/image-to-3d": 0.01,
   "tripo3d/h3.1/text-to-3d": 0.01,
   "tripo3d/h3.5/image-to-3d": 0.01,
   "tripo3d/h3.5/multiview-to-3d": 0.01,
-  "tripo3d/h3.5/text-to-3d": 0.01
+  "tripo3d/h3.5/text-to-3d": 0.01,
+  "veed/fabric-2.0": 0.1
 }

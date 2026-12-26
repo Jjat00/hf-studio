@@ -37,6 +37,11 @@ Se conservan las versiones anteriores más baratas (Hunyuan3D 3.1 y 3, Tripo H3.
 - Seed3D 3.0 de ByteDance, `bytedance/seed3d/v3`: `image_url` y hasta cinco vistas más, `geometry_quality` low 0,168 /
   medium 0,216 / high 0,408 / xhigh 0,504 / ultra 2,184, más la textura 0,288 (4K) o 0,432 (8K). KIE también lo vende,
   pero entrega un ZIP en vez de un GLB: no se ofrece ahí.
+- Meshy T3 Preview (revisado el 2026-12-26), `meshy/t3-preview/image-to-3d` y `.../text-to-3d`: malla low-poly limpia, de
+  cuadriláteros (100 a 15.000 caras) o triángulos (hasta 30.000). Sin textura 0,40, con textura 2K o 4K 0,80, con 8K 1,00.
+  Los cuadriláteros solo se conservan en OBJ y FBX: el GLB que guarda HF Studio los parte en triángulos. No se exponen el
+  rigging ni la animación (+0,20 y +0,12): HF Studio guarda una sola malla.
+fal.ai retira Hunyuan3D 3.1 Pro el 2027-02-08; su reemplazo es Hunyuan3D 3.6.
 
 El precio de cada modelo es el de su página (revisadas el 2026-12-18). La API de precios de fal (`fetch_prices`) da un
 precio unitario por endpoint, que desde 2026-12 suele ser el de su unidad de facturación (0,01 por crédito) y no el de
@@ -69,6 +74,8 @@ MESHY75_IMAGE = "meshy/v7.5/image-to-3d"
 MESHY75_TEXT = "meshy/v7.5/text-to-3d"
 MESHY75_MULTI = "meshy/v7.5/multi-image-to-3d"
 SEED3D = "bytedance/seed3d/v3"
+MESHY_T3_IMAGE = "meshy/t3-preview/image-to-3d"
+MESHY_T3_TEXT = "meshy/t3-preview/text-to-3d"
 # El precio unitario que da la API de fal debe ser una cifra de la página del modelo o su unidad de facturación.
 DOCUMENTED = {
     TRELLIS: (0.05, 0.25, 0.30, 0.35),
@@ -90,6 +97,8 @@ DOCUMENTED = {
     MESHY75_TEXT: (0.80,),
     MESHY75_MULTI: (0.80,),
     SEED3D: (0.012,),
+    MESHY_T3_IMAGE: (0.40, 0.80, 1.00),
+    MESHY_T3_TEXT: (0.40, 0.80, 1.00),
 }
 SEED3D_GEOMETRY = {"low": 0.168, "medium": 0.216, "high": 0.408, "xhigh": 0.504, "ultra": 2.184}
 SEED3D_SIDES = ("back", "left", "right", "top", "bottom")
@@ -218,6 +227,7 @@ def _models() -> list[dict[str, Any]]:
                 "$0.20 untextured, $0.30 textured, $0.40 with HD textures; detailed geometry +$0.20, quad +$0.05.",
             ],
         ),
+        *_low_poly(),
         *_latest(),
         *_newest(),
         model(
@@ -337,6 +347,45 @@ def _meshy75_fields() -> dict[str, Any]:
             ["standard", "2k", "4k"], "standard", "2k and 4k (Ultra geometry) add $0.20."
         ),
     }
+
+
+def _low_poly() -> list[dict[str, Any]]:
+    """Meshy T3 Preview: mallas ligeras para juegos y web (2026-12-26)."""
+    fields = _meshy_fields()
+    shared = {
+        "should_texture": _boolean(True, "Paint the model ($0.80 instead of $0.40)."),
+        "topology": choice(
+            ["quad", "triangle"], "quad", "Quad follows the shape with edge loops (triangles in the GLB)."
+        ),
+        "target_polycount": _integer(
+            100,
+            30000,
+            "Target face count: up to 15000 for quad (default 7500), 30000 for triangle (default 15000).",
+        ),
+        "texture_resolution": choice(
+            ["2k", "4k", "8k"], "2k", "Texture size; 8k adds $0.20 (textured only)."
+        ),
+        **{k: fields[k] for k in ("enable_pbr", "pose_mode", "texture_prompt")},
+    }
+    common = {
+        "name": "Meshy T3 Preview", "family": "meshy-t3", "output": "3d",
+        "notes": [NOTE, ("Clean low-poly meshes for games and the web. $0.40 untextured, $0.80 textured (2K or 4K), "
+                        "$1.00 with 8K textures.")],
+    }  # fmt: skip
+    return [
+        model(
+            "meshy/t3-preview/image-to-3d", workflow="Image to 3D", capabilities=["image-to-3d"],
+            properties={"image_url": url("JPG, PNG or WEBP of one object."), **shared}, required=["image_url"],
+            docs_url="https://fal.ai/models/meshy/t3-preview/image-to-3d",
+            summary="One image to a clean low-poly 3D model (GLB) with Meshy T3 Preview, through fal.ai.", **common,
+        ),
+        model(
+            "meshy/t3-preview/text-to-3d", workflow="Text to 3D", capabilities=["text-to-3d"],
+            properties={"prompt": prompt(800, "The object to model."), **shared}, required=["prompt"],
+            docs_url="https://fal.ai/models/meshy/t3-preview/text-to-3d",
+            summary="A description to a clean low-poly 3D model (GLB) with Meshy T3 Preview, through fal.ai.", **common,
+        ),
+    ]  # fmt: skip
 
 
 def _latest() -> list[dict[str, Any]]:
@@ -570,6 +619,15 @@ def _remesh(i: dict, out: dict) -> dict:
     return {**out, "should_remesh": True} if i.get("topology") == "quad" or "target_polycount" in i else out
 
 
+def _meshy_t3(i: dict) -> float:
+    return (1.00 if i.get("texture_resolution") == "8k" else 0.80) if i.get("should_texture", True) else 0.40
+
+
+def _meshy_t3_faces(source: dict, hints: dict) -> None:
+    if source.get("topology", "quad") == "quad" and source.get("target_polycount", 0) > 15000:
+        raise unsupported(P, "Meshy T3 makes up to 15,000 quads; use triangle for more faces")
+
+
 def _seed3d(i: dict) -> float:
     texture = SEED3D_TEXTURE[i.get("texture_resolution", "4k")] if i.get("texture", True) else 0
     return SEED3D_GEOMETRY[i.get("geometry_quality", "medium")] + texture
@@ -605,6 +663,8 @@ def _no_style(value: str) -> str | None:
 HUNYUAN36_KEEP = ("generate_type", "face_count", "enable_pbr", "texture_resolution", "seamless_texture")
 TRIPO35_KEEP = ("texture", "pbr", "texture_quality", "geometry_quality", "face_limit")
 MESHY_KEEP = ("topology", "target_polycount", "symmetry_mode", "enable_pbr", "pose_mode", "texture_prompt")
+MESHY_T3_KEEP = ("should_texture", "topology", "target_polycount", "texture_resolution", "enable_pbr", "pose_mode",
+                 "texture_prompt")  # fmt: skip
 MESHY75_KEEP = (*MESHY_KEEP, "texture_resolution", "geometry_resolution")
 
 
@@ -694,6 +754,16 @@ def fal() -> dict[str, Route]:
             P, MESHY75_TEXT,
             Spec(P, MESHY75_TEXT, keep=("prompt", "mode", *MESHY75_KEEP), build=_remesh),
             _priced(MESHY75_TEXT, _meshy75),
+        ),
+        "meshy/t3-preview/image-to-3d": Route(
+            P, MESHY_T3_IMAGE,
+            Spec(P, MESHY_T3_IMAGE, keep=("image_url", *MESHY_T3_KEEP)),
+            _priced(MESHY_T3_IMAGE, _meshy_t3), check=_meshy_t3_faces,
+        ),
+        "meshy/t3-preview/text-to-3d": Route(
+            P, MESHY_T3_TEXT,
+            Spec(P, MESHY_T3_TEXT, keep=("prompt", *MESHY_T3_KEEP)),
+            _priced(MESHY_T3_TEXT, _meshy_t3), check=_meshy_t3_faces,
         ),
         "bytedance/seed3d-3/image-to-3d": Route(
             P, SEED3D,
