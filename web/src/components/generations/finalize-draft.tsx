@@ -14,7 +14,7 @@ export const DRAFT_FAMILY = "bytedance/seedance-2.5-draft/";
 export const DRAFT_FINAL = `${DRAFT_FAMILY}final`;
 
 /** Kling 4.5 Preview: su borrador es el mismo modelo a 480p (ver `store/kling_45.py`). */
-const KLING_45 = ["kling-video/v4.5-preview/text-to-video", "kling-video/v4.5-preview/image-to-video"];
+const KLING_45 = ["text-to-video", "image-to-video", "reference-to-video"].map((mode) => `kling-video/v4.5-preview/${mode}`);
 const KLING_45_FINAL = "kling-video/v4.5-preview/finalize-draft";
 
 /** El modelo final que pasa este borrador a 1080p, o null si no es un borrador. */
