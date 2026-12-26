@@ -9,6 +9,7 @@ modelo, p. ej. https://fal.ai/models/blackforestlabs/flux-3.1/text-to-video/llms
   oferta de lanzamiento: 50 % hasta el 2026-12-23 08:00 UTC y 25 % hasta el 2027-01-06. La API de precios da la tarifa
   vigente a 720p, así que su proporción con la de lista da el descuento de todas; si no es 100, 75 o 50 %, no se adivina.
 - Imagen, `.../text-to-image` y `.../edit-image` (hasta 10 referencias, sin recargo): 1k, 2k y 4k (`IMAGE_USD`).
+  Desde el 2026-12-26 la API de precios también da el 25 % de descuento en imagen, aunque su ficha muestra la lista.
 No se exponen `bounding_boxes`, `safety_tolerance` ni la duración `auto` (no se puede cotizar).
 """
 
@@ -129,12 +130,17 @@ def _models() -> list[dict[str, Any]]:
 MODELS = _models()
 
 
+def _discount(unit: float, listed: float) -> float | None:
+    """La parte de la tarifa de lista que cobra fal hoy (1, 0,75 o 0,5), o None si no es una conocida."""
+    return next((d for d in DISCOUNTS if abs(unit - listed * d) < 0.0005), None)
+
+
 def _video_price(endpoint: str, rates: tuple[float, ...]):
     def price(i: dict, hints: dict, prices: dict) -> float | None:
         unit, seconds = prices.get(endpoint), i.get("duration")
         if unit is None or not seconds:
             return None
-        discount = next((d for d in DISCOUNTS if abs(unit - rates[0] * d) < 0.0005), None)
+        discount = _discount(unit, rates[0])
         if discount is None:
             return None
         return round(rates[RESOLUTIONS.index(i.get("resolution", "720p"))] * discount * seconds, 4)
@@ -145,7 +151,8 @@ def _video_price(endpoint: str, rates: tuple[float, ...]):
 def _image_price(endpoint: str, rates: dict[str, float]):
     def price(i: dict, hints: dict, prices: dict) -> float | None:
         unit = prices.get(endpoint)
-        return None if unit is None or abs(unit - rates["1k"]) >= 0.0005 else rates[i.get("resolution", "1k")]
+        discount = None if unit is None else _discount(unit, rates["1k"])
+        return None if discount is None else round(rates[i.get("resolution", "1k")] * discount, 5)
 
     return price
 

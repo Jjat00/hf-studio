@@ -71,16 +71,16 @@ def test_prices():
     assert price("apimart", s.T2V, resolution="4k") == pytest.approx(5 * 1.01088)
     assert price("apimart", s.R2V, 6, video_urls=[VID], duration=8) == pytest.approx(14 * 0.1512)
     # fal: 1280 × 720 × 24 / 1024 = 21.600 tokens por segundo
-    assert price("fal", s.T2V) == pytest.approx(5 * 21.6 * 0.0226)
-    assert price("fal", s.T2V, resolution="1080p") == pytest.approx(5 * 48.6 * 0.0248)
-    assert price("fal", s.T2V, resolution="4k") == pytest.approx(5 * 194.4 * 0.01)
-    assert price("fal", s.EXTEND, 10, video_url=VID) == pytest.approx(15 * 21.6 * 0.0136, abs=1e-4)
+    assert price("fal", s.T2V) == pytest.approx(5 * 21.6 * 0.0234)
+    assert price("fal", s.T2V, resolution="1080p") == pytest.approx(5 * 48.6 * 0.0256)
+    assert price("fal", s.T2V, resolution="4k") == pytest.approx(5 * 194.4 * 0.0104)
+    assert price("fal", s.EXTEND, 10, video_url=VID) == pytest.approx(15 * 21.6 * 0.0140, abs=1e-4)
     for provider in ("apimart", "fal"):
         assert price(provider, s.EDIT, video_url=VID) is None  # falta la duración del video
         assert route_of(provider, s.T2V).settles_later
     # Editar cobra el video dos veces: como entrada y como salida
     assert price("apimart", s.EDIT, 10, video_url=VID) == pytest.approx(20 * 0.1512)
-    assert price("fal", s.EDIT, 10, video_url=VID) == pytest.approx(20 * 21.6 * 0.0136, abs=1e-4)
+    assert price("fal", s.EDIT, 10, video_url=VID) == pytest.approx(20 * 21.6 * 0.0140, abs=1e-4)
     edit = route_of("apimart", s.EDIT)
     held = edit.reserve(logical(s.EDIT, video_url=VID), {"input_video_seconds": 10}, PRICES["apimart"])
     assert held == pytest.approx(40 * 0.1512)

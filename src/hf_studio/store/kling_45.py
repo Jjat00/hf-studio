@@ -12,7 +12,7 @@ Fuentes (revisadas el 2026-12-14):
   per video second: 480p draft: $0.049; 1080p: $0.197», y el final cobra $0.197 por segundo del borrador. La ficha
   no dice cuánto vale el borrador: se asumen 7 días, como el de Seedance 2.5 en Higgsfield.
 - fal.ai: https://fal.ai/models/kling/v4.5-preview/text-to-video/llms.txt (e `image-to-video`, `draft-to-video`).
-  Mismo precio. Su borrador devuelve un `draft_id` en la salida (no es el id de la petición) que HF Studio no
+  Desde el 2026-12-26 cobra 0,246 USD por segundo a 1080p (0,066 a 480p). Su borrador devuelve un `draft_id` en la salida (no es el id de la petición) que HF Studio no
   guarda: por eso fal.ai solo hace aquí la versión a 1080p y los borradores van a Higgsfield.
 - APIMart (revisado el 2026-12-15): https://docs.apimart.ai/en/api-reference/videos/kling-v4.5-preview/generation.md
   (`kling-v4.5-preview` en `/v1/videos/generations`, la única página de este modelo en el índice
@@ -30,7 +30,7 @@ Fuentes (revisadas el 2026-12-14):
   video, hasta 30 s: se envía siempre), `aspect_ratio` (con `auto`) solo en texto a video, y `first_frame_url` y
   `last_frame_url` en imagen a video. El audio sale siempre. Como en APIMart, su 480p no tiene final: KIE solo hace
   aquí la versión a 1080p. Tabla pública (por segundo): «Kling 4.5 Preview, text-to-video, 1080p» 0,177 USD (y lo mismo
-  en image-to-video); 480p 0,044. Es la ruta más barata a 1080p.
+  en image-to-video); 480p 0,044. Subió el 2026-12-26 a 0,221 y 0,059: la más barata a 1080p es Higgsfield.
 """
 
 from __future__ import annotations
@@ -48,9 +48,9 @@ BASES = (TEXT, IMAGE)
 FINAL_ID = f"{FAMILY}/finalize-draft"
 HIGGSFIELD_FINAL = FINAL_ID  # el mismo id en Higgsfield, con `draft_id` en vez de `draft_generation_id`
 EXPIRES = {"higgsfield": timedelta(days=7)}
-FINAL_USD = 0.197  # por segundo del borrador (Higgsfield y fal.ai, 2026-12-14)
-FAL_1080P_USD = 0.197
-FAL_RATES = {0.049, 0.197}  # tarifas publicadas por segundo: la de fal debe ser una de ellas
+FINAL_USD = 0.197  # por segundo del borrador (Higgsfield, 2026-12-26)
+FAL_1080P_USD = 0.246
+FAL_RATES = {0.066, 0.246}  # tarifas publicadas por segundo: la de fal debe ser una de ellas
 FAL_TEXT = "kling/v4.5-preview/text-to-video"
 FAL_IMAGE = "kling/v4.5-preview/image-to-video"
 APIMART = "kling-v4.5-preview"

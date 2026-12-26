@@ -10,8 +10,8 @@ Higgsfield todavía no la tiene en su API y KIE retiró Seedance. Fuentes (revis
   (`duration: -1`) retiene 30 s de salida. Sin borradores.
 - fal.ai `bytedance/seedance-2.6/{text,image,reference}-to-video` (https://fal.ai/models/bytedance/seedance-2.6/text-to-video):
   `task` reference, editing o extension; `duration` es texto. Cobra por mil tokens (alto × ancho × segundos de salida y
-  entrada × 24 / 1024): 0,0226 / 0,0248 / 0,0100 USD a 720p / 1080p / 4K y 0,0136 / 0,0148 / 0,0062 con video de
-  entrada. La API de precios solo da la primera cifra; si cambia, la cotización queda desconocida. Aproximado: se
+  entrada × 24 / 1024): 0,0234 / 0,0256 / 0,0104 USD a 720p / 1080p / 4K y 0,0140 / 0,0154 / 0,0064 con video de
+  entrada (revisado el 2026-12-26). La API de precios solo da la primera cifra; si cambia, la cotización queda desconocida. Aproximado: se
   cuentan los píxeles de 16:9, y las demás relaciones tienen casi los mismos.
 No se exponen `web_search`, `return_last_frame`, `bitrate_mode`, `codec` ni la semilla (fal solo la admite con
 referencias).
@@ -36,9 +36,9 @@ NOTE = (
 )
 BILLING = "Billed by tokens, so the quote is approximate."
 WITH_VIDEO = "With input video, the input seconds are billed too, at a lower rate."
-FAL_UNIT = 0.0226  # lo que da la API de precios de fal para los tres endpoints
+FAL_UNIT = 0.0234  # lo que da la API de precios de fal para los tres endpoints
 # USD por mil tokens en fal, sin y con video de entrada, y píxeles de un fotograma 16:9.
-FAL_TOKENS = {"720p": (0.0226, 0.0136), "1080p": (0.0248, 0.0148), "4k": (0.0100, 0.0062)}
+FAL_TOKENS = {"720p": (0.0234, 0.0140), "1080p": (0.0256, 0.0154), "4k": (0.0104, 0.0064)}
 PIXELS = {"720p": 1280 * 720, "1080p": 1920 * 1080, "4k": 3840 * 2160}
 MAX_FAL_FILES = 50
 
