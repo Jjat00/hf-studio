@@ -30,8 +30,10 @@ def test_store_models_are_in_the_catalog_and_never_shadow_higgsfield():
     catalog = get_catalog()
     for model_id, model in STORE.items():
         assert model_id not in HIGGSFIELD_IDS, f"{model_id} is also a Higgsfield id"
-        # Seedance 2.5 Draft también corre en Higgsfield (con su Seedance 2.5 y `draft: true`)
-        higgsfield_too = model_id.startswith(f"{seedance_draft.FAMILY}/")
+        # Los que declaran `higgsfield()`, y Seedance 2.5 Draft (su Seedance 2.5 con `draft: true`)
+        higgsfield_too = model_id in store.higgsfield_routes() or model_id.startswith(
+            f"{seedance_draft.FAMILY}/"
+        )
         assert catalog.get(model_id)["store"] is not higgsfield_too
         Draft202012Validator.check_schema(model["input_schema"])
         for key in ("title", "summary", "workflow", "family", "output", "capabilities", "notes", "docs_url"):

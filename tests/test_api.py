@@ -362,9 +362,9 @@ async def test_muse_refuses_heavy_uploads_even_with_a_lower_client_hint(env):
         "hints": {"input_image_bytes": 1},
     }
     estimate = (await http.post("/v1/estimate", json=body)).json()
-    assert not estimate.get("options")
-    assert any("11 MB" in e["reason"] for e in estimate.get("excluded", []))
-    created = await http.post("/v1/generations", json={**body, "max_usd": 1})
+    assert [o["provider"] for o in estimate["options"]] == ["higgsfield"]  # no tiene ese límite
+    assert any("11 MB" in e["reason"] for e in estimate["excluded"] if e["provider"] == "apimart")
+    created = await http.post("/v1/generations", json={**body, "max_usd": 1, "provider": "apimart"})
     assert created.status_code >= 400
 
 
