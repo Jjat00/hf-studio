@@ -62,7 +62,7 @@ ELEVENLABS_KEY_URL = "https://elevenlabs.io/app/settings/api-keys"
 KEYS_INTRO = (
     "HF Studio needs at least one API key, from any provider; none of them is required on its own."
     " Higgsfield, APIMart and KIE generate images and video (each one goes to the cheapest provider with a key);"
-    " fal.ai makes 3D models, FLUX 3.1 and Ideogram 4.6; ElevenLabs generates voice, sound effects and music."
+    " fal.ai makes 3D models, FLUX 3.1, Ideogram 4.6 and more; ElevenLabs generates voice, sound effects and music."
     " Add as many as you like and press Enter to skip any."
     " Characters show as * while you paste or type."
 )

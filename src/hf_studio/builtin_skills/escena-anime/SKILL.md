@@ -163,7 +163,7 @@ POSITIVE CONSTRAINTS  composición asimétrica (sujeto en un tercio, acción en 
 2. **Propón primero el borrador a 480p** (`resolution: "480p"`, cuesta como una cuarta parte): sirve para ver
    si las tomas, la cámara y el estilo funcionan. Si al usuario le gusta, propón
    `kling-video/v4.5-preview/finalize-draft` con `draft_generation_id` = el id del borrador: la misma escena a
-   1080p (en Higgsfield, dentro de 7 días). Si el usuario pide 1080p directo, hazlo.
+   1080p (en el proveedor que hizo el borrador: 7 días en Higgsfield, 14 en KIE). Si el usuario pide 1080p directo, hazlo.
 3. Resumen (formato, duración, tono, personajes por nombre, lugar, diálogo, modelo y borrador) y
    `propose_generation` con el prompt completo. En el chat, resume los bloques en pocas líneas; no pegues el
    prompt.

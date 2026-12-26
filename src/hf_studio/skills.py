@@ -188,6 +188,7 @@ SUPERSEDED: dict[str, set[str]] = {
     "escena-anime": {
         "97868397153d6dc3c77552fd09ee82ab608241dcda713d8f1e6a100de471d862",
         "a571a12a97f57f186461e70c1509e153168568d554e72ac0c1143d7c79650610",
+        "7bc2d6ae3bae39f153d5c3411a95591a4ffc4c9724d78f2b71f016534a2146c9",
     },
 }
 
