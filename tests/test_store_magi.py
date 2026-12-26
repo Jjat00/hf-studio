@@ -1,4 +1,4 @@
-"""MAGI-2 (Sand AI) por APIMart: segunda ruta de los modelos de Higgsfield, mismo precio por segundo."""
+"""MAGI-2 (Sand AI) por APIMart (mismo precio que Higgsfield) y KIE (un 10 % más)."""
 
 from __future__ import annotations
 
@@ -61,3 +61,28 @@ def test_reference_to_video_marks_reference_mode():
 def test_apimart_needs_a_prompt_in_every_mode():
     refused("sand/magi-2/image-to-video", prompt=None, image_url=IMG)
     refused("sand/magi-2/reference-to-video", prompt="  ", image_urls=[IMG])
+
+
+def test_kie_bodies_and_price():
+    routes = magi.kie()
+    prices = json.loads((Path(__file__).parent / "fixtures" / "prices_kie.json").read_text(encoding="utf-8"))
+
+    def body(mode: str, **extra) -> dict:
+        asked = {"prompt": "a fox", **extra}
+        schema = get_catalog().get(f"sand/magi-2/{mode}")["input_schema"]
+        return routes[f"sand/magi-2/{mode}"].translate(with_defaults(schema, asked), frozenset(asked))
+
+    base = {"prompt": "a fox", "duration": 5, "resolution": "1080p", "generate_audio": True}
+    assert body("text-to-video") == {**base, "aspect_ratio": "16:9"}
+    assert body("image-to-video", image_url=IMG, end_image_url=END) == {
+        **base, "first_frame_url": IMG, "last_frame_url": END,
+    }  # fmt: skip
+    assert body("reference-to-video", image_urls=[IMG], video_urls=[VID]) == {
+        **base, "aspect_ratio": "16:9", "reference_image_urls": [IMG], "reference_video_urls": [VID],
+    }  # fmt: skip
+    for bad in ({"aspect_ratio": "1:1"}, {"prompt": " "}, {"seed": 3_000_000_000}):
+        with pytest.raises(ProviderError):
+            body("image-to-video", image_url=IMG, **bad)
+    assert routes["sand/magi-2/text-to-video"].price({"duration": 10}, {}, prices) == 0.88
+    with pytest.raises(ProviderError):
+        routes["sand/magi-2/reference-to-video"].check({}, {"input_video_seconds": 31})
