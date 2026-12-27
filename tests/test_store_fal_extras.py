@@ -1,4 +1,4 @@
-"""Mischief 2, Fabric 2.0 y Meshy T3 Preview en fal.ai: cuerpos y precios. Sin gastar créditos."""
+"""Mischief 2, Fabric 2.0, Meshy T3 Preview, H3 Max en bucle y capas de Ideogram 4.6 en fal.ai: cuerpos y precios. Sin gastar créditos."""
 
 from __future__ import annotations
 
@@ -6,8 +6,9 @@ import pytest
 
 from hf_studio.catalog import get_catalog
 from hf_studio.providers import ProviderError
+from hf_studio.providers.fal import extract_outputs
 from hf_studio.providers.routes import with_defaults
-from hf_studio.store import avatars, mischief
+from hf_studio.store import avatars, ideogram_v46, minimax, mischief
 from tests.test_routes import _prices, route_of
 
 FAL = _prices("fal")
@@ -52,3 +53,36 @@ def test_meshy_t3():
     route.check({**asked, "topology": "triangle", "target_polycount": 30000}, {})
     with pytest.raises(ProviderError, match="15,000"):
         route.check({**asked, "target_polycount": 20000}, {})
+
+
+def test_h3_max_loop():
+    text, image = route_of("fal", minimax.LOOP_T2V), route_of("fal", minimax.LOOP_I2V)
+    asked = logical(minimax.LOOP_T2V, prompt="rain on a window", duration=12.75, resolution="1080p")
+    assert text.translate(asked) == {
+        "prompt": "rain on a window", "duration": 12.75, "resolution": "1080P", "aspect_ratio": "16:9",
+        "prompt_expansion_mode": "balanced",
+    }  # fmt: skip
+    assert text.price(asked, {}, FAL) == 2.04
+    assert text.price({**asked, "resolution": "480p", "duration": 4.25}, {}, FAL) == 0.2125
+    still = logical(minimax.LOOP_I2V, prompt="rain", image_url=IMG, enable_prompt_expansion=False)
+    body = image.translate(still)
+    assert (
+        body["image_url"] == IMG
+        and body["prompt_expansion_mode"] == "disabled"
+        and "aspect_ratio" not in body
+    )
+    assert image.price(still, {}, FAL) == 0.68
+    assert image.price(still, {}, {image.model: 0.0325}) is None  # otra tarifa: no se adivina
+    with pytest.raises(ProviderError):
+        text.translate({**asked, "duration": 5})
+
+
+def test_ideogram_layers_have_no_price_before_they_finish():
+    route = route_of("fal", ideogram_v46.LAYERS_ID)
+    asked = logical(ideogram_v46.LAYERS_ID, image_url=IMG, resolution="2k")
+    assert route.translate(asked) == {"image_url": IMG, "resolution": "2K"}
+    assert route.price(asked, {}, FAL) is None and "0.94" in route.notes[0]
+    layers = [{"type": "image", "image": {"url": f"https://v3b.fal.media/{n}.png", "content_type": "image/png"}}
+              for n in range(3)]  # fmt: skip
+    found = extract_outputs({"layers": layers, "width": 10, "height": 10, "seed": 1})
+    assert [o["kind"] for o in found] == ["image"] * 3

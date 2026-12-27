@@ -49,6 +49,7 @@ previa con preview=true. Para la mejor malla: una foto de un solo objeto con fon
 (ideogram/v4.6/text-to-image y ideogram/v4.6/edit) también va solo por fal.ai; Ideogram 4.6 Dev (ideogram/v4.6-dev/…),
 más barato, por KIE; FLUX 3.1 (black-forest-labs/flux-3.1/…), por fal.ai o APIMart. Mischief 2 (tbc/mischief-2/…) es
 video con sonido muy barato y Fabric 2.0 (veed/fabric-2.0/…) hace hablar una foto con un audio, ambos por fal.ai.
+Bucle perfecto (fondos, ambiente): MiniMax H3 Max Loop (minimax/h3-max-loop/{text,image}-to-video), de 2 a 13 s, por fal.ai.
 Atajos: recommend_models("lo que quiere el usuario") sugiere modelos con su costo; list_presets y
 run_preset ejecutan recetas listas (primero con dry_run=True para mostrar costo y entrada final);
 generate_batch hace variantes (primero dry_run=True) y wait_generations espera varias.
