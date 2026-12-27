@@ -12,7 +12,7 @@
 
 Tu propio estudio de video, imagen, audio y 3D con IA sobre las APIs de [Higgsfield](https://docs.higgsfield.ai),
 [APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai) y
-[ElevenLabs](https://elevenlabs.io/docs): 384 modelos, y cada generación sale por el proveedor más barato del que
+[ElevenLabs](https://elevenlabs.io/docs): 387 modelos, y cada generación sale por el proveedor más barato del que
 tengas clave. Una **API** y un **servidor MCP** para que tus agentes (Claude Code, Codex, Claude Desktop, ChatGPT…)
 generen por ti, y una **interfaz web** para hacerlo a mano. Todo comparte la misma biblioteca. Con tus propias claves:
 sin suscripción, pagas a los proveedores solo lo que generas.
@@ -25,7 +25,7 @@ sin suscripción, pagas a los proveedores solo lo que generas.
   un respaldo seguro (ver [Más barato con varios proveedores](#más-barato-con-varios-proveedores)).
 - **Un solo lugar para 146 modelos de Higgsfield** (Seedance 2.6, Seedance 2.5, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX,
   Grok Imagine, Soul, Ideogram, Recraft…), que se buscan por lo que hacen (texto a video, fotograma inicial y final,
-  edición de video, transferencia de movimiento…) y no por marca, **más 238 modelos que solo venden APIMart, KIE y
+  edición de video, transferencia de movimiento…) y no por marca, **más 241 modelos que solo venden APIMart, KIE y
   fal.ai** (Nano Banana, GPT Image, Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6 y modelos 3D como Trellis 2,
   Hunyuan3D, Tripo y Meshy).
 - **Agentes que cotizan antes de gastar.** Toda herramienta MCP que inicia una generación de pago exige un `quote_id`
@@ -51,10 +51,10 @@ cuando quieras: cada una puede abaratar las generaciones.
 | [Higgsfield](https://higgsfield.ai) | `HF_API_KEY` | Sus 146 modelos, incluidos los propios (Soul, Genjutsu, AI Influencer, Ads Studio…); además aloja gratis tus archivos de entrada |
 | [APIMart](https://apimart.ai) | `APIMART_API_KEY` | Suele ser el más barato en Seedance, Wan y Kling Omni/O3; también Grok Image 2.0 y modelos que solo vende él o KIE, como Nano Banana, GPT Image, Midjourney, Veo 3.1, Vidu y SkyReels |
 | [KIE](https://kie.ai) | `KIE_API_KEY` | Suele ser el más barato en Hailuo, MiniMax, Kling 2.5/2.6, Kling Motion Control 2.6 y Z-Image, y vende modelos de tienda como Nano Banana, GPT Image, Veo 3.1 Lite, Seedream, Ideogram 3 y avatares que hablan |
-| [fal.ai](https://fal.ai) | `FAL_KEY` | Modelos 3D (GLB) desde una imagen o un texto: Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y H3.5, Meshy 7.1, 7.5 y T3, Seed3D 3.0, en la página `/3d`; Ideogram 4.6, Mischief 2 y Fabric 2.0, y FLUX 3.1 (video e imagen) |
+| [fal.ai](https://fal.ai) | `FAL_KEY` | Modelos 3D (GLB) desde una imagen o un texto: Trellis 2, Hunyuan3D 3 a 3.6, Tripo H3.1 y H3.5, Meshy 7.1, 7.5 y T3, Seed3D 3.0, en la página `/3d`; Ideogram 4.6, Mischief 2, Fabric 2.0 y los bucles de H3 Max, y FLUX 3.1 (video e imagen) |
 
-- **Modelos que Higgsfield no tiene.** Con una clave de APIMart, KIE o fal.ai, el catálogo ofrece además 238 modelos
-  que solo venden esas tiendas (116 de imagen, 104 de video y 18 de 3D), marcados como de tienda en la UI y con
+- **Modelos que Higgsfield no tiene.** Con una clave de APIMart, KIE o fal.ai, el catálogo ofrece además 241 modelos
+  que solo venden esas tiendas (117 de imagen, 106 de video y 18 de 3D), marcados como de tienda en la UI y con
   `store: true` en la API: Nano Banana 1 a 3, 2 Lite y Pro, Imagen 4, GPT Image 1.5 a 2.6, GPT-4o Image, Midjourney
   (hasta v8.2 y Niji 8), Seedream 3 a 5.5, FLUX.2, FLUX 3, FLUX 3.1 y Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image,
   Ideogram 3 y 4.6, canales anteriores de Grok Imagine, Veo 3.1, Gemini Omni, Seedance 1.0 y 2.0 Fast, Mischief 2, Vidu Q3/Q4,
@@ -158,7 +158,7 @@ cuando quieras: cada una puede abaratar las generaciones.
   ajustas y generas.
 - **146 modelos de Higgsfield** (119 de video, 26 de imagen y 1 de referencias personalizadas), cada uno con su JSON
   Schema sacado de la documentación oficial (`hf-studio sync-catalog`; los más nuevos, que solo están en
-  open.higgsfield.ai, se escriben a mano y el sync los conserva), y 238 modelos que solo venden APIMart, KIE y fal.ai.
+  open.higgsfield.ai, se escriben a mano y el sync los conserva), y 241 modelos que solo venden APIMart, KIE y fal.ai.
 - **Todas las capacidades de video e imagen:** texto a video, imagen a video, fotograma inicial y final, videos de
   referencia, edición y extensión de video, transferencia de movimiento, cambio de objetos y de estilo (Genjutsu: anime,
   stop motion, 3D… con el mismo movimiento y audio, y los estilos vigentes de Higgsfield), texto a imagen, edición de
@@ -419,7 +419,7 @@ Next.js 16 y Tailwind 4, con un look inspirado en higgsfield.ai. El logo, el nom
   Apps (con los flujos publicados en `/flows/<id>`), Spaces (`/spaces`), Biblioteca (con detalle en
   `/history/<id>`), Uso (`/usage`: gasto por día, proveedor y modelo, y el saldo de cada proveedor), Modelos
   (`/models`) y MCP.
-- **Formularios:** se generan desde el `input_schema` de cada modelo, así que los 384 modelos funcionan sin código
+- **Formularios:** se generan desde el `input_schema` de cada modelo, así que los 387 modelos funcionan sin código
   específico. El formato muestra un rectángulo con su proporción.
 - **Voz** (`/voice`): elige un video, marca el tramo sobre la línea de tiempo, busca una voz (tu cuenta o la
   biblioteca pública de ElevenLabs, con escucha previa), añade un efecto y decide cuánto del audio original se oye.

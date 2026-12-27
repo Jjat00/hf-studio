@@ -242,16 +242,15 @@ def test_3d_prices_follow_each_model_page():
     hunyuan = "tencent/hunyuan3d-3.1/image-to-3d"
     route = route_of("fal", hunyuan)
     base = {"image_url": "https://x/a.png", "generate_type": "Normal", "enable_pbr": False}
-    assert route.price(base, {}, prices) == 0.375
-    assert route.price({**base, "enable_pbr": True, "back_image_url": "https://x/b.png"}, {}, prices) == 0.675
+    assert route.price(base, {}, prices) == 0.5
+    assert route.price({**base, "enable_pbr": True, "back_image_url": "https://x/b.png"}, {}, prices) == 0.9
     assert (
-        route.price({**base, "generate_type": "Geometry", "enable_pbr": True}, {}, prices) == 0.375
+        route.price({**base, "generate_type": "Geometry", "enable_pbr": True}, {}, prices) == 0.3
     )  # PBR no aplica
     assert route.translate(base)["input_image_url"] == "https://x/a.png"
     text = route_of("fal", "tencent/hunyuan3d-3/text-to-3d")
     assert (
-        text.price({"prompt": "a chest", "generate_type": "Geometry", "face_count": 80000}, {}, prices)
-        == 0.375
+        text.price({"prompt": "a chest", "generate_type": "Geometry", "face_count": 80000}, {}, prices) == 0.5
     )
     tripo = route_of("fal", "tripo/h3.1/image-to-3d")
     plain = {"image_url": "https://x/a.png", "texture": False, "pbr": False}
@@ -281,17 +280,19 @@ def test_newest_3d_versions_price_and_translate():
     prices = _prices("fal")
     hy = route_of("fal", "tencent/hunyuan3d-3.6/image-to-3d")
     front = {"image_url": "https://x/a.png"}
-    assert hy.price(front, {}, prices) == 1.4
-    assert hy.price({**front, "generate_type": "Geometry"}, {}, prices) == 0.6
+    assert hy.price(front, {}, prices) == 1.3
+    assert hy.price({**front, "generate_type": "Geometry"}, {}, prices) == 0.5
     views = {**front, "left_image_url": "https://x/l.png"}
-    assert hy.price(views, {}, prices) == 2.0
+    assert hy.price(views, {}, prices) == 1.7
+    assert hy.price({**views, "texture_resolution": "8k"}, {}, prices) == 1.8
+    assert hy.price({**views, "generate_type": "Geometry"}, {}, prices) == 0.5
     sent = hy.translate(views)
     assert sent["view_images"] == [{"view": "left", "image_url": "https://x/l.png"}]
     assert "left_image_url" not in sent
     assert "view_images" not in hy.translate(front)
     hy_text = route_of("fal", "tencent/hunyuan3d-3.6/text-to-3d")
-    assert hy_text.price({"prompt": "a chest"}, {}, prices) == 2.0
-    assert hy_text.price({"prompt": "a chest", "generate_type": "Geometry"}, {}, prices) == 0.8
+    assert hy_text.price({"prompt": "a chest"}, {}, prices) == 1.4
+    assert hy_text.price({"prompt": "a chest", "generate_type": "Geometry"}, {}, prices) == 0.6
     assert "style" not in hy_text.translate({"prompt": "a chest", "style": ""})
     assert hy_text.translate({"prompt": "a chest", "style": "cartoon"})["style"] == "cartoon"
     for model_id in ("tripo/h3.5/image-to-3d", "tripo/h3.5/text-to-3d"):
@@ -585,6 +586,12 @@ async def test_prices_wait_when_fal_limits_the_requests(monkeypatch):
     p = provider(fake)
     try:
         assert await p.fetch_prices() == fake.unit_price
-        assert waits == [36] and fake.price_calls == 2
+        assert waits == [36]
+        used = {
+            r.model
+            for found in p.routes().values()
+            for r in (found if isinstance(found, tuple) else (found,))
+        }
+        assert fake.price_calls == 1 + -(-len(used - fake.no_price) // 50)  # el 429 y una consulta cada 50
     finally:
         await p.aclose()

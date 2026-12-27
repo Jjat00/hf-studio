@@ -26,7 +26,7 @@ export const TILES: Feature[] = [
   { title: l("Editing Room", "Editing Room"), description: l("Cambia la luz, el ángulo o la persona de cualquier momento", "Change the light, angle or person of any moment"), href: "/editing-room", kind: "Video", badge: "NEW", icon: "wand", art: "" },
   { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Hasta 45 s y 9 referencias, con borrador a 480p desde 0,049 USD/s", "Up to 45 s and 9 references, with 480p drafts from $0.049/s"), href: "/video?model=kling-video/v4.5-preview/text-to-video", kind: "Video", icon: "frames", art: "" },
   { title: l("Crear 3D", "Create 3D"), description: l("Tripo, Hunyuan3D, Meshy y Trellis: de una foto o un texto a un GLB", "Tripo, Hunyuan3D, Meshy and Trellis: from a photo or a text to a GLB"), href: "/3d", kind: "3D", badge: "NEW", icon: "box", art: "" },
-  { title: l("Seedance 2.6 Flash", "Seedance 2.6 Flash"), description: l("El Seedance 2.6 rápido y barato: hasta 30 s con sonido, desde 0,04 USD/s", "The fast, cheap Seedance 2.6: up to 30 s with sound, from $0.04/s"), href: "/video?model=bytedance/seedance-2.6/flash/text-to-video", kind: "Video", badge: "NEW", icon: "sparkles", art: "" },
+  { title: l("H3 Max en bucle", "H3 Max Loop"), description: l("Videos que se repiten sin corte, desde un texto o una imagen, desde 0,05 USD/s", "Videos that repeat with no visible cut, from a text or an image, from $0.05/s"), href: "/video?model=minimax/h3-max-loop/text-to-video", kind: "Video", badge: "NEW", icon: "clock", art: "" },
   { title: l("MCP para agentes", "MCP for Agents"), description: l("Claude Code y Codex crean por ti", "Claude Code and Codex create for you"), href: "/mcp", kind: "Agents", icon: "terminal", art: "" },
 ];
 
