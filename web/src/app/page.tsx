@@ -1,4 +1,4 @@
-import { ArrowRight, ImageIcon, Sparkles, Star, Video } from "lucide-react";
+import { ArrowRight, Box, ImageIcon, Sparkles, Star, Video } from "lucide-react";
 import Link from "next/link";
 import { AppCard, BannerCard, FeatureCard } from "@/components/explore/feature-card";
 import { HeroPrompt } from "@/components/explore/hero-prompt";
@@ -40,6 +40,9 @@ export default async function Explore() {
               </Link>
               <Link href="/image" className="inline-flex h-11 items-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.08] px-5 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/[0.14]">
                 <ImageIcon className="size-4" /> {e.promoCtaImage}
+              </Link>
+              <Link href="/3d" className="inline-flex h-11 items-center gap-2 rounded-md border border-white/[0.06] bg-white/[0.08] px-5 text-sm font-semibold backdrop-blur-md transition-colors hover:bg-white/[0.14]">
+                <Box className="size-4" /> {e.promoCta3d}
               </Link>
             </div>
           </div>

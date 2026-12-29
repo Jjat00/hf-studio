@@ -4,10 +4,10 @@ Fuentes (revisadas el 2026-12-04; el precio y el esquema salen del `llms.txt` de
 - Trellis 2, `fal-ai/trellis-2` (https://fal.ai/models/fal-ai/trellis-2/llms.txt): `image_url`, `resolution`
   512/1024/1536 (0,25 / 0,30 / 0,35 USD), `texture_size`, `decimation_target`, `remesh`, `seed`. Salida `model_glb`.
 - Hunyuan3D 3.1 Pro, `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d`: `input_image_url` y vistas opcionales (atrás,
-  izquierda, derecha), `generate_type` Normal/Geometry, `enable_pbr`, `face_count`. 0,375 USD; PBR, vistas
-  extra y número de caras propio suman 0,15 cada uno. Salida `model_glb`, `thumbnail` y `model_urls`.
+  izquierda, derecha), `generate_type` Normal/Geometry, `enable_pbr`, `face_count`. 0,50 USD con textura y 0,30 solo
+  geometría; PBR, vistas extra y número de caras propio suman 0,20 cada uno. Salida `model_glb`, `thumbnail` y `model_urls`.
 - Hunyuan3D 3 de texto, `fal-ai/hunyuan3d-v3/text-to-3d`: `prompt` (hasta 1024 caracteres), `generate_type`
-  Normal 0,375 / LowPoly 0,45 / Geometry 0,225, `enable_pbr` y `face_count` +0,15 cada uno, `polygon_type`.
+  Normal 0,50 / LowPoly 0,60 / Geometry 0,30, `enable_pbr` y `face_count` +0,20 cada uno, `polygon_type`.
 - Tripo H3.1, `tripo3d/h3.1/image-to-3d`: `image_url`, `texture`, `pbr`, `texture_quality` y `geometry_quality`
   standard/detailed, `face_limit`, `quad`, `model_seed`. Sin textura 0,20, con textura 0,30, textura HD 0,40;
   geometría detallada +0,20 y malla de cuadriláteros +0,05 (que devuelve FBX en vez de GLB).
@@ -19,8 +19,8 @@ Fuentes (revisadas el 2026-12-04; el precio y el esquema salen del `llms.txt` de
   ni `geometry_resolution` (la página no dice si el 4K cobra más).
 
 - Hunyuan3D 3.6 (lo más nuevo de Tencent, 2026-11), `hunyuan-3d/v3.6/image-to-3d` y `.../text-to-3d`: con textura
-  (Normal) 1,40 la imagen y 2,00 el texto; solo geometría 0,60 y 0,80; la imagen con vistas extra (`view_images`,
-  lista de `{view, image_url}`) cuesta 2,00 o 0,80. `face_count` hasta 2M, `texture_resolution` 2k/4k/8k,
+  (Normal) 1,30 la imagen y 1,40 el texto; solo geometría 0,50 y 0,60; la imagen con vistas extra (`view_images`,
+  lista de `{view, image_url}`) cuesta 1,70, o 0,50 sin textura; las texturas 8K suman 0,10. `face_count` hasta 2M, `texture_resolution` 2k/4k/8k,
   `enable_pbr`, `seamless_texture`; el de texto además `style`.
 - Tripo H3.5 (2026-12), `tripo3d/h3.5/image-to-3d` y `.../text-to-3d`: sin textura 0,30, textura estándar 0,40,
   detallada 0,50, extrema (8K) 0,60; geometría detallada +0,15. Sin malla de cuadriláteros.
@@ -37,8 +37,14 @@ Se conservan las versiones anteriores más baratas (Hunyuan3D 3.1 y 3, Tripo H3.
 - Seed3D 3.0 de ByteDance, `bytedance/seed3d/v3`: `image_url` y hasta cinco vistas más, `geometry_quality` low 0,168 /
   medium 0,216 / high 0,408 / xhigh 0,504 / ultra 2,184, más la textura 0,288 (4K) o 0,432 (8K). KIE también lo vende,
   pero entrega un ZIP en vez de un GLB: no se ofrece ahí.
+- Meshy T3 Preview (revisado el 2026-12-26), `meshy/t3-preview/image-to-3d` y `.../text-to-3d`: malla low-poly limpia, de
+  cuadriláteros (100 a 15.000 caras) o triángulos (hasta 30.000). Sin textura 0,40, con textura 2K o 4K 0,80, con 8K 1,00.
+  Los cuadriláteros solo se conservan en OBJ y FBX: el GLB que guarda HF Studio los parte en triángulos. No se exponen el
+  rigging ni la animación (+0,20 y +0,12): HF Studio guarda una sola malla.
+fal.ai retira Hunyuan3D 3.1 Pro el 2027-02-08; su reemplazo es Hunyuan3D 3.6.
 
-El precio de cada modelo es el de su página (revisadas el 2026-12-18). La API de precios de fal (`fetch_prices`) da un
+El precio de cada modelo es el de su página (revisadas todas el 2026-12-27: ese día cambiaron las de Hunyuan3D 3, 3.1 y
+3.6 sin que se moviera la API de precios, que solo da la unidad de facturación). La API de precios de fal (`fetch_prices`) da un
 precio unitario por endpoint, que desde 2026-12 suele ser el de su unidad de facturación (0,01 por crédito) y no el de
 un modelo: si ese número ya no es uno de los conocidos (fal lo cambió o la cuenta tiene otra tarifa), la cotización
 queda desconocida en vez de inventar el recargo.
@@ -69,20 +75,19 @@ MESHY75_IMAGE = "meshy/v7.5/image-to-3d"
 MESHY75_TEXT = "meshy/v7.5/text-to-3d"
 MESHY75_MULTI = "meshy/v7.5/multi-image-to-3d"
 SEED3D = "bytedance/seed3d/v3"
+MESHY_T3_IMAGE = "meshy/t3-preview/image-to-3d"
+MESHY_T3_TEXT = "meshy/t3-preview/text-to-3d"
 # El precio unitario que da la API de fal debe ser una cifra de la página del modelo o su unidad de facturación.
 DOCUMENTED = {
     TRELLIS: (0.05, 0.25, 0.30, 0.35),
-    HUNYUAN_IMAGE: (
-        0.02,
-        0.375,
-    ),
-    HUNYUAN_TEXT: (0.02, 0.225, 0.375, 0.45),
+    HUNYUAN_IMAGE: (0.02, 0.30, 0.50),
+    HUNYUAN_TEXT: (0.02, 0.30, 0.50, 0.60),
     TRIPO: (0.01, 0.20, 0.30, 0.40),
     TRIPO_TEXT: (0.01, 0.10, 0.20, 0.30),
     MESHY_TEXT: (0.80, 1.20),
     MESHY_IMAGE: (0.80, 1.20),
-    HUNYUAN36_IMAGE: (0.02, 0.60, 0.80, 1.40, 2.00),
-    HUNYUAN36_TEXT: (0.02, 0.80, 2.00),
+    HUNYUAN36_IMAGE: (0.02, 0.50, 1.30, 1.70),
+    HUNYUAN36_TEXT: (0.02, 0.60, 1.40),
     TRIPO35_IMAGE: (0.01, 0.30, 0.40, 0.50, 0.60),
     TRIPO35_TEXT: (0.01, 0.30, 0.40, 0.50, 0.60),
     TRIPO35_VIEWS: (0.01, 0.30, 0.40, 0.50, 0.60),
@@ -90,6 +95,8 @@ DOCUMENTED = {
     MESHY75_TEXT: (0.80,),
     MESHY75_MULTI: (0.80,),
     SEED3D: (0.012,),
+    MESHY_T3_IMAGE: (0.40, 0.80, 1.00),
+    MESHY_T3_TEXT: (0.40, 0.80, 1.00),
 }
 SEED3D_GEOMETRY = {"low": 0.168, "medium": 0.216, "high": 0.408, "xhigh": 0.504, "ultra": 2.184}
 SEED3D_SIDES = ("back", "left", "right", "top", "bottom")
@@ -142,15 +149,15 @@ def _models() -> list[dict[str, Any]]:
                 "image_url": url(
                     "Front view: JPG, PNG or WEBP, 128 to 5000 px, up to 8 MB, one object filling most of it."
                 ),
-                "back_image_url": url("Optional back view (adds $0.15 with any other extra view)."),
+                "back_image_url": url("Optional back view (adds $0.20 with any other extra view)."),
                 "left_image_url": url("Optional left view."),
                 "right_image_url": url("Optional right view."),
                 "generate_type": choice(
                     ["Normal", "Geometry"], "Normal", "Normal: textured. Geometry: untextured white model."
                 ),
-                "enable_pbr": _boolean(False, "Metallic, roughness and normal maps (+$0.15; textured only)."),
+                "enable_pbr": _boolean(False, "Metallic, roughness and normal maps (+$0.20; textured only)."),
                 "face_count": _integer(
-                    40000, 1500000, "Target polygon count; leave empty for 500k (a custom count adds $0.15)."
+                    40000, 1500000, "Target polygon count; leave empty for 500k (a custom count adds $0.20)."
                 ),
             },
             required=["image_url"],
@@ -158,7 +165,8 @@ def _models() -> list[dict[str, Any]]:
             summary="Turns one image (and optional side views) into a 3D model (GLB) with Tencent Hunyuan3D 3.1 Pro through fal.ai.",
             notes=[
                 NOTE,
-                "$0.375; PBR, extra views and a custom face count add $0.15 each.",
+                "$0.50 textured, $0.30 geometry only; PBR, extra views and a custom face count add $0.20 each.",
+                "fal.ai retires it on 2027-02-08: use Hunyuan3D 3.6 after that.",
                 "Also returns a preview image.",
             ],
         ),
@@ -174,14 +182,14 @@ def _models() -> list[dict[str, Any]]:
                 "generate_type": choice(
                     ["Normal", "LowPoly", "Geometry"],
                     "Normal",
-                    "Normal: textured ($0.375). LowPoly: fewer polygons ($0.45). Geometry: untextured ($0.225).",
+                    "Normal: textured ($0.50). LowPoly: fewer polygons ($0.60). Geometry: untextured ($0.30).",
                 ),
                 "polygon_type": choice(
                     ["triangle", "quadrilateral"], "triangle", "Polygon type (LowPoly only)."
                 ),
-                "enable_pbr": _boolean(False, "Metallic, roughness and normal maps (+$0.15)."),
+                "enable_pbr": _boolean(False, "Metallic, roughness and normal maps (+$0.20)."),
                 "face_count": _integer(
-                    40000, 1500000, "Target polygon count; leave empty for 500k (a custom count adds $0.15)."
+                    40000, 1500000, "Target polygon count; leave empty for 500k (a custom count adds $0.20)."
                 ),
             },
             required=["prompt"],
@@ -218,6 +226,7 @@ def _models() -> list[dict[str, Any]]:
                 "$0.20 untextured, $0.30 textured, $0.40 with HD textures; detailed geometry +$0.20, quad +$0.05.",
             ],
         ),
+        *_low_poly(),
         *_latest(),
         *_newest(),
         model(
@@ -339,6 +348,45 @@ def _meshy75_fields() -> dict[str, Any]:
     }
 
 
+def _low_poly() -> list[dict[str, Any]]:
+    """Meshy T3 Preview: mallas ligeras para juegos y web (2026-12-26)."""
+    fields = _meshy_fields()
+    shared = {
+        "should_texture": _boolean(True, "Paint the model ($0.80 instead of $0.40)."),
+        "topology": choice(
+            ["quad", "triangle"], "quad", "Quad follows the shape with edge loops (triangles in the GLB)."
+        ),
+        "target_polycount": _integer(
+            100,
+            30000,
+            "Target face count: up to 15000 for quad (default 7500), 30000 for triangle (default 15000).",
+        ),
+        "texture_resolution": choice(
+            ["2k", "4k", "8k"], "2k", "Texture size; 8k adds $0.20 (textured only)."
+        ),
+        **{k: fields[k] for k in ("enable_pbr", "pose_mode", "texture_prompt")},
+    }
+    common = {
+        "name": "Meshy T3 Preview", "family": "meshy-t3", "output": "3d",
+        "notes": [NOTE, ("Clean low-poly meshes for games and the web. $0.40 untextured, $0.80 textured (2K or 4K), "
+                        "$1.00 with 8K textures.")],
+    }  # fmt: skip
+    return [
+        model(
+            "meshy/t3-preview/image-to-3d", workflow="Image to 3D", capabilities=["image-to-3d"],
+            properties={"image_url": url("JPG, PNG or WEBP of one object."), **shared}, required=["image_url"],
+            docs_url="https://fal.ai/models/meshy/t3-preview/image-to-3d",
+            summary="One image to a clean low-poly 3D model (GLB) with Meshy T3 Preview, through fal.ai.", **common,
+        ),
+        model(
+            "meshy/t3-preview/text-to-3d", workflow="Text to 3D", capabilities=["text-to-3d"],
+            properties={"prompt": prompt(800, "The object to model."), **shared}, required=["prompt"],
+            docs_url="https://fal.ai/models/meshy/t3-preview/text-to-3d",
+            summary="A description to a clean low-poly 3D model (GLB) with Meshy T3 Preview, through fal.ai.", **common,
+        ),
+    ]  # fmt: skip
+
+
 def _latest() -> list[dict[str, Any]]:
     """Novedades del 2026-12-18."""
     symmetry = {"symmetry_mode": _meshy_fields()["symmetry_mode"]}
@@ -421,7 +469,7 @@ def _newest() -> list[dict[str, Any]]:
             required=["image_url"],
             docs_url="https://fal.ai/models/hunyuan-3d/v3.6/image-to-3d",
             summary="Tencent's newest 3D model: one image (and optional views) to a detailed textured GLB, through fal.ai.",
-            notes=[NOTE, "$1.40 textured, $0.60 geometry only; with extra views $2.00 or $0.80."],
+            notes=[NOTE, "$1.30 textured ($1.70 with extra views), $0.50 geometry only; 8k textures +$0.10."],
         ),
         model(
             "tencent/hunyuan3d-3.6/text-to-3d",
@@ -442,7 +490,7 @@ def _newest() -> list[dict[str, Any]]:
             required=["prompt"],
             docs_url="https://fal.ai/models/hunyuan-3d/v3.6/text-to-3d",
             summary="Tencent's newest 3D model: a description to a detailed textured GLB, through fal.ai.",
-            notes=[NOTE, "$2.00 textured, $0.80 geometry only."],
+            notes=[NOTE, "$1.40 textured, $0.60 geometry only; 8k textures +$0.10."],
         ),
         model(
             "tripo/h3.5/image-to-3d",
@@ -516,12 +564,12 @@ def _trellis(i: dict) -> float:
 def _hunyuan_image(i: dict) -> float:
     textured = i.get("generate_type", "Normal") != "Geometry"
     extras = (textured and bool(i.get("enable_pbr"))) + any(i.get(v) for v in VIEWS) + ("face_count" in i)
-    return 0.375 + 0.15 * extras
+    return (0.50 if textured else 0.30) + 0.20 * extras
 
 
 def _hunyuan_text(i: dict) -> float:
-    base = {"Normal": 0.375, "LowPoly": 0.45, "Geometry": 0.225}[i.get("generate_type", "Normal")]
-    return base + 0.15 * (bool(i.get("enable_pbr")) + ("face_count" in i))
+    base = {"Normal": 0.50, "LowPoly": 0.60, "Geometry": 0.30}[i.get("generate_type", "Normal")]
+    return base + 0.20 * (bool(i.get("enable_pbr")) + ("face_count" in i))
 
 
 def _tripo(i: dict) -> float:
@@ -539,14 +587,15 @@ def _meshy_text(i: dict) -> float:
 
 
 def _hunyuan36_image(i: dict) -> float:
-    textured = i.get("generate_type", "Normal") != "Geometry"
-    if any(i.get(v) for v in VIEWS):
-        return 2.00 if textured else 0.80
-    return 1.40 if textured else 0.60
+    if i.get("generate_type", "Normal") == "Geometry":
+        return 0.50
+    return (1.70 if any(i.get(v) for v in VIEWS) else 1.30) + 0.10 * (i.get("texture_resolution") == "8k")
 
 
 def _hunyuan36_text(i: dict) -> float:
-    return 2.00 if i.get("generate_type", "Normal") != "Geometry" else 0.80
+    if i.get("generate_type", "Normal") == "Geometry":
+        return 0.60
+    return 1.40 + 0.10 * (i.get("texture_resolution") == "8k")
 
 
 def _tripo35(i: dict) -> float:
@@ -568,6 +617,15 @@ def _meshy75(i: dict) -> float:
 def _remesh(i: dict, out: dict) -> dict:
     """Meshy 7.5 solo respeta la topología y el número de polígonos con `should_remesh`."""
     return {**out, "should_remesh": True} if i.get("topology") == "quad" or "target_polycount" in i else out
+
+
+def _meshy_t3(i: dict) -> float:
+    return (1.00 if i.get("texture_resolution") == "8k" else 0.80) if i.get("should_texture", True) else 0.40
+
+
+def _meshy_t3_faces(source: dict, hints: dict) -> None:
+    if source.get("topology", "quad") == "quad" and source.get("target_polycount", 0) > 15000:
+        raise unsupported(P, "Meshy T3 makes up to 15,000 quads; use triangle for more faces")
 
 
 def _seed3d(i: dict) -> float:
@@ -605,6 +663,8 @@ def _no_style(value: str) -> str | None:
 HUNYUAN36_KEEP = ("generate_type", "face_count", "enable_pbr", "texture_resolution", "seamless_texture")
 TRIPO35_KEEP = ("texture", "pbr", "texture_quality", "geometry_quality", "face_limit")
 MESHY_KEEP = ("topology", "target_polycount", "symmetry_mode", "enable_pbr", "pose_mode", "texture_prompt")
+MESHY_T3_KEEP = ("should_texture", "topology", "target_polycount", "texture_resolution", "enable_pbr", "pose_mode",
+                 "texture_prompt")  # fmt: skip
 MESHY75_KEEP = (*MESHY_KEEP, "texture_resolution", "geometry_resolution")
 
 
@@ -694,6 +754,16 @@ def fal() -> dict[str, Route]:
             P, MESHY75_TEXT,
             Spec(P, MESHY75_TEXT, keep=("prompt", "mode", *MESHY75_KEEP), build=_remesh),
             _priced(MESHY75_TEXT, _meshy75),
+        ),
+        "meshy/t3-preview/image-to-3d": Route(
+            P, MESHY_T3_IMAGE,
+            Spec(P, MESHY_T3_IMAGE, keep=("image_url", *MESHY_T3_KEEP)),
+            _priced(MESHY_T3_IMAGE, _meshy_t3), check=_meshy_t3_faces,
+        ),
+        "meshy/t3-preview/text-to-3d": Route(
+            P, MESHY_T3_TEXT,
+            Spec(P, MESHY_T3_TEXT, keep=("prompt", *MESHY_T3_KEEP)),
+            _priced(MESHY_T3_TEXT, _meshy_t3), check=_meshy_t3_faces,
         ),
         "bytedance/seed3d-3/image-to-3d": Route(
             P, SEED3D,

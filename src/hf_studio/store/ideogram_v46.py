@@ -16,6 +16,10 @@ Fuentes (revisadas el 2026-12-04):
   `enable_prompt_expansion` (solo texto), `seed`, `image_url` y hasta 4 `reference_image_urls`. 0,025 USD hasta
   2048×2048 píxeles y 0,05 por encima. La edición `auto` conserva el tamaño del original: el servidor lo mide
   (`store.MEASURE_IMAGE`) y, sin medida, se cotiza la tarifa alta.
+- https://fal.ai/models/ideogram/v4.6/layerize/llms.txt (revisado el 2026-12-27): separa una `image_url` (JPEG, PNG o WebP
+  hasta 50 MB) en un fondo y una capa por objeto; `prompt` opcional (hasta 2048), `resolution` auto/1K/2K. 0,04 USD más 0,03
+  por capa, hasta 30 cobradas (0,94 como máximo). Cuántas capas salen se sabe al final: sin precio, como las demás
+  descomposiciones. No se expone `editable_text`: devuelve textos y fuentes como datos, no como imágenes.
 
 Precio en fal: `auto` y los presets de texto a imagen quedan en 2K o menos. La edición conserva el tamaño de la imagen de
 origen, que el cotizador no conoce: se cotiza con la tarifa de más de 2K (lo que fal cobra como máximo), salvo con
@@ -32,6 +36,8 @@ from ._common import choice, model, prompt, url, urls
 P = "fal"
 TEXT = "ideogram/v4.6"
 EDIT = "ideogram/v4.6/edit"
+LAYERS = "ideogram/v4.6/layerize"
+LAYERS_ID = "ideogram/v4.6/layer-decomposition"
 NOTE = "Only fal.ai sells the full Ideogram 4.6 (Higgsfield has 4.0; KIE the V3 and the cheaper 4.6 Dev)."
 SIZES = ["auto", "square_hd", "square", "portrait_4_3", "portrait_16_9", "landscape_4_3", "landscape_16_9"]
 QUALITIES = ["very_low", "low", "medium", "high"]
@@ -147,6 +153,31 @@ MODELS = [
             "The source size is unknown when quoting, so a regular edit is quoted at the above-2K price.",
         ],
     ),
+    model(
+        LAYERS_ID,
+        name="Ideogram 4.6",
+        workflow="Layer decomposition",
+        family="ideogram-v4.6",
+        output="image",
+        capabilities=["edit"],
+        properties={
+            "image_url": url("Flat image to split into layers (JPEG, PNG or WebP, up to 50 MB)."),
+            "prompt": prompt(
+                2048, "Optional: what to separate. Empty puts every distinct object on its own layer."
+            ),
+            "resolution": choice(["auto", "1k", "2k"], "auto", "Resolution tier of the layers."),
+        },
+        required=["image_url"],
+        docs_url="https://fal.ai/models/ideogram/v4.6/layerize",
+        summary="Splits a flat image into a background and transparent object layers with Ideogram 4.6, through fal.ai.",
+        notes=[
+            "Only fal.ai sells it. Returns the background first, then one image per object, in drawing order.",
+            (
+                "Unknown price: $0.04 per image plus $0.03 per layer, and the number of layers is only known at the "
+                "end. fal.ai charges at most 30 layers, so never more than $0.94."
+            ),
+        ],
+    ),
     *_dev_models(),
 ]
 
@@ -170,6 +201,10 @@ def _edit(i: dict) -> float:
     return small if i.get("edit_precision") == "high" else large
 
 
+def _tier(value: str) -> str:
+    return value if value == "auto" else value.upper()
+
+
 def _unset(value: str) -> str | None:
     return value or None
 
@@ -189,6 +224,12 @@ def fal() -> dict[str, Route]:
                  keep=("prompt", "image_url", "mask_url", "reference_image_urls", "edit_precision", "background",
                        *common)),
             _priced(EDIT, _edit),
+        ),
+        LAYERS_ID: Route(
+            P, LAYERS,
+            Spec(P, LAYERS, keep=("image_url", "prompt"), convert={"resolution": _tier}),
+            lambda i, h, p: None,
+            notes=("fal.ai bills $0.04 plus $0.03 per layer, and the model decides how many there are; at most $0.94",),
         ),
     }  # fmt: skip
 

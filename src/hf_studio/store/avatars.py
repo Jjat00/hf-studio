@@ -1,5 +1,5 @@
-"""Avatares que hablan (imagen + audio → video) en KIE: MeiGen InfiniteTalk, OmniHuman 1.5 y 2.0 (ByteDance) y
-LongCat Avatar 1.6 (Meituan).
+"""Avatares que hablan (imagen + audio → video): en KIE, MeiGen InfiniteTalk, OmniHuman 1.5 y 2.0 (ByteDance) y
+LongCat Avatar 1.6 (Meituan); en fal.ai, Fabric 2.0 (VEED).
 
 Fuentes (revisadas el 2026-10-17):
 - KIE, API unificada (`jobs/createTask`):
@@ -21,6 +21,9 @@ Fuentes (revisadas el 2026-10-17):
   así que `nsfw_checker` no se envía. Precio `longcat avatar 1.6, avatar video, <res>`, por segundo de video (que
   dura lo que el audio, al centésimo): 0,03 USD a 480p y 0,06 a 720p. Es el primer LongCat de HF Studio: no había
   una versión anterior que actualizar.
+- fal.ai `veed/fabric-2.0` (revisado el 2026-12-26): https://fal.ai/models/veed/fabric-2.0/llms.txt. `image_url` y
+  `audio_url` obligatorias y `resolution` 720p, sin prompt ni límite publicado de audio. 0,10 USD por segundo de video; se
+  cotiza con la API de precios de fal solo si da esa cifra.
 
 El precio depende de la duración del audio, que la entrada no dice: se lee de `hints["input_audio_seconds"]`
 (sin ella, el precio queda pendiente y el proveedor no se descarta).
@@ -40,6 +43,9 @@ OMNIHUMAN2_AUDIO = (4, 300)
 OMNIHUMAN2 = "bytedance/omnihuman-2.0/image-to-video"
 LONGCAT = "meituan/longcat-avatar-1.6/image-to-video"
 LONGCAT_AUDIO = (1, 180)
+FABRIC = "veed/fabric-2.0/image-to-video"
+FAL_FABRIC = "veed/fabric-2.0"
+FABRIC_USD = 0.10  # por segundo a 720p
 
 
 def audio_seconds(hints: dict[str, Any]) -> float | None:
@@ -136,6 +142,18 @@ MODELS = [
                 "the audio, up to 3 minutes. KIE only."),
                "Billed per second of audio (2026-12-15: $0.03/s at 480p, $0.06/s at 720p); audio must last 1 to 180 s."],
     ),
+    model(
+        FABRIC, name="Fabric 2.0", workflow="Talking video",
+        family="fabric-2.0", output="video", capabilities=["image-to-video", "audio-input"],
+        properties={
+            "image_url": url("The person or character that speaks, in any style; the video keeps its framing."),
+            "audio_url": url("Speech or song that drives the video; it stays as the soundtrack."),
+        },
+        required=["image_url", "audio_url"], docs_url="https://fal.ai/models/veed/fabric-2.0",
+        summary="VEED's Fabric 2.0 through fal.ai: one image and one audio become a 720p talking video.",
+        notes=["VEED Fabric 2.0: a 720p talking video as long as the audio. fal.ai only; it takes no prompt.",
+               "Billed per second of audio ($0.10/s)."],
+    ),
 ]  # fmt: skip
 
 
@@ -186,5 +204,22 @@ def kie() -> dict[str, Route]:
                 p, f"longcat avatar 1.6, avatar video, {i.get('resolution', '720p')}", audio_seconds(h)),
             notes=("Billed per second of audio",),
             check=audio_range(K, *LONGCAT_AUDIO),
+        ),
+    }  # fmt: skip
+
+
+def _fabric_price(i: dict, hints: dict, prices: dict) -> float | None:
+    unit, seconds = prices.get(FAL_FABRIC), audio_seconds(hints)
+    if unit is None or abs(unit - FABRIC_USD) >= 0.0005 or seconds is None:
+        return None  # con otra unidad (p. ej. por bloques) la cuenta no se adivina
+    return round(FABRIC_USD * seconds, 4)
+
+
+def fal() -> dict[str, Route]:
+    return {
+        FABRIC: Route(
+            "fal", FAL_FABRIC,
+            Spec("fal", FAL_FABRIC, keep=("image_url", "audio_url"), fixed={"resolution": "720p"}),
+            _fabric_price, notes=("Billed per second of audio",),
         ),
     }  # fmt: skip

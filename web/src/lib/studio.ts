@@ -1006,7 +1006,7 @@ export type SkillCard = { summary?: string; category?: SkillCategory; examples?:
 export type SkillSummary = { slug: string; description: string; updated_at: string; files: { path: string; chars: number }[]; card: SkillCard };
 export type Skill = SkillSummary & { body: string };
 export type SkillBody = ({ slug: string; description: string; body: string } | { skill_md: string }) & { files?: Record<string, string>; card?: SkillCard };
-export type ChatQuestion = { id: string; question: string; options: { label: string; detail?: string }[] };
+export type ChatQuestion = { id: string; question: string; options: { label: string; detail?: string; sample?: string }[] };
 export type ChatPart =
   | { type: "text"; text: string }
   | { type: "proposal"; proposal: ChatProposal }

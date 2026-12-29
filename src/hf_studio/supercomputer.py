@@ -355,6 +355,13 @@ TOOLS.append(
                         "properties": {
                             "label": {"type": "string", "description": "What the user clicks (a few words)"},
                             "detail": {"type": "string", "description": "Optional one-line explanation"},
+                            "sample": {
+                                "type": "string",
+                                "description": (
+                                    "Optional id of a built-in sample picture shown above the option, copied "
+                                    "exactly from a skill that lists them (e.g. anime/retro-90). Never invent one"
+                                ),
+                            },
                         },
                         "required": ["label"],
                         "additionalProperties": False,
@@ -989,8 +996,12 @@ def strip_images(messages: list[dict]) -> list[dict]:
 QUESTION_NOTE = "Shown to the user with clickable options. Stop now; their answer is their next message."
 
 
+SAMPLE_ID = re.compile(r"[a-z0-9-]{1,40}/[a-z0-9-]{1,60}")
+
+
 def parse_question(args: Any) -> tuple[dict | None, str | None]:
-    """Pregunta de `ask_user` validada: texto y de 2 a 4 opciones con etiqueta (y detalle opcional)."""
+    """Pregunta de `ask_user` validada: texto y de 2 a 4 opciones con etiqueta (detalle y muestra opcionales).
+    `sample` nombra una imagen de web/public/samples; si no tiene esa forma, la opción sale sin imagen."""
     if (
         not isinstance(args, dict)
         or not isinstance(args.get("question"), str)
@@ -1002,9 +1013,11 @@ def parse_question(args: Any) -> tuple[dict | None, str | None]:
         label = o.get("label") if isinstance(o, dict) else o
         if isinstance(label, str) and label.strip():
             detail = o.get("detail") if isinstance(o, dict) and isinstance(o.get("detail"), str) else None
-            options.append(
-                {"label": label.strip()[:80], **({"detail": detail.strip()[:200]} if detail else {})}
-            )
+            sample = o.get("sample") if isinstance(o, dict) else None
+            option = {"label": label.strip()[:80], **({"detail": detail.strip()[:200]} if detail else {})}
+            if isinstance(sample, str) and SAMPLE_ID.fullmatch(sample):
+                option["sample"] = sample
+            options.append(option)
     if not 2 <= len(options) <= 4:
         return None, "Give 2 to 4 options, each with a `label`"
     return {"question": args["question"].strip()[:300], "options": options}, None

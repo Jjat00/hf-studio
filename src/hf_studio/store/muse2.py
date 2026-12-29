@@ -1,5 +1,4 @@
-"""Muse Image 2 y Muse Video 2 de Meta (2026-12-16) en APIMart, KIE (solo video) y fal.ai. Higgsfield los tiene en su
-app, no en su API.
+"""Muse Image 2 y Muse Video 2 de Meta (2026-12-16) en APIMart, KIE, fal.ai y Higgsfield.
 
 Fuentes (revisadas el 2026-12-17):
 - APIMart, imagen: https://docs.apimart.ai/en/api-reference/images/muse-image-ext/generation.md («Muse Image 2.0
@@ -27,6 +26,15 @@ Fuentes (revisadas el 2026-12-17):
   entrada. No tiene primer fotograma exacto (solo «usa @Image1 como primer fotograma» en el prompt): la imagen a video
   no va por KIE. Su `auto` elige la relación por el prompt, no por el video de entrada, así que esos modos exigen una
   relación explícita.
+- KIE, imagen (revisado el 2026-12-26): https://docs.kie.ai/market/muse/image-2-0.md. `muse/image-2-0`: `images` (hasta
+  10), `aspect_ratio` (con `auto`), `resolution` 1K o 2K, `output_format`; una imagen por petición y ningún otro campo.
+  Tabla pública: 0,005 USD a 1K o 2K, así que a 2K es la más barata.
+- Higgsfield (revisado el 2026-12-26), con otros ids: https://open.higgsfield.ai/models/meta/muse-video-2.0/edit/api-reference.
+  `meta/muse-image-2.0/{text-to-image,edit}` (`resolution` en minúscula, una imagen) y
+  `meta/muse-video-2.0/{text-to-video,reference-to-video,edit,extend}` (4 a 30 s, 720p). `/estimate` da el precio exacto:
+  0,08 USD por segundo de salida (0,04 hasta el 2027-01-01), sin cobrar el video de entrada, y 0,01 por imagen. Video a
+  video va a `reference-to-video`, que cita @Video1 y admite varios; `edit` solo recibe uno. No acepta `auto`: con esa
+  relación solo continúa videos, donde la salida siempre sigue al original. No hay imagen a video.
 
 Los ids de antes (`muse/muse-image/…`, `muse/muse-video/…`) son alias de estos en `catalog.ALIASES`.
 """
@@ -81,11 +89,11 @@ AUDIO_REFS = urls(0, 5, "Up to 5 voice or music clips, cited as @Audio1, @Audio2
 
 def _image_models() -> list[dict[str, Any]]:
     common = {
-        "resolution": choice(["1K", "2K"], "1K", "1K (about 1 MP) or 2K (APIMart only)."),
+        "resolution": choice(["1K", "2K"], "1K", "1K (about 1 MP) or 2K."),
         "num_images": {"type": "integer", "minimum": 1, "maximum": 4, "default": 1,
                        "description": "Images (more than 1 runs on fal.ai)."},
     }  # fmt: skip
-    note = "Meta's Muse Image 2 through APIMart (cheapest) or fal.ai."
+    note = "Meta's Muse Image 2 through APIMart (cheapest at 1K), KIE (cheapest at 2K), Higgsfield or fal.ai."
     return [
         model(
             T2I, name="Muse Image 2", workflow="Text to image", family="muse-image-2", output="image",
@@ -111,11 +119,11 @@ def _image_models() -> list[dict[str, Any]]:
 
 def _video_models() -> list[dict[str, Any]]:
     sound = "One 720p video with sound, 4 to 30 s."
-    both = f"{sound} APIMart (cheapest), KIE or fal.ai."
+    both = f"{sound} APIMart (cheapest), KIE, Higgsfield or fal.ai."
     frame = f"{sound} APIMart (cheapest) or fal.ai."
     video_input = (
-        f"{sound} Choose an aspect ratio to use KIE, much cheaper ($0.03 per generated second); with auto it runs on "
-        "fal.ai ($0.08 per second, input video included)."
+        f"{sound} Choose an aspect ratio to use KIE, much cheaper ($0.03 per generated second). With auto, continuing a "
+        "video runs on Higgsfield (output seconds only) and editing one on fal.ai ($0.08 per second, input included)."
     )
     entries = [
         (T2V, "Text to video", ["text-to-video"],
@@ -173,6 +181,56 @@ def check_reference_size(_: dict[str, Any], hints: dict[str, Any]) -> None:
             f"Muse takes at most 11 MB of reference images in total; these weigh {total / 1048576:.1f} MB. "
             "Use smaller images (e.g. 1280 px JPEG).",
         )
+
+
+def _one_image(title: str):
+    """Los que hacen una imagen por petición, sin campo para pedir más."""
+
+    def convert(count: int) -> None:
+        if count != 1:
+            raise unsupported(title.lower(), f"{title} makes one Muse image per request")
+
+    return convert
+
+
+# --- Higgsfield ----------------------------------------------------------------------------------
+
+H = "higgsfield"
+HIGGSFIELD_MAX_INPUT_VIDEO = 30
+
+
+def _higgsfield_input_seconds(_: dict[str, Any], hints: dict[str, Any]) -> None:
+    if (video_seconds(hints) or 0) > HIGGSFIELD_MAX_INPUT_VIDEO:
+        raise unsupported(
+            H,
+            f"Muse Video 2 on Higgsfield takes at most {HIGGSFIELD_MAX_INPUT_VIDEO} s of input video in total",
+        )
+
+
+def _only_auto(value: str) -> None:
+    """Al continuar un video, Higgsfield siempre sigue su forma: otra relación no se cumpliría."""
+    if value != "auto":
+        raise unsupported(H, "Higgsfield keeps the source video's aspect ratio when continuing it")
+
+
+def higgsfield() -> dict[str, Route]:
+    routes = {
+        mid: Route(
+            H, name,
+            Spec(H, name, keep=("prompt", "aspect_ratio", "image_urls"),
+                 convert={"resolution": str.lower, "num_images": _one_image("Higgsfield")}),
+        )
+        for mid, name in ((T2I, "meta/muse-image-2.0/text-to-image"), (EDIT, "meta/muse-image-2.0/edit"))
+    }  # fmt: skip
+    media = ("prompt", "duration", "image_urls", "video_urls", "video_url", "audio_urls")
+    for mid, mode in ((T2V, "text-to-video"), (R2V, "reference-to-video"), (V2V, "reference-to-video")):
+        name = f"meta/muse-video-2.0/{mode}"
+        spec = Spec(H, name, keep=media, allowed={"aspect_ratio": VIDEO_RATIOS}, fixed={"resolution": "720p"})
+        routes[mid] = Route(H, name, spec, check=_higgsfield_input_seconds if mid == V2V else None)
+    name = "meta/muse-video-2.0/extend"
+    spec = Spec(H, name, keep=media, convert={"aspect_ratio": _only_auto}, fixed={"resolution": "720p"})
+    routes[CONTINUE] = Route(H, name, spec, check=_higgsfield_input_seconds)
+    return routes
 
 
 # --- APIMart -------------------------------------------------------------------------------------
@@ -244,6 +302,20 @@ def _kie_input_seconds(_: dict[str, Any], hints: dict[str, Any]) -> None:
         )
 
 
+KIE_IMAGE = "muse/image-2-0"
+KIE_IMAGE_RATE = "muse image 2.0, text to image, 1k / 2k"
+
+
+def _kie_images() -> dict[str, Route]:
+    p = "kie"
+    spec = Spec(p, KIE_IMAGE, keep=("prompt", "aspect_ratio", "resolution"), rename={"image_urls": "images"},
+                convert={"num_images": _one_image("KIE")})  # fmt: skip
+    return {
+        mid: Route(p, KIE_IMAGE, spec, lambda i, h, prices: per_unit(prices, KIE_IMAGE_RATE))
+        for mid in (T2I, EDIT)
+    }
+
+
 def kie() -> dict[str, Route]:
     p = "kie"
     refs = {"aspect_ratio": "ratio", "image_urls": "reference_images", "audio_urls": "reference_audios"}
@@ -253,7 +325,7 @@ def kie() -> dict[str, Route]:
         V2V: {"video_urls": "reference_videos"},
         CONTINUE: {"video_url": "previous_video"},
     }
-    return {
+    return _kie_images() | {
         mid: Route(
             p, KIE_VIDEO,
             Spec(p, KIE_VIDEO, keep=("duration",), convert={"prompt": _kie_prompt}, rename={**refs, **extra},

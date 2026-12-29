@@ -2653,7 +2653,8 @@ def create_app(
     showcase_lock = asyncio.Lock()
 
     async def fill_cards(session: AsyncSession) -> None:
-        """Una vez por arranque: las skills incluidas instaladas antes de las fichas reciben la suya si no tienen."""
+        """Una vez por arranque: las skills incluidas reciben su ficha si no tienen, y las que siguen como se
+        instalaron pasan a la versión actual (las editadas por el usuario no se tocan)."""
         nonlocal cards_filled
         if cards_filled:
             return
@@ -2664,6 +2665,10 @@ def create_app(
         for skill in rows:
             if not skill.card and builtin[skill.slug][3]:
                 skill.card, changed = builtin[skill.slug][3], True
+            if skill_files.outdated(skill.slug, skill.description, skill.body, skill.files):
+                description, text_, files, _ = builtin[skill.slug]
+                skill.description, skill.body, skill.files = description, text_, files
+                skill.updated_at, changed = utcnow(), True
         if changed:
             await session.commit()
 

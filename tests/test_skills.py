@@ -5,10 +5,13 @@ from __future__ import annotations
 import json
 import re
 from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
+from hf_studio import skills as skill_files
 from hf_studio.skills import SkillError, builtin, invoked, parse_skill_md
+from hf_studio.supercomputer import SAMPLE_ID
 
 from .test_supercomputer import env, send, tool  # noqa: F401  (fixture)
 
@@ -133,6 +136,51 @@ def test_anime_skill_ships_with_its_example():
     assert spans[0][0] == 0 and spans[-1][1] == 30
     assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
     assert all(2 <= end - start <= 4 for start, end in spans)
+
+
+def test_anime_references_are_linked_and_well_timed():
+    _, body, files, _ = builtin()["escena-anime"]
+    assert all(
+        path in body for path in files
+    )  # el agente solo lee los archivos que nombran las instrucciones
+    example = files["references/otros-tonos.md"]
+    spans = [
+        (int(a) * 60 + int(b), int(c) * 60 + int(d))
+        for a, b, c, d in re.findall(r"^(\d):(\d\d)-(\d):(\d\d) ", example, re.MULTILINE)
+    ]
+    assert spans[0][0] == 0 and spans[-1][1] == 24 and "24-second" in example
+    assert all(prev[1] == nxt[0] for prev, nxt in pairwise(spans))
+
+
+def test_anime_samples_have_their_picture():
+    _, body, files, _ = builtin()["escena-anime"]
+    ids = re.findall(r"`(anime/[a-z0-9-]+)`", body + files["references/estilos.md"])
+    assert len(ids) == len(set(ids)) == 20
+    assert all(SAMPLE_ID.fullmatch(i) for i in ids)
+    samples = Path(__file__).parents[1] / "web/public/samples"
+    assert [i for i in ids if not (samples / f"{i}.jpg").is_file()] == []
+
+
+@pytest.mark.parametrize("edited", [False, True])
+async def test_builtin_skills_are_updated_unless_the_user_edited_them(env, monkeypatch, edited):  # noqa: F811
+    _, http, _ = env
+    old = {"slug": "escena-anime", "description": "Versión anterior", "body": "Pasos viejos", "files": {}}
+    monkeypatch.setattr(
+        skill_files,
+        "SUPERSEDED",
+        {"escena-anime": {skill_files.digest(old["description"], old["body"], old["files"])}},
+    )
+    body = "Mis pasos" if edited else old["body"]
+    assert (await http.post("/v1/skills", json={**old, "body": body})).status_code < 300
+    await http.get("/v1/skills")
+    now = (await http.get("/v1/skills/escena-anime")).json()
+    assert now["body"] == (body if edited else builtin()["escena-anime"][1])
+    assert bool(now["files"]) is not edited
+
+
+def test_current_builtin_skills_are_not_marked_as_superseded():
+    for slug, (description, body, files, _) in builtin().items():
+        assert not skill_files.outdated(slug, description, body, files)
 
 
 async def test_skill_card_for_the_gallery(env):  # noqa: F811

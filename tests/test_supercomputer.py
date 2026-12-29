@@ -14,7 +14,7 @@ from sqlalchemy import func, select
 from hf_studio.api import create_app
 from hf_studio.config import Settings
 from hf_studio.db import ApiClient, Element, Job, Upload, hash_token
-from hf_studio.supercomputer import visible_messages
+from hf_studio.supercomputer import parse_question, visible_messages
 
 from .test_routing import FIXTURES, T2V, VIDEO, Fakes
 
@@ -201,6 +201,13 @@ async def test_questions_come_one_at_a_time_with_clickable_options(env):
     shown = events[-1]["chat"]["messages"]
     assert [m["role"] for m in shown] == ["user", "assistant", "user", "assistant"]
     assert shown[2] == {"role": "user", "text": "Historia 9:16", "attachments": []}
+
+
+def test_question_options_can_carry_a_sample_picture():
+    options = [{"label": "Retro", "sample": "anime/retro-90"}, {"label": "Otro", "sample": "../../etc/x"}]
+    question, error = parse_question({"question": "¿Estilo?", "options": options})
+    assert error is None
+    assert question["options"] == [{"label": "Retro", "sample": "anime/retro-90"}, {"label": "Otro"}]
 
 
 async def test_a_bad_question_goes_back_to_claude(env):

@@ -16,7 +16,7 @@ owner's credits.
    `IMAGINE_API_KEY` (ImagineArt, from https://platform.imagine.art) adds its own image models
    (ImagineArt 2.0 and 1.5, Z-Image Turbo), image enhance, Frame 1.0 talking video and video upscale;
    `FAL_KEY` (fal.ai) adds 3D models (GLB from an image or a text), Ideogram 4.6, FLUX 3.1, Seedance 2.6, Kling 4.5
-   Preview and Meta's Muse 2 (Muse Video 2's video to video and continue video run only there);
+   Preview, Meta's Muse 2, Mischief 2, Fabric 2.0 and seamless loops with MiniMax H3 Max;
    `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart, KIE,
    fal.ai or ImagineArt that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
    Spaces. **Ask the user which keys they have; never invent, print or commit them.** They go in `.env` (created
@@ -64,14 +64,19 @@ owner's credits.
   Seedance 2.5 video. To get the same scene at 1080p, generate `bytedance/seedance-2.5-draft/final` with
   `draft_generation_id` = the draft's generation id; it runs on the provider that made the draft (within 7 days on
   Higgsfield, 3 on APIMart) and its price is approximate.
-- Seedance 2.6 (`bytedance/seedance-2.6/{text-to-video,image-to-video,reference-to-video,video-edit,video-extend}`, on APIMart and
-  fal.ai): the newest Seedance, 720p to 4K, 4 to 30 s; it costs more than 2.5 and has no drafts. KIE stopped selling every
+- Seedance 2.6 (`bytedance/seedance-2.6/{text-to-video,image-to-video,reference-to-video,video-edit,video-extend}`, on APIMart,
+  Higgsfield and fal.ai): the newest Seedance, 720p to 4K, 4 to 30 s; it costs more than 2.5 and has no drafts. Seedance 2.6 Flash
+  (`bytedance/seedance-2.6/flash/…`, same five modes, up to 1080p) is about a third of the price; its 480p runs on APIMart only. KIE stopped selling every
   Seedance on 2026-12-18.
 - Muse Video 2 with an input video (`meta/muse-video-2/{video-to-video,continue-video}`): set `aspect_ratio` to run it on KIE
-  ($0.03 per generated second); with `auto` it runs on fal.ai ($0.08, input seconds included).
-- Kling 4.5 Preview (`kling-video/v4.5-preview/{text-to-video,image-to-video}`, 3 to 45 s, on Higgsfield and fal.ai, and at 1080p also APIMart and KIE):
-  `resolution: 480p` makes a draft (Higgsfield only); `kling-video/v4.5-preview/finalize-draft` with
-  `draft_generation_id` renders it at 1080p on Higgsfield within 7 days.
+  ($0.03 per generated second); with `auto`, continuing runs on Higgsfield (output seconds only) and editing on fal.ai ($0.08, input
+  seconds included).
+- Kling 4.5 Preview (`kling-video/v4.5-preview/{text-to-video,image-to-video,reference-to-video}`, 3 to 45 s, on Higgsfield, KIE, fal.ai and APIMart; references,
+  up to 9 images cited as `@Image1`, on KIE and fal.ai): `resolution: 480p` makes a draft (Higgsfield or KIE);
+  `kling-video/v4.5-preview/finalize-draft` with `draft_generation_id` renders it at 1080p on the provider that made it
+  (within 7 days on Higgsfield, 14 on KIE).
+- MiniMax H3 Max Loop (`minimax/h3-max-loop/{text-to-video,image-to-video}`, on fal.ai): seamless loops of 2 to 13 s for
+  backgrounds and ambient videos; `duration` takes only 2.125, 4.25, 6.375, 8.5, 10.625 or 12.75.
 - Genjutsu Restyle (`higgsfield/genjutsu/restyle/v1.0`) restyles a video and keeps its motion and audio: pick the
   style with `list_styles` and pass its id in `preset_id` (styles change without notice). Prefer Higgsfield's own
   functions over imitating them: AI Influencer (`higgsfield/ai-influencer`) takes `selection` keys from
@@ -111,8 +116,9 @@ cd web && pnpm lint && pnpm exec next typegen && npx tsc --noEmit
   provider by writing a `Provider` subclass and listing it in `registry.py`), `voice.py` and `elevenlabs_audio.py` (ElevenLabs audio), `voice_creation.py` (clone a voice from samples or design one from a description, all through the ElevenLabs API), `free_voices.py`
   (free Spanish voices with edge-tts: catalog and cached samples, used by the `/voices` page), `pricing.py`
   (quotes), `usage.py` (spend by day, provider and model for the `/usage` page: quoted price, not the reconciled charge), `mcp_server.py` (MCP tools), `mcp_ui/generation.html` (MCP Apps chat card, plain HTML and JS that talks to the host over postMessage), `setup.py` (first run and `connect`), `launcher.py` (`start`), `store/` (models that only APIMart, KIE, fal.ai or ImagineArt sell, `store: true`, e.g. `three_d.py` for 3D: one module per family with `MODELS`, its
-  routes and price; the router never offers them to Higgsfield. A module may also add cheaper store routes to a
-  Higgsfield id, as `seedream.py`, `kling_image.py`, `ltx.py`, `magi.py` and `happywan.py` do; `kling_45.py` adds fal.ai, APIMart and KIE to Kling 4.5 Preview and its draft rules; when fal.ai's price API returns a billing unit instead of the page price, the `DOCUMENTED` figures in `three_d.py` and `ideogram_v46.py` must include it), `catalog.json` (124 model schemas,
+  routes and price; the router offers them to Higgsfield only if the module declares `higgsfield()` (the id and fields Higgsfield uses), and
+  then they are not marked `store`. A module may also add cheaper store routes to a
+  Higgsfield id, as `seedream.py`, `kling_image.py`, `ltx.py`, `magi.py` and `happywan.py` do; `kling_45.py` adds fal.ai, APIMart and KIE to Kling 4.5 Preview and its draft rules; when fal.ai's price API returns a billing unit instead of the page price, the `DOCUMENTED` figures in `three_d.py` and `ideogram_v46.py` must include it, and that API does not move when a page price changes: compare the pages (`https://fal.ai/models/<endpoint>/llms.txt`) on every update), `catalog.json` (124 model schemas,
   regenerated with `hf-studio sync-catalog`; entries whose `docs_url` is on open.higgsfield.ai are hand-written and kept), `spaces.py` (Spaces canvas: graph validation), `space_runs.py` (server-side runs of a
   canvas with an approved budget), `space_tools.py` (free local tools as catalog models: frame, combine, mix, run with ffmpeg by an
   internal worker-only provider), `factory.py` (Content Factory: the `hf-studio/content-factory` catalog model and its worker-only provider; narrates each scene with edge-tts or ElevenLabs, renders 9:16, 16:9 or 1:1 with a pinned `npx hyperframes` and mixes the voice at -14 LUFS; reports unavailable without Node.js 22+), `factory_formats.py` (video formats: what-if, quick and long explainers, top list, news, tutorial, versus, story, product ad and a custom one; structure, tone, pacing, durations, aspects and whether they search the web), `factory_script.py` (episode script format and `POST /v1/factory/scripts`: Claude with structured output, or with web search and a strict `submit_script` tool when the format researches; technical fields travel in one `data` JSON string and are validated here), `factory_compose.py` (deterministic HyperFrames HTML: data layouts, word-synced captions, WAAPI animations, safe zones per aspect), `factory_rich.py` (technical layouts: KaTeX equations revealed on cue words, function plots, signals with a real FFT spectrum, three.js 3D driven by `hf-seek` with a 2D fallback, diagrams, code; KaTeX and three.js vendored in `factory_assets/vendor`), `factory_math.py` (whitelist expression parser evaluated with numpy, never `eval`; LaTeX checks, FFT, code highlighting, JSON safe inside `<script>`), `factory_styles.py` (the visual styles; bundled OFL fonts in `factory_assets/fonts`, previews in `web/public/factory`), `factory_world.py` (hand-drawn continent outlines for the dot map), `space_audio.py` (Spaces audio nodes: voice, effect and music on ElevenLabs as catalog models), `space_assistant.py` (Spaces

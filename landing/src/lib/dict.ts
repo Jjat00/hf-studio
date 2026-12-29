@@ -6,14 +6,15 @@ export const AUTHOR = "https://jaimeaza.tech";
 /** Textos de la landing. Misma forma en los dos idiomas: el tipo sale del español. */
 const es = {
   tagline: "Tu estudio de IA para video, imagen y audio",
-  nav: { news: "Novedades", models: "Modelos", spaces: "Spaces", audio: "Audio", agents: "Agentes", start: "Instalar", docs: "Docs", star: "Estrella en GitHub" },
+  nav: { news: "Novedades", models: "Modelos", threeD: "3D", spaces: "Spaces", audio: "Audio", agents: "Agentes", start: "Instalar", docs: "Docs", star: "Estrella en GitHub" },
   hero: {
     eyebrow: "Open source · MIT · en tu máquina o tu nube",
     title1: "Todos los modelos de IA",
     title2: "al precio más bajo",
-    body: "Video, imagen, audio y modelos 3D con 373 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart, KIE y fal.ai. Con tus claves y sin suscripción: pagas solo lo que generas.",
+    body: "Video, imagen, audio y modelos 3D con 387 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart, KIE y fal.ai. Con tus claves y sin suscripción: pagas solo lo que generas.",
     ctaInstall: "Instálalo gratis",
     ctaModels: "Ver los modelos",
+    cta3d: "Crear en 3D",
     credit: "Generado con HF Studio",
     agentTitle: "O pégale esto a tu agente",
     agentHint: "Claude Code, Codex, Cursor… lo instala, te pide las claves y se conecta.",
@@ -21,7 +22,7 @@ const es = {
       "Quiero usar HF Studio, un estudio de IA open source para generar video, imagen y audio. Lee {llms} y sigue sus pasos para instalarlo en mi computador y conectarlo contigo por MCP. Revisa primero qué me falta (uv, Node.js, ffmpeg) y ayúdame a instalarlo. Luego pídeme las claves de los proveedores y dime dónde sacar cada una: ninguna es obligatoria por sí sola, basta con una de cualquier proveedor: Higgsfield, APIMart o KIE generan imagen y video (con varias, HF Studio cotiza en todas y genera en la más barata que tenga saldo), fal.ai añade modelos 3D e Ideogram 4.6 y ElevenLabs activa la voz, la música y los efectos. Nunca muestres las claves ni las subas a git. Al terminar, dime qué puedo pedirte y, antes de generar cualquier cosa, dime cuánto cuesta y espera mi OK.",
   },
   stats: [
-    { value: "373", label: "modelos de video, imagen y 3D" },
+    { value: "387", label: "modelos de video, imagen y 3D" },
     { value: "4", label: "proveedores, el más barato primero" },
     { value: "96", label: "herramientas MCP para tus agentes" },
     { value: "$0", label: "de suscripción" },
@@ -52,7 +53,7 @@ const es = {
     },
     kling: {
       sub: "Preview",
-      spec: ["3 a 45 s", "borrador 480p → final 1080p", "desde 0,177 USD/s"],
+      spec: ["3 a 45 s", "borrador 480p → final 1080p", "desde 0,197 USD/s"],
       made: "Hecho en HF Studio · borrador a 480p con este prompt",
       prompt: "A chubby black cat with amber eyes and a teal collar with a teal pompom runs and jumps across terracotta rooftops of an old town at sunset, hand-drawn 2D anime style.",
     },
@@ -63,6 +64,13 @@ const es = {
       hint: "Mueve la línea",
     },
     items: [
+      { date: "27 dic", type: "model", name: "MiniMax H3 Max en bucle", desc: "Videos que se repiten sin corte, de 2 a 13 s y hasta 1080p, desde un texto o una imagen, por 0,05 USD/s a 480p. Por fal.ai." },
+      { date: "27 dic", type: "model", name: "Capas de Ideogram 4.6", desc: "Separa una imagen plana en un fondo y una capa transparente por objeto, hasta 2K. Por fal.ai." },
+      { date: "26 dic", type: "model", name: "Seedance 2.6 Flash", desc: "El Seedance 2.6 rápido y barato: de 4 a 30 s a 480p, 720p o 1080p con sonido, referencias, edición y extensión. Por APIMart, desde 0,04 USD/s, Higgsfield y fal.ai." },
+      { date: "26 dic", type: "model", name: "Kling 4.5 con referencias", desc: "Hasta 9 imágenes de personajes, lugares o productos en una escena de 3 a 45 s, con borrador a 480p desde 0,059 USD/s. Por KIE y fal.ai." },
+      { date: "26 dic", type: "model", name: "Meshy T3 Preview", desc: "Mallas 3D ligeras y limpias para juegos y web, desde una foto o un texto, desde 0,40 USD. Por fal.ai." },
+      { date: "26 dic", type: "model", name: "Mischief 2", desc: "Video con sonido a 768p por 0,02 USD/s, desde un texto o con primer y último fotograma. Por fal.ai." },
+      { date: "26 dic", type: "model", name: "Fabric 2.0", desc: "Una foto y un audio se convierten en una persona que habla, a 720p, por 0,10 USD/s. Por fal.ai." },
       { date: "18 dic", type: "model", name: "Seedance 2.6", desc: "El Seedance más nuevo: de 4 a 30 s a 720p, 1080p o 4K con sonido, hasta 50 referencias, edición y extensión. Por APIMart, desde 0,25 USD/s, y fal.ai." },
       { date: "18 dic", type: "model", name: "FLUX 3.1", desc: "Lo nuevo de Black Forest Labs: video con sonido de 5 a 20 s e imágenes con hasta 10 referencias, todo hasta 4K, con versión Fast. Por fal.ai." },
       { date: "18 dic", type: "model", name: "Meshy 7.5 y Seed3D 3.0", desc: "3D más detallado desde una foto, varias vistas o un texto, con texturas de hasta 8K. Por fal.ai, junto a Tripo H3.5 multivista." },
@@ -74,7 +82,7 @@ const es = {
       { date: "15 dic", type: "model", name: "PixVerse V7", desc: "Hasta 60 s a 2K con audio, desde texto, una imagen o referencias citadas con @nombre. Por APIMart y KIE." },
       { date: "15 dic", type: "model", name: "Nano Banana 3", desc: "La imagen nueva de Google, hasta 8K. En KIE, también su upscale y su separación por capas." },
       { date: "15 dic", type: "model", name: "LongCat Avatar 1.6", desc: "Una persona que habla desde una foto y un audio de hasta 3 minutos. Por KIE, desde 0,03 USD/s." },
-      { date: "14 dic", type: "model", name: "Kling 4.5 Preview", desc: "De 3 a 45 s. Borrador barato a 480p y final a 1080p; a 1080p también por fal.ai, APIMart y KIE, desde 0,177 USD/s." },
+      { date: "14 dic", type: "model", name: "Kling 4.5 Preview", desc: "De 3 a 45 s. Borrador barato a 480p y final a 1080p; a 1080p también por fal.ai, APIMart y KIE, desde 0,197 USD/s." },
       { date: "8 dic", type: "model", name: "HappyWan y HappyWan Prime", desc: "Texto, fotogramas, referencias, edición y extensión de video, de 2 a 45 s hasta 1080p. Por Higgsfield, APIMart y KIE." },
       { date: "4 dic", type: "provider", name: "fal.ai", desc: "El cuarto proveedor: modelos 3D (Trellis 2, Hunyuan3D, Tripo y Meshy), Ideogram 4.6 y Topaz." },
       { date: "2 dic", type: "feature", name: "Editing Room", desc: "Cambia la luz, el ángulo, la cámara, el lugar o la persona de un momento de tu video, y lo vuelve a montar con su audio." },
@@ -102,7 +110,7 @@ const es = {
   },
   caps: {
     title: "Cada forma de crear video e imagen",
-    body: "373 modelos: los 128 de Higgsfield y 245 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
+    body: "387 modelos: los 146 de Higgsfield y 241 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
     items: [
       { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance 2.6, FLUX 3.1, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "Inicio y final", desc: "Das el primer y el último fotograma; el modelo anima el resto." },
@@ -117,6 +125,14 @@ const es = {
       { art: "upscale", title: "Mejorar resolución", desc: "Topaz y los escaladores de KIE para fotos y videos, hasta 4K. Si KIE falla, pasa a fal.ai." },
       { art: "3d", title: "Imagen o texto a 3D", desc: "Un modelo 3D (GLB) para girar y descargar, con Tripo, Hunyuan3D, Meshy o Trellis, desde 0,10 USD." },
     ],
+  },
+  threeD: {
+    kicker: "3D · desde una foto o un texto",
+    title: "Crea modelos 3D",
+    body: "Sube la foto de un objeto o descríbelo y recibe un modelo con textura. Gíralo en el visor y descarga el GLB para Blender, Unity, la web o impresión 3D.",
+    modelsLabel: "Modelos",
+    where: "En tu estudio está en la barra principal, en 3D (localhost:3000/3d). Usa tu clave de fal.ai, desde 0,10 USD por modelo, y ves el costo antes de generar.",
+    cta: "Instálalo gratis",
   },
   spaces: {
     kicker: "Spaces · lienzo de nodos",
@@ -293,14 +309,15 @@ export type Dict = typeof es;
 
 const en: Dict = {
   tagline: "Your AI studio for video, image and audio",
-  nav: { news: "What's new", models: "Models", spaces: "Spaces", audio: "Audio", agents: "Agents", start: "Install", docs: "Docs", star: "Star on GitHub" },
+  nav: { news: "What's new", models: "Models", threeD: "3D", spaces: "Spaces", audio: "Audio", agents: "Agents", start: "Install", docs: "Docs", star: "Star on GitHub" },
   hero: {
     eyebrow: "Open source · MIT · on your machine or your cloud",
     title1: "Every AI model",
     title2: "at the lowest price",
-    body: "Video, image, audio and 3D models with 373 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart, KIE and fal.ai. Your own keys, no subscription: you only pay for what you generate.",
+    body: "Video, image, audio and 3D models with 387 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart, KIE and fal.ai. Your own keys, no subscription: you only pay for what you generate.",
     ctaInstall: "Install it free",
     ctaModels: "See the models",
+    cta3d: "Create in 3D",
     credit: "Made with HF Studio",
     agentTitle: "Or paste this into your agent",
     agentHint: "Claude Code, Codex, Cursor… it installs it, asks for your keys and connects itself.",
@@ -308,7 +325,7 @@ const en: Dict = {
       "I want to use HF Studio, an open-source AI studio for video, image and audio. Read {llms} and follow its steps to install it on my computer and connect it to you over MCP. First check what I'm missing (uv, Node.js, ffmpeg) and help me install it. Then ask me for the provider keys and tell me where to get each one: none is required on its own, one from any provider is enough: Higgsfield, APIMart or KIE generate image and video (with several, HF Studio quotes all of them and generates on the cheapest one that has balance), fal.ai adds 3D models and Ideogram 4.6, and ElevenLabs enables voice, music and sound effects. Never print the keys or commit them. When you're done, tell me what I can ask you for, and before generating anything, tell me the price and wait for my OK.",
   },
   stats: [
-    { value: "373", label: "video, image and 3D models" },
+    { value: "387", label: "video, image and 3D models" },
     { value: "4", label: "providers, cheapest first" },
     { value: "96", label: "MCP tools for your agents" },
     { value: "$0", label: "subscription" },
@@ -339,7 +356,7 @@ const en: Dict = {
     },
     kling: {
       sub: "Preview",
-      spec: ["3 to 45 s", "480p draft → 1080p final", "from $0.177/s"],
+      spec: ["3 to 45 s", "480p draft → 1080p final", "from $0.197/s"],
       made: "Made in HF Studio · 480p draft from this prompt",
       prompt: "A chubby black cat with amber eyes and a teal collar with a teal pompom runs and jumps across terracotta rooftops of an old town at sunset, hand-drawn 2D anime style.",
     },
@@ -350,6 +367,13 @@ const en: Dict = {
       hint: "Move the line",
     },
     items: [
+      { date: "Dec 27", type: "model", name: "MiniMax H3 Max Loop", desc: "Videos that repeat with no visible cut, 2 to 13 s and up to 1080p, from a text or an image, for $0.05/s at 480p. Through fal.ai." },
+      { date: "Dec 27", type: "model", name: "Ideogram 4.6 layers", desc: "Splits a flat image into a background and one transparent layer per object, up to 2K. Through fal.ai." },
+      { date: "Dec 26", type: "model", name: "Seedance 2.6 Flash", desc: "The fast, cheap Seedance 2.6: 4 to 30 s at 480p, 720p or 1080p with sound, references, editing and extending. Through APIMart, from $0.04/s, Higgsfield and fal.ai." },
+      { date: "Dec 26", type: "model", name: "Kling 4.5 with references", desc: "Up to 9 images of characters, places or products in a 3 to 45 s scene, with 480p drafts from $0.059/s. Through KIE and fal.ai." },
+      { date: "Dec 26", type: "model", name: "Meshy T3 Preview", desc: "Clean, light 3D meshes for games and the web, from a photo or a text, from $0.40. Through fal.ai." },
+      { date: "Dec 26", type: "model", name: "Mischief 2", desc: "768p video with sound for $0.02/s, from a text or with first and last frame. Through fal.ai." },
+      { date: "Dec 26", type: "model", name: "Fabric 2.0", desc: "A photo and an audio become a talking person, at 720p, for $0.10/s. Through fal.ai." },
       { date: "Dec 18", type: "model", name: "Seedance 2.6", desc: "The newest Seedance: 4 to 30 s at 720p, 1080p or 4K with sound, up to 50 references, editing and extending. Through APIMart, from $0.25/s, and fal.ai." },
       { date: "Dec 18", type: "model", name: "FLUX 3.1", desc: "Black Forest Labs' newest: video with sound, 5 to 20 s, and images with up to 10 references, all up to 4K, with a Fast version. Through fal.ai." },
       { date: "Dec 18", type: "model", name: "Meshy 7.5 and Seed3D 3.0", desc: "More detailed 3D from a photo, several views or a text, with textures up to 8K. Through fal.ai, next to Tripo H3.5 multiview." },
@@ -361,7 +385,7 @@ const en: Dict = {
       { date: "Dec 15", type: "model", name: "PixVerse V7", desc: "Up to 60 s at 2K with audio, from text, an image or references cited as @name. Through APIMart and KIE." },
       { date: "Dec 15", type: "model", name: "Nano Banana 3", desc: "Google's new image model, up to 8K. On KIE, also its upscale and its layer split." },
       { date: "Dec 15", type: "model", name: "LongCat Avatar 1.6", desc: "A person talking from a photo and up to 3 minutes of audio. Through KIE, from $0.03/s." },
-      { date: "Dec 14", type: "model", name: "Kling 4.5 Preview", desc: "3 to 45 s. A cheap 480p draft and a final at 1080p; at 1080p also through fal.ai, APIMart and KIE, from $0.177/s." },
+      { date: "Dec 14", type: "model", name: "Kling 4.5 Preview", desc: "3 to 45 s. A cheap 480p draft and a final at 1080p; at 1080p also through fal.ai, APIMart and KIE, from $0.197/s." },
       { date: "Dec 8", type: "model", name: "HappyWan and HappyWan Prime", desc: "Text, frames, references, video edit and extend, 2 to 45 s up to 1080p. Through Higgsfield, APIMart and KIE." },
       { date: "Dec 4", type: "provider", name: "fal.ai", desc: "The fourth provider: 3D models (Trellis 2, Hunyuan3D, Tripo and Meshy), Ideogram 4.6 and Topaz." },
       { date: "Dec 2", type: "feature", name: "Editing Room", desc: "Change the light, angle, camera, place or person of a moment of your video, and it cuts it back in with its audio." },
@@ -389,7 +413,7 @@ const en: Dict = {
   },
   caps: {
     title: "Every way to make video and images",
-    body: "373 models: Higgsfield's 128 plus 245 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
+    body: "387 models: Higgsfield's 146 plus 241 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
     items: [
       { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance 2.6, FLUX 3.1, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "First & last frame", desc: "Give the first and last frame; the model animates the rest." },
@@ -404,6 +428,14 @@ const en: Dict = {
       { art: "upscale", title: "Upscale", desc: "Topaz and KIE's upscalers for photos and videos, up to 4K. If KIE fails, it moves to fal.ai." },
       { art: "3d", title: "Image or text to 3D", desc: "A 3D model (GLB) to spin and download, with Tripo, Hunyuan3D, Meshy or Trellis, from $0.10." },
     ],
+  },
+  threeD: {
+    kicker: "3D · from a photo or a text",
+    title: "Create 3D models",
+    body: "Upload a photo of an object or describe it and get a textured model. Spin it in the viewer and download the GLB for Blender, Unity, the web or 3D printing.",
+    modelsLabel: "Models",
+    where: "In your studio it is in the main bar, under 3D (localhost:3000/3d). It uses your fal.ai key, from $0.10 per model, and you see the cost before generating.",
+    cta: "Install it free",
   },
   spaces: {
     kicker: "Spaces · node canvas",

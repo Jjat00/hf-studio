@@ -1,4 +1,4 @@
-"""MiniMax en las tiendas: Hailuo 02, Hailuo 2.3 Fast y Pro, y H3 Max. Higgsfield solo tiene H3 y Hailuo 2.3 Standard
+"""MiniMax en las tiendas: Hailuo 02, Hailuo 2.3 Fast y Pro, H3 Max y sus bucles. Higgsfield solo tiene H3 y Hailuo 2.3 Standard
 (rutas en `providers/*_routes.py`).
 
 Fuentes (revisadas el 2026-10-17):
@@ -17,6 +17,10 @@ Fuentes (revisadas el 2026-10-17):
   (https://docs.apimart.ai/en/api-reference/videos/minimax-hailuo/generation.md documenta 5 o 10 s, y 1080p solo
   5 s, frente a los 6 o 10 s del modelo en KIE: un mismo pedido no daría el mismo video), `MiniMax-H3-Context-IR` (devuelve texto, no un video) y `MiniMax-H3-Regeneration` (solo acepta el
   `task_id` de una tarea H3 768P de la misma cuenta de APIMart).
+- fal.ai `minimax/h3-max/{text,image}-to-video/loop` (revisado el 2026-12-27, el `llms.txt` de cada página): H3 Max en bucle
+  perfecto, el último fotograma enlaza con el primero. `duration` 2.125 a 12.75 s en saltos de 2.125, 480P/768P/1080P,
+  `aspect_ratio` (solo texto; con imagen, el encuadre es el de la imagen) y `seed`. La página no menciona audio.
+  Por segundo: 0,05 / 0,08 / 0,16 USD (la rebaja del 35 % acabó el 31 de octubre). La API de precios da la tarifa de 480P.
 """
 
 from __future__ import annotations
@@ -139,7 +143,56 @@ def _models() -> list[dict[str, Any]]:
     return found
 
 
-MODELS = _models()
+LOOP_T2V, LOOP_I2V = "minimax/h3-max-loop/text-to-video", "minimax/h3-max-loop/image-to-video"
+LOOP_ENDPOINTS = {
+    LOOP_T2V: "minimax/h3-max/text-to-video/loop",
+    LOOP_I2V: "minimax/h3-max/image-to-video/loop",
+}
+LOOP_USD = {"480p": 0.05, "768p": 0.08, "1080p": 0.16}
+LOOP_SECONDS = [2.125, 4.25, 6.375, 8.5, 10.625, 12.75]
+
+
+def _loop_models() -> list[dict[str, Any]]:
+    common = {
+        "duration": {
+            "type": "number",
+            "enum": LOOP_SECONDS,
+            "default": 8.5,
+            "description": "Loop length in seconds.",
+        },
+        "resolution": choice(["480p", "768p", "1080p"], "768p", "Output resolution."),
+        "enable_prompt_expansion": {
+            "type": "boolean",
+            "default": True,
+            "description": "Rewrite the prompt first.",
+        },
+        "seed": {"type": "integer", "description": "Fixed seed for repeatable results."},
+    }
+    entries = (
+        (LOOP_T2V, "Text to video", ["text-to-video"], {
+            "prompt": prompt(7000, "One subject repeating a motion, with a still or steadily tracking camera, loops best."),
+            "aspect_ratio": choice(H3_RATIOS, "16:9", "Output aspect ratio."),
+        }),
+        (LOOP_I2V, "Image to video", ["image-to-video"], {
+            "prompt": prompt(7000, "The motion to loop; continuing what the image already shows loops best."),
+            "image_url": url("First and last frame of the loop; the video keeps its aspect ratio."),
+        }),
+    )  # fmt: skip
+    return [
+        model(
+            mid, name="MiniMax H3 Max Loop", workflow=workflow, family="minimax-h3-max-loop", output="video",
+            capabilities=caps, properties={**fields, **common},
+            required=["prompt", *(["image_url"] if "image_url" in fields else [])],
+            docs_url=f"https://fal.ai/models/{LOOP_ENDPOINTS[mid]}",
+            summary=f"{workflow} that repeats with no visible cut, with MiniMax H3 Max through fal.ai.",
+            notes=["Runs on fal.ai only. The last frame flows into the first: made for backgrounds and ambient videos.",
+                   "Per second: $0.05 at 480p, $0.08 at 768p and $0.16 at 1080p."],
+        )
+        for mid, workflow, caps, fields in entries
+    ]  # fmt: skip
+
+
+MODELS = [*_models(), *_loop_models()]
 
 
 def _upper(value: str) -> str:
@@ -256,6 +309,28 @@ def apimart() -> dict[str, Route]:
              build=_h3_build("reference-to-video"), **common),
         _h3_price,
     )  # fmt: skip
+    return routes
+
+
+def _loop_price(i: dict, hints: dict, prices: dict) -> float | None:
+    endpoint = LOOP_ENDPOINTS[LOOP_I2V if i.get("image_url") else LOOP_T2V]
+    unit = prices.get(endpoint)
+    if unit is None or abs(unit - LOOP_USD["480p"]) >= 0.0005:
+        return None  # fal cambió la tarifa: no se adivina la de cada resolución
+    return round(LOOP_USD[i.get("resolution", "768p")] * float(i.get("duration", 8.5)), 4)
+
+
+def fal() -> dict[str, Route]:
+    p = "fal"
+    routes: dict[str, Route] = {}
+    for mid, endpoint in LOOP_ENDPOINTS.items():
+        spec = Spec(
+            p, endpoint, keep=("prompt", "image_url", "duration", "aspect_ratio", "seed"),
+            convert={"resolution": _upper, "enable_prompt_expansion": lambda on: "balanced" if on else "disabled"},
+            rename={"enable_prompt_expansion": "prompt_expansion_mode"},
+            allowed={"duration": LOOP_SECONDS},
+        )  # fmt: skip
+        routes[mid] = Route(p, endpoint, spec, _loop_price)
     return routes
 
 

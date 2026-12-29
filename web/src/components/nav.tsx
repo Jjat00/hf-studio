@@ -28,6 +28,7 @@ const PRIMARY: Item[] = [
   { href: "/", label: "explore", match: (p) => p === "/" },
   { href: "/image", label: "image", mega: "image", match: (p) => p.startsWith("/image") },
   { href: "/video", label: "video", mega: "video", match: (p, q) => p.startsWith("/video") && tabIs(q, null, "create", "edit", "motion") },
+  { href: "/3d", label: "threeD", match: (p) => p.startsWith("/3d") },
   { href: "/audio", label: "audio", mega: "audio", match: (p) => ["/audio", "/voice", "/voices", "/sounds"].some((r) => p === r || p.startsWith(r + "/")) },
   { href: "/mcp", label: "mcp", match: (p) => p.startsWith("/mcp") },
   { href: "/supercomputer", label: "agentic", mega: "agentic", match: (p) => ["/supercomputer", "/skills", "/katana", "/spaces", "/flows"].some((r) => p.startsWith(r)) },

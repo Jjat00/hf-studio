@@ -1,4 +1,5 @@
-"""PixVerse V7 en las tiendas: texto a video, imagen a video y referencias (Fusion). Higgsfield no lo vende.
+"""PixVerse V7 en las tiendas: texto a video, imagen a video y referencias (Fusion). Higgsfield vende los dos
+primeros, más caros.
 
 Modelo nuevo, no un canal de V6: 3 a 60 s, hasta 2K y referencias de imagen, video y audio citadas con `@nombre`.
 Ambas tiendas lo estrenaron en diciembre de 2026 y cobran por segundo de salida según la resolución, con o sin
@@ -21,6 +22,9 @@ Fuentes (revisadas el 2026-12-15):
   `generate_audio_switch` (encendido por defecto), prompt hasta 20 000 caracteres. Precio por segundo sin recargo
   por audio: `pixverse-v7, text to video, 720p` (y `image to video`, `reference to video`). En referencias KIE cobra
   la salida más la suma de los videos de referencia (redondeada hacia arriba), hasta 90 s.
+- Higgsfield (revisado el 2026-12-26), mismos ids `pixverse/v7/text-to-video` e `image-to-video` (sin referencias):
+  los mismos campos, con «2K» en mayúscula y `prompt` obligatorio también con imagen. `/estimate`: 0,078125 / 0,15625 /
+  0,296875 / 0,53125 USD por segundo de salida a 480p / 720p / 1080p / 2K, con audio incluido.
 
 Esquema: la intersección. Imágenes de hasta 10 MB y 4096 px (APIMart; KIE admite 20 MB y 10 000 px en imagen a
 video). Las referencias se nombran solas por orden (`image1`, `video1`, `audio1`…) para citarlas en el prompt.
@@ -56,7 +60,7 @@ def _models() -> list[dict[str, Any]]:
                            "description": "Generate native audio synced to the picture (same price as silent)."},
     }  # fmt: skip
     base_notes = [
-        "PixVerse V7. Not sold by Higgsfield: APIMart or KIE.",
+        "PixVerse V7 through APIMart (cheapest) or KIE; Higgsfield also sells text and image to video, at a higher price.",
         "Billed per second of output by resolution; audio costs nothing extra.",
     ]
     t2v = model(
@@ -150,6 +154,24 @@ def _billed_seconds(i: dict, hints: dict) -> float | None:
     if seconds is None:
         return None
     return min(i.get("duration", 5) + math.ceil(seconds), 90)
+
+
+# --- Higgsfield -------------------------------------------------------------------------------------
+
+
+def _with_prompt(source: dict, out: dict) -> dict:
+    if not str(source.get("prompt") or "").strip():
+        raise unsupported("higgsfield", "Higgsfield needs a prompt for PixVerse V7")
+    return out
+
+
+def higgsfield() -> dict[str, Route]:
+    p = "higgsfield"
+    keep = ("prompt", "duration", "aspect_ratio", "generate_audio", "image_url")
+    size = {"resolution": lambda v: v.replace("k", "K")}
+    return {
+        mid: Route(p, mid, Spec(p, mid, keep=keep, convert=size, build=_with_prompt)) for mid in (T2V, I2V)
+    }
 
 
 # --- APIMart ----------------------------------------------------------------------------------------

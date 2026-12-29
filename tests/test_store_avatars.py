@@ -38,7 +38,8 @@ def refused(model_id: str, **extra) -> None:
 
 
 def test_models_are_in_the_catalog_on_kie():
-    assert {m["id"] for m in a.MODELS} == set(ROUTES) == {INFINITE, OMNI, a.OMNIHUMAN2, a.LONGCAT}
+    assert {m["id"] for m in a.MODELS} == set(ROUTES) | {a.FABRIC}  # Fabric es de fal.ai
+    assert set(ROUTES) == {INFINITE, OMNI, a.OMNIHUMAN2, a.LONGCAT}
     for model_id in ROUTES:
         model = get_catalog().get(model_id)
         assert model["store"] is True and "audio-input" in model["capabilities"]

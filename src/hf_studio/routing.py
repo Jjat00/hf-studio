@@ -34,7 +34,7 @@ from .space_tools import (
     TOOL_PROVIDER,
     is_tool,
 )
-from .store import kling_45, seedance_draft
+from .store import higgsfield_routes, kling_45, seedance_draft
 from .store.seedance_draft import FINAL_ID as DRAFT_FINAL
 
 # Modelos finales de un borrador y el nombre de su familia.
@@ -288,6 +288,8 @@ class Router:
                 return await self._higgsfield_draft(provider, model, arguments, hints, excluded, route)
             if model["id"] == kling_45.FINAL_ID:
                 return self._higgsfield_kling_final(provider, hints, route)
+            if model["id"] in higgsfield_routes():
+                return await self._higgsfield_store(provider, model, arguments, hints, excluded, route)
             if model.get("store"):
                 # Modelo que solo venden las tiendas (`store/`): Higgsfield no lo tiene.
                 excluded.append(
@@ -330,6 +332,33 @@ class Router:
             if option is not None:
                 options.append(option)
         return options
+
+    async def _higgsfield_store(
+        self, provider: Provider, model: dict, arguments: dict, hints: dict, excluded: list, route: str | None
+    ) -> list[Option]:
+        """Un modelo de `store/` que Higgsfield también vende, con su id y su entrada allí (`higgsfield()`)."""
+        target = higgsfield_routes()[model["id"]]
+        if route is not None and route != target.model:
+            return []
+        info = {"provider": provider.name, "title": provider.title, "model": target.model}
+        filled, _ = fill_placeholders(model["input_schema"], arguments)
+        try:
+            complete = with_defaults(model["input_schema"], filled)
+            body = target.translate(complete, frozenset(arguments))
+            if target.check:
+                target.check(complete, hints)
+        except ProviderError as exc:
+            excluded.append({**info, "reason": exc.message})
+            return []
+        priced = await quote(provider, self.catalog, model, arguments, hints, (target.model, body))
+        if priced["kind"] == "unavailable" and priced.get("errors"):
+            excluded.append({**info, "reason": priced["basis"]})
+            return []
+        return [Option(
+            provider.name, provider.title, target.model, body, priced["usd"], priced["kind"], priced["basis"],
+            notes=list(target.notes), credits=priced.get("credits"), discount_pct=priced.get("discount_pct"),
+            missing=priced.get("missing") or [], description=priced.get("description"),
+        )]  # fmt: skip
 
     async def _higgsfield_draft(
         self, provider: Provider, model: dict, arguments: dict, hints: dict, excluded: list, route: str | None

@@ -209,6 +209,34 @@ def approximate(
     if m := re.search(r"USD (\d+(?:\.\d+)?)/sec\b", text):
         return {"usd": seconds * float(m.group(1)), "basis": f"{seconds:g}s × ${m.group(1)}/s", "missing": []}
 
+    # A0b) Seedance 2.6 y 2.6 Flash (2026-12-26): «Base rates per second in USD. 720p $0.2647, 1080p $0.6518, 4K
+    # $1.1052. The selected rate applies to each second of generated video.» Con referencias, dos listas («Without a
+    # video reference, … With a video reference, …»). Solo se cobra la salida: al editar, «The source duration is rounded
+    # up to whole seconds»; al extender, «Only the added seconds are billed».
+    # A0c) PixVerse V7 (2026-12-26): «Rates per second of output video are $0.078125 at 480p, … and $0.53125 at 2K».
+    base = re.search(r"Base rates per second in USD\. (.*?\d)\. (?:The |Only )", text)
+    output = re.search(r"Rates per second of output video are (.*?\d[pK])\. ", text)
+    if base or output:
+        if output:
+            rates = {r.lower(): float(v) for v, r in re.findall(MONEY + r" at (\d+[pK])", output.group(1))}
+        else:
+            listed = base.group(1)
+            if split := re.search(r"Without a video reference, (.*?)\. With a video reference, (.*)", listed):
+                listed = split.group(2 if has_video_input else 1)
+            rates = {r.lower(): float(v) for r, v in re.findall(r"(\d+[pK]) " + MONEY, listed)}
+        if res not in rates:
+            return {"usd": None, "basis": f"no published rate for {res}", "missing": []}
+        if output_follows_input:
+            if input_secs is None:
+                return {"usd": None, "basis": f"${rates[res]:g}/s of input video at {res}",
+                        "missing": ["input video duration"]}  # fmt: skip
+            seconds = float(math.ceil(float(input_secs)))
+        return {
+            "usd": seconds * rates[res],
+            "basis": f"{seconds:g}s × ${rates[res]:g}/s at {res}",
+            "missing": [],
+        }
+
     # A) Por segundo generado según resolución.
     if m := re.search(r"per generated second by resolution: (.*?)\. ", text):
         rates = dict(re.findall(r"(\d+p) " + MONEY, m.group(1)))
@@ -632,8 +660,11 @@ def normalize(
     }
 
 
-async def quote(hf, catalog, model: dict, args: dict, hints: dict) -> dict:
-    """Cotiza una entrada (con medios de ejemplo si faltan). Lanza HiggsfieldError solo si es de credenciales."""
+async def quote(
+    hf, catalog, model: dict, args: dict, hints: dict, target: tuple[str, dict] | None = None
+) -> dict:
+    """Cotiza una entrada (con medios de ejemplo si faltan). Lanza HiggsfieldError solo si es de credenciales.
+    `target`: (id, entrada) en Higgsfield de un modelo de `store/` que allí tiene otra forma."""
     from .higgsfield import HiggsfieldError
 
     filled, placeholders = fill_placeholders(model["input_schema"], args)
@@ -643,7 +674,7 @@ async def quote(hf, catalog, model: dict, args: dict, hints: dict) -> dict:
                 "basis": "Invalid input: " + "; ".join(f"{e['path']}: {e['message']}" for e in errors[:3]),
                 "missing": [], "description": None, "errors": errors}  # fmt: skip
     try:
-        raw = await hf.estimate(model["id"], filled)
+        raw = await hf.estimate(*(target or (model["id"], filled)))
     except HiggsfieldError as exc:
         if exc.kind == "auth":
             raise

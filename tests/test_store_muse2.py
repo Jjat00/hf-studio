@@ -1,4 +1,4 @@
-"""Muse Image 2 y Muse Video 2 de Meta en APIMart, KIE y fal.ai (`store/muse2.py`). Sin gastar créditos."""
+"""Muse Image 2 y Muse Video 2 de Meta en APIMart, KIE, Higgsfield y fal.ai (`store/muse2.py`). Sin gastar créditos."""
 
 from __future__ import annotations
 
@@ -8,8 +8,10 @@ from hf_studio import store
 from hf_studio.catalog import get_catalog
 from hf_studio.providers import ProviderError
 from hf_studio.providers.apimart import APIMartProvider
+from hf_studio.providers.routes import with_defaults
 from hf_studio.store import muse2 as m
 from tests.test_routes import _prices, route_of, sample
+from tests.test_routing import env, tick  # noqa: F401  (fixture)
 
 IMG, VID = "https://cdn.test/a.png", "https://cdn.test/a.mp4"
 APIMART, FAL = _prices("apimart"), _prices("fal")
@@ -30,12 +32,9 @@ def test_models_routes_and_old_ids():
     assert ids == {m.T2I, m.EDIT, m.T2V, m.I2V, m.R2V, m.V2V, m.CONTINUE}
     assert set(m.apimart()) == {m.T2I, m.EDIT, m.T2V, m.I2V, m.R2V}
     assert set(m.fal()) == ids
-    assert set(m.kie()) == ids - {
-        m.T2I,
-        m.EDIT,
-        m.I2V,
-    }  # KIE no vende la imagen ni tiene primer fotograma exacto
-    assert all(store.models()[i]["store"] for i in ids)
+    # Ni KIE ni Higgsfield tienen un primer fotograma exacto.
+    assert set(m.kie()) == set(m.higgsfield()) == ids - {m.I2V}
+    assert [i for i in ids if store.models()[i]["store"]] == [m.I2V]  # el único que Higgsfield no vende
     assert APIMartProvider._submit_path("muse-image-2-ext") == "/v1/images/generations"
     assert APIMartProvider._submit_path("muse-video-2-ext") == "/v1/videos/generations"
     # Los ids de Muse 1 (APIMart los sirve ya con Muse 2) siguen funcionando
@@ -115,3 +114,62 @@ def test_warns_when_the_uploaded_references_weigh_more_than_11_mb():
         route.check(sample(mid), {"input_image_bytes": 11 * 1024 * 1024})
         with pytest.raises(ProviderError, match="11 MB"):
             route.check(sample(mid), {"input_image_bytes": 28 * 1024 * 1024})
+
+
+def _translate(routes: dict, mid: str, **extra) -> dict:
+    asked = {"prompt": "a fox", **extra}
+    return routes[mid].translate(
+        with_defaults(get_catalog().get(mid)["input_schema"], asked), frozenset(asked)
+    )
+
+
+def test_kie_images():
+    routes = m.kie()
+    images = ["https://cdn.test/a.png"]
+    assert _translate(routes, m.EDIT, image_urls=images, resolution="2K") == {
+        "prompt": "a fox", "images": images, "aspect_ratio": "auto", "resolution": "2K",
+    }  # fmt: skip
+    assert routes[m.T2I].price({"resolution": "2K"}, {}, _prices("kie")) == 0.005
+    with pytest.raises(ProviderError, match="one Muse image"):  # sin campo `n`: 422
+        _translate(routes, m.T2I, num_images=2)
+
+
+def test_higgsfield_ids_and_bodies():
+    routes = m.higgsfield()
+    videos = ["https://cdn.test/a.mp4"]
+    assert routes[m.T2I].model == "meta/muse-image-2.0/text-to-image"
+    assert _translate(routes, m.T2I, resolution="2K") == {
+        "prompt": "a fox",
+        "aspect_ratio": "1:1",
+        "resolution": "2k",
+    }
+    assert routes[m.V2V].model == "meta/muse-video-2.0/reference-to-video"
+    assert _translate(routes, m.V2V, video_urls=videos, aspect_ratio="9:16") == {
+        "prompt": "a fox", "duration": 5, "video_urls": videos, "aspect_ratio": "9:16", "resolution": "720p",
+    }  # fmt: skip
+    with pytest.raises(ProviderError):  # Higgsfield no acepta «auto»
+        _translate(routes, m.V2V, video_urls=videos)
+    # Al continuar, la salida siempre sigue al video de origen.
+    assert _translate(routes, m.CONTINUE, video_url=videos[0]) == {
+        "prompt": "a fox", "duration": 5, "video_url": videos[0], "resolution": "720p",
+    }  # fmt: skip
+    with pytest.raises(ProviderError):
+        _translate(routes, m.CONTINUE, video_url=videos[0], aspect_ratio="1:1")
+    with pytest.raises(ProviderError):
+        routes[m.CONTINUE].check({}, {"input_video_seconds": 31})
+
+
+async def test_higgsfield_wins_when_continuing_with_auto(env):  # noqa: F811
+    app, http, fakes = env
+    fakes.hf_usd = "0.200"
+    asked = {"prompt": "x", "video_url": "https://cdn.test/a.mp4"}
+    quote = (await http.post("/v1/estimate", json={
+        "model": m.CONTINUE, "input": asked, "hints": {"input_video_seconds": 10},
+    })).json()  # fmt: skip
+    assert (quote["provider"], quote["usd"], quote["options"][0]["model"]) == (
+        "higgsfield", 0.2, "meta/muse-video-2.0/extend",
+    )  # fmt: skip
+    await http.post("/v1/generations", json={"model": m.CONTINUE, "input": asked, "max_usd": 1,
+                                             "hints": {"input_video_seconds": 10}})  # fmt: skip
+    await tick(app)
+    assert fakes.sent["higgsfield"] == [{**asked, "duration": 5, "resolution": "720p"}]
