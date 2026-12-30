@@ -14,7 +14,7 @@ owner's credits.
    format `KEY_ID:KEY_SECRET`, from https://console.higgsfield.ai), `APIMART_API_KEY` or `KIE_API_KEY` generate
    images and video (with several, each generation goes to the cheapest; `uv run hf-studio providers` shows them);
    `FAL_KEY` (fal.ai) adds 3D models (GLB from an image or a text), Ideogram 4.6, FLUX 3.1, Seedance 2.6, Kling 4.5
-   Preview, Meta's Muse 2, Mischief 2, Fabric 2.0 and seamless loops with MiniMax H3 Max;
+   Preview, Meta's Muse 2, Mischief 2, Fabric 2.0, Qwen Image 3.5 and seamless loops with MiniMax H3 Max;
    `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart, KIE or
    fal.ai that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
    Spaces. **Ask the user which keys they have; never invent, print or commit them.** They go in `.env` (created
@@ -73,6 +73,11 @@ owner's credits.
   up to 9 images cited as `@Image1`, on KIE and fal.ai): `resolution: 480p` makes a draft (Higgsfield or KIE);
   `kling-video/v4.5-preview/finalize-draft` with `draft_generation_id` renders it at 1080p on the provider that made it
   (within 7 days on Higgsfield, 14 on KIE).
+- MAGI-2.5 (`sand/magi-2.5/{text-to-video,image-to-video,reference-to-video}`) and Bach 1.0 Pro
+  (`bach/1.0-pro/{film,ads}/{text-to-video,image-to-video,reference-to-video,video-edit}`, up to 4K) run on APIMart and also
+  charge the seconds of reference video; a Bach edit charges twice the source's length.
+- Midjourney V9 is `midjourney/imagine/text-to-image` with `version: "9"` (the default is still 7): no `relax` speed, and `hd` and
+  `thinking` cost more.
 - MiniMax H3 Max Loop (`minimax/h3-max-loop/{text-to-video,image-to-video}`, on fal.ai): seamless loops of 2 to 13 s for
   backgrounds and ambient videos; `duration` takes only 2.125, 4.25, 6.375, 8.5, 10.625 or 12.75.
 - Genjutsu Restyle (`higgsfield/genjutsu/restyle/v1.0`) restyles a video and keeps its motion and audio: pick the

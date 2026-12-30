@@ -369,7 +369,7 @@ def test_format_prompts_and_research_budget():
 
 def _sse(content_blocks: list[dict], stop: str, searches: int) -> bytes:
     events = [("message_start", {"type": "message_start", "message": {
-        "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [],
+        "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [],
         "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 3000, "output_tokens": 1}}})]  # fmt: skip
     for i, block in enumerate(content_blocks):
         if block["type"] == "tool_use":

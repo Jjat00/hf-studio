@@ -11,7 +11,7 @@ const es = {
     eyebrow: "Open source · MIT · en tu máquina o tu nube",
     title1: "Todos los modelos de IA",
     title2: "al precio más bajo",
-    body: "Video, imagen, audio y modelos 3D con 387 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart, KIE y fal.ai. Con tus claves y sin suscripción: pagas solo lo que generas.",
+    body: "Video, imagen, audio y modelos 3D con 402 modelos, desde una interfaz web o desde tus agentes por MCP. Cada generación sale por el proveedor más barato entre Higgsfield, APIMart, KIE y fal.ai. Con tus claves y sin suscripción: pagas solo lo que generas.",
     ctaInstall: "Instálalo gratis",
     ctaModels: "Ver los modelos",
     cta3d: "Crear en 3D",
@@ -22,7 +22,7 @@ const es = {
       "Quiero usar HF Studio, un estudio de IA open source para generar video, imagen y audio. Lee {llms} y sigue sus pasos para instalarlo en mi computador y conectarlo contigo por MCP. Revisa primero qué me falta (uv, Node.js, ffmpeg) y ayúdame a instalarlo. Luego pídeme las claves de los proveedores y dime dónde sacar cada una: ninguna es obligatoria por sí sola, basta con una de cualquier proveedor: Higgsfield, APIMart o KIE generan imagen y video (con varias, HF Studio cotiza en todas y genera en la más barata que tenga saldo), fal.ai añade modelos 3D e Ideogram 4.6 y ElevenLabs activa la voz, la música y los efectos. Nunca muestres las claves ni las subas a git. Al terminar, dime qué puedo pedirte y, antes de generar cualquier cosa, dime cuánto cuesta y espera mi OK.",
   },
   stats: [
-    { value: "387", label: "modelos de video, imagen y 3D" },
+    { value: "402", label: "modelos de video, imagen y 3D" },
     { value: "4", label: "proveedores, el más barato primero" },
     { value: "96", label: "herramientas MCP para tus agentes" },
     { value: "$0", label: "de suscripción" },
@@ -64,6 +64,12 @@ const es = {
       hint: "Mueve la línea",
     },
     items: [
+      { date: "30 dic", type: "model", name: "MAGI-2.5", desc: "Lo nuevo de Sand AI: de 4 a 30 s a 1080p con sonido, desde un texto, fotogramas o hasta 50 imágenes, 10 videos y 10 audios. Por APIMart, a 0,08 USD/s." },
+      { date: "30 dic", type: "model", name: "Bach 1.0 Pro", desc: "Dos modelos de video, Film para cine y Ads para publicidad: hasta 4K con sonido, referencias y edición. Por APIMart, desde 0,024 USD/s." },
+      { date: "30 dic", type: "model", name: "Midjourney V9", desc: "La versión nueva de Midjourney, con HD nativo y un modo que razona las escenas complejas. Cuatro imágenes desde 0,05 USD, por APIMart." },
+      { date: "30 dic", type: "model", name: "Qwen Image 3.5", desc: "Imágenes con texto nítido, fondo transparente y edición con hasta 10 referencias, desde 0,012 USD. Por fal.ai." },
+      { date: "30 dic", type: "model", name: "HY Image 3.5", desc: "La versión final del modelo de Tencent: hasta 4K, fondo transparente y recorte del sujeto de una foto, desde 0,024 USD. Por APIMart." },
+      { date: "30 dic", type: "feature", name: "Claude Opus 5.6", desc: "El chat, el Assistant de Spaces y los guiones usan Claude Opus 5.6. También puedes elegir Sonnet 5.6 o Haiku 5.5." },
       { date: "27 dic", type: "model", name: "MiniMax H3 Max en bucle", desc: "Videos que se repiten sin corte, de 2 a 13 s y hasta 1080p, desde un texto o una imagen, por 0,05 USD/s a 480p. Por fal.ai." },
       { date: "27 dic", type: "model", name: "Capas de Ideogram 4.6", desc: "Separa una imagen plana en un fondo y una capa transparente por objeto, hasta 2K. Por fal.ai." },
       { date: "26 dic", type: "model", name: "Seedance 2.6 Flash", desc: "El Seedance 2.6 rápido y barato: de 4 a 30 s a 480p, 720p o 1080p con sonido, referencias, edición y extensión. Por APIMart, desde 0,04 USD/s, Higgsfield y fal.ai." },
@@ -110,7 +116,7 @@ const es = {
   },
   caps: {
     title: "Cada forma de crear video e imagen",
-    body: "387 modelos: los 146 de Higgsfield y 241 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
+    body: "402 modelos: los 146 de Higgsfield y 256 que solo venden APIMart, KIE y fal.ai (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, modelos 3D…), con su esquema completo y buscables por lo que hacen y no por la marca. El formulario sale del esquema de cada modelo.",
     items: [
       { art: "text-to-video", title: "Texto a video", desc: "Veo 3.1, Seedance 2.6, FLUX 3.1, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "Inicio y final", desc: "Das el primer y el último fotograma; el modelo anima el resto." },
@@ -314,7 +320,7 @@ const en: Dict = {
     eyebrow: "Open source · MIT · on your machine or your cloud",
     title1: "Every AI model",
     title2: "at the lowest price",
-    body: "Video, image, audio and 3D models with 387 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart, KIE and fal.ai. Your own keys, no subscription: you only pay for what you generate.",
+    body: "Video, image, audio and 3D models with 402 models, from a web UI or from your agents over MCP. Every generation runs on the cheapest provider among Higgsfield, APIMart, KIE and fal.ai. Your own keys, no subscription: you only pay for what you generate.",
     ctaInstall: "Install it free",
     ctaModels: "See the models",
     cta3d: "Create in 3D",
@@ -325,7 +331,7 @@ const en: Dict = {
       "I want to use HF Studio, an open-source AI studio for video, image and audio. Read {llms} and follow its steps to install it on my computer and connect it to you over MCP. First check what I'm missing (uv, Node.js, ffmpeg) and help me install it. Then ask me for the provider keys and tell me where to get each one: none is required on its own, one from any provider is enough: Higgsfield, APIMart or KIE generate image and video (with several, HF Studio quotes all of them and generates on the cheapest one that has balance), fal.ai adds 3D models and Ideogram 4.6, and ElevenLabs enables voice, music and sound effects. Never print the keys or commit them. When you're done, tell me what I can ask you for, and before generating anything, tell me the price and wait for my OK.",
   },
   stats: [
-    { value: "387", label: "video, image and 3D models" },
+    { value: "402", label: "video, image and 3D models" },
     { value: "4", label: "providers, cheapest first" },
     { value: "96", label: "MCP tools for your agents" },
     { value: "$0", label: "subscription" },
@@ -367,6 +373,12 @@ const en: Dict = {
       hint: "Move the line",
     },
     items: [
+      { date: "Dec 30", type: "model", name: "MAGI-2.5", desc: "Sand AI's newest: 4 to 30 s at 1080p with sound, from a text, frames or up to 50 images, 10 videos and 10 audio clips. Through APIMart, at $0.08/s." },
+      { date: "Dec 30", type: "model", name: "Bach 1.0 Pro", desc: "Two video models, Film for cinema and Ads for advertising: up to 4K with sound, references and editing. Through APIMart, from $0.024/s." },
+      { date: "Dec 30", type: "model", name: "Midjourney V9", desc: "The new Midjourney version, with native HD and a mode that thinks through complex scenes. Four images from $0.05, through APIMart." },
+      { date: "Dec 30", type: "model", name: "Qwen Image 3.5", desc: "Images with sharp text, transparent backgrounds and edits with up to 10 references, from $0.012. Through fal.ai." },
+      { date: "Dec 30", type: "model", name: "HY Image 3.5", desc: "The final version of Tencent's model: up to 4K, transparent backgrounds and subject cutouts from a photo, from $0.024. Through APIMart." },
+      { date: "Dec 30", type: "feature", name: "Claude Opus 5.6", desc: "The chat, the Assistant in Spaces and the scripts use Claude Opus 5.6. You can also pick Sonnet 5.6 or Haiku 5.5." },
       { date: "Dec 27", type: "model", name: "MiniMax H3 Max Loop", desc: "Videos that repeat with no visible cut, 2 to 13 s and up to 1080p, from a text or an image, for $0.05/s at 480p. Through fal.ai." },
       { date: "Dec 27", type: "model", name: "Ideogram 4.6 layers", desc: "Splits a flat image into a background and one transparent layer per object, up to 2K. Through fal.ai." },
       { date: "Dec 26", type: "model", name: "Seedance 2.6 Flash", desc: "The fast, cheap Seedance 2.6: 4 to 30 s at 480p, 720p or 1080p with sound, references, editing and extending. Through APIMart, from $0.04/s, Higgsfield and fal.ai." },
@@ -413,7 +425,7 @@ const en: Dict = {
   },
   caps: {
     title: "Every way to make video and images",
-    body: "387 models: Higgsfield's 146 plus 241 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
+    body: "402 models: Higgsfield's 146 plus 256 that only APIMart, KIE and fal.ai sell (Nano Banana, GPT Image, Midjourney, Veo 3.1, Seedream, FLUX, Ideogram 4.6, 3D models…), with their full schema and searchable by what they do instead of by brand. Each model's form is built from its schema.",
     items: [
       { art: "text-to-video", title: "Text to video", desc: "Veo 3.1, Seedance 2.6, FLUX 3.1, Kling 4.5, PixVerse V7, Wan, Hailuo, Vidu, LTX, Grok Imagine…" },
       { art: "frames", title: "First & last frame", desc: "Give the first and last frame; the model animates the rest." },

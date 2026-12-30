@@ -25,7 +25,7 @@ def sse_message(content: list[dict], stop: str) -> str:
     """Una respuesta de la API de mensajes en eventos de streaming."""
     events = [
         ("message_start", {"type": "message_start", "message": {
-            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [],
+            "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [],
             "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1000, "output_tokens": 1}}}),
     ]  # fmt: skip
     for i, block in enumerate(content):
@@ -113,7 +113,7 @@ async def test_the_agent_searches_reads_and_proposes_without_generating(env):
         ([{"type": "text", "text": "Ahí tienes la propuesta."}], "end_turn"),
     ]  # fmt: skip
     listed = (await http.get("/v1/chats")).json()
-    assert listed["available"] and listed["default_model"] == "claude-opus-5-5"
+    assert listed["available"] and listed["default_model"] == "claude-opus-5-6"
     chat = (await http.post("/v1/chats", json={})).json()
     events = await send(http, chat["id"], "un video de un barco de papel", mode="auto")
 
@@ -129,7 +129,8 @@ async def test_the_agent_searches_reads_and_proposes_without_generating(env):
 
     # Lo que vio Claude: catálogo con precios, el esquema y la cotización; modo, pensamiento y caché.
     first = claude.requests[0]
-    assert first["model"] == "claude-opus-5-5" and first["thinking"] == {"type": "adaptive"}
+    assert first["model"] == "claude-opus-5-6" and first["thinking"]["type"] == "adaptive"
+    assert first["thinking"]["block_binding"] == {"prefix_mismatch_behavior": "drop_block"}
     assert first["output_config"] == {"effort": "medium"} and first["cache_control"] == {"type": "ephemeral"}
     assert "<studio_mode>auto</studio_mode>" in first["messages"][0]["content"][0]["text"]
     found = json.loads(claude.requests[1]["messages"][-1]["content"][0]["content"])
@@ -415,7 +416,7 @@ def test_web_searches_are_charged_and_sources_are_shown():
 
     usage = SimpleNamespace(input_tokens=0, output_tokens=0, cache_creation_input_tokens=0,
                             cache_read_input_tokens=0, server_tool_use=SimpleNamespace(web_search_requests=3))  # fmt: skip
-    assert round(usage_usd("claude-opus-5-5", usage), 4) == 0.03
+    assert round(usage_usd("claude-opus-5-6", usage), 4) == 0.03
     cite = {
         "type": "web_search_result_location",
         "url": "https://news.test/a",

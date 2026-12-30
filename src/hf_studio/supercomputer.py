@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import anthropic
 
 from .skills import skill_block
-from .space_assistant import CLAUDE_PRICES, DEFAULT_CLAUDE
+from .space_assistant import claude_usage_usd
 
 MAX_TOKENS = 32000
 MAX_ROUNDS = 10  # llamadas a Claude por mensaje del usuario (herramientas incluidas)
@@ -720,15 +720,9 @@ class Turn:
 
 
 def usage_usd(model: str, usage: Any) -> float:
-    """Costo real de una respuesta: entrada, escritura y lectura de caché, y salida (pensamiento incluido)."""
-    price_in, price_out = CLAUDE_PRICES.get(model, CLAUDE_PRICES[DEFAULT_CLAUDE])
-    tokens_in = getattr(usage, "input_tokens", 0) or 0
-    written = getattr(usage, "cache_creation_input_tokens", 0) or 0
-    read = getattr(usage, "cache_read_input_tokens", 0) or 0
-    out = getattr(usage, "output_tokens", 0) or 0
+    """Costo real de una respuesta: sus tokens y sus búsquedas web."""
     searches = getattr(getattr(usage, "server_tool_use", None), "web_search_requests", 0) or 0
-    tokens = tokens_in * price_in + written * price_in * 1.25 + read * price_in * 0.1 + out * price_out
-    return tokens / 1e6 + searches * WEB_SEARCH_USD
+    return claude_usage_usd(model, usage) + searches * WEB_SEARCH_USD
 
 
 WEB_SEARCH_USD = 0.01  # 10 USD por 1.000 búsquedas; leer páginas (web_fetch) solo cobra sus tokens
@@ -897,7 +891,10 @@ async def run_turn(
         "cache_control": {"type": "ephemeral"},
     }
     if model != "claude-haiku-4-5":  # Haiku 4.5 no acepta effort ni pensamiento adaptativo
-        params["thinking"] = {"type": "adaptive"}
+        # Desde la 5.6, el pensamiento de vueltas anteriores da 400 si cambió algo de lo que iba antes: aquí cambian las
+        # imágenes ya vistas (`strip_images`) y la zona horaria de la búsqueda. Con `drop_block` la API lo descarta.
+        params["thinking"] = {"type": "adaptive", "block_binding": {"prefix_mismatch_behavior": "drop_block"}}
+        params["extra_headers"] = {"anthropic-beta": "thinking-binding-controls-2026-08-01"}
         params["output_config"] = {"effort": effort}
     for _ in range(MAX_ROUNDS):
         async with client.messages.stream(messages=history + turn.messages, **params) as stream:
