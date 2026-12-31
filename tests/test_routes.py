@@ -34,6 +34,7 @@ EXPECTED_UNSUPPORTED = {
     # de la generación, el traductor lo rechaza (ver tests/test_store_seedance_draft.py).
     ("apimart", "bytedance/seedance-2.5-draft/final"),
     ("kie", "kling-video/v4.5-preview/finalize-draft"),
+    ("kie", "alibaba/qwen-image-3.5/edit"),  # «auto» por defecto; KIE pide una relación
     # Muse con video de entrada: el formato «auto» sigue al video en fal y al prompt en KIE
     ("kie", "meta/muse-video-2/video-to-video"), ("kie", "meta/muse-video-2/continue-video"),
 }  # fmt: skip
@@ -77,7 +78,7 @@ UNPRICED = {
     ("apimart", "microsoft/mai-image-2.6-flash/text-to-image"), ("apimart", "microsoft/mai-image-2.6-flash/edit"),
     ("apimart", "microsoft/mai-image-2.7/text-to-image"), ("apimart", "microsoft/mai-image-2.7/edit"),
     ("apimart", "microsoft/mai-image-2.7-flash/text-to-image"), ("apimart", "microsoft/mai-image-2.7-flash/edit"),
-    ("apimart", "bytedance/seedream-5.5/edit"), ("apimart", "bytedance/seedream-5.5/layer-decomposition"),
+    ("apimart", "bytedance/seedream-5.5/layer-decomposition"),
     ("kie", "bytedance/seedream-5.5/layer-decomposition"),
     ("kie", "google/nano-banana-3/layer-decomposition"),
     ("fal", "ideogram/v4.6/layer-decomposition"),

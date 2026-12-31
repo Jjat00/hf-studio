@@ -7,6 +7,8 @@ API rechaza toda petición, incluida la de saldo, con 402 y el saldo en el texto
 
 from __future__ import annotations
 
+import asyncio
+import logging
 import mimetypes
 import re
 from datetime import timedelta
@@ -16,6 +18,8 @@ import httpx
 
 from ..config import Settings
 from .base import KeyCheck, Polled, Provider, ProviderError, Submitted, kind_for_status, media_kind
+
+log = logging.getLogger("hf_studio.apimart")
 
 STATUS = {
     "submitted": "queued",
@@ -58,8 +62,9 @@ class APIMartProvider(Provider):
     blurb = "Usually the cheapest for Seedance and Wan, plus models Higgsfield does not sell. Failed tasks are refunded."
     has_price_table = True
     min_balance_usd = 0.05  # «insufficient balance (current 0.0339, required 0.05)» con una tarea de 0,03
-    price_format = 2  # 2026-10-16: también los modelos de imagen
+    price_format = 3  # 2026-12-31: también las imágenes de entrada que solo da el precio de cada modelo
     pricing_url = "https://apimart.ai/api/pricing/models/all"
+    model_pricing_url = "https://api.apimart.ai/api/pricing/model"
     upload_limits = UPLOAD_LIMITS
     upload_reuse = timedelta(days=2)  # retention_days=3
 
@@ -200,7 +205,25 @@ class APIMartProvider(Provider):
         millón de tokens (`modelo|token:clave`)."""
         response = await self._plain.get(self.pricing_url, headers={"User-Agent": "hf-studio"})
         response.raise_for_status()
-        return parse_prices(response.json())
+        prices = parse_prices(response.json())
+        from ..store import apimart_input_priced
+
+        for extra in await asyncio.gather(*(self._input_prices(m) for m in sorted(apimart_input_priced()))):
+            prices.update(extra)
+        return prices
+
+    async def _input_prices(self, model: str) -> dict[str, float]:
+        """Lo que cobra `model` por imagen de entrada: la tabla general no lo trae, solo su precio individual. Si
+        falla, falta la clave y la edición queda con precio desconocido, nunca con uno de menos."""
+        try:
+            response = await self._plain.get(
+                self.model_pricing_url, params={"model": model}, headers={"User-Agent": "hf-studio"}
+            )
+            response.raise_for_status()
+            return parse_input_prices(model, response.json())
+        except (httpx.HTTPError, ValueError, AttributeError) as exc:
+            log.warning("APIMart did not give the input image price of %s: %s", model, exc)
+            return {}
 
     async def poll_job(self, request_id: str, status_url: str | None = None) -> Polled:
         try:
@@ -240,6 +263,15 @@ def extract_outputs(result: dict) -> list[dict]:
                     seen.add(url)
                     outputs.append({"kind": media_kind(url, kind), "url": url, "content_type": None})
     return outputs
+
+
+def parse_input_prices(model: str, body: dict) -> dict[str, float]:
+    """`{modelo|input:image: usd}` y, si depende del tamaño de la imagen, `modelo|input:image:<nivel>`."""
+    data = body.get("data") or {}
+    found = {f"{model}|input:image": data.get("input_image_paid_price")}
+    for tier, value in (data.get("input_image_paid_prices") or {}).items():
+        found[f"{model}|input:image:{tier}"] = value
+    return {k: float(v) for k, v in found.items() if isinstance(v, int | float)}
 
 
 def parse_prices(body: dict) -> dict[str, float]:

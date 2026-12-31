@@ -14,7 +14,7 @@ owner's credits.
    format `KEY_ID:KEY_SECRET`, from https://console.higgsfield.ai), `APIMART_API_KEY` or `KIE_API_KEY` generate
    images and video (with several, each generation goes to the cheapest; `uv run hf-studio providers` shows them);
    `FAL_KEY` (fal.ai) adds 3D models (GLB from an image or a text), Ideogram 4.6, FLUX 3.1, Seedance 2.6, Kling 4.5
-   Preview, Meta's Muse 2, Mischief 2, Fabric 2.0, Qwen Image 3.5 and seamless loops with MiniMax H3 Max;
+   Preview, Meta's Muse 2, Mischief 2, Fabric 2.0 and seamless loops with MiniMax H3 Max;
    `ELEVENLABS_API_KEY` alone enables only audio. Input files are hosted on the first of Higgsfield, APIMart, KIE or
    fal.ai that has a key (free; `media_host.py`). `ANTHROPIC_API_KEY` is optional and only enables the Assistant node in
    Spaces. **Ask the user which keys they have; never invent, print or commit them.** They go in `.env` (created

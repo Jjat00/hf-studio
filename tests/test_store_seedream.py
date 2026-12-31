@@ -138,7 +138,9 @@ def test_seedream_5_pro_prices_by_tier_and_extra_references():
         0.036,  # 1.5K cuesta como 1K
     )
     assert run("apimart", mid, image_urls=IMG[:1], resolution="2k")[2] == 0.072
-    assert run("apimart", mid, image_urls=IMG)[2] is None  # recargo por referencia sin importe publicado
+    assert run("apimart", mid, image_urls=IMG)[2] == round(
+        0.072 + 0.0024, 4
+    )  # la primera referencia es gratis
     unsupported("kie", mid, image_urls=IMG, resolution="1.5k")
 
 
@@ -165,11 +167,11 @@ def test_seedream_5_flash_sends_kie_size():
     unsupported("apimart", "bytedance/seedream-5.0-flash/text-to-image", aspect_ratio="auto")
 
 
-def test_apimart_reference_surcharge_leaves_the_price_unknown():
+def test_a_surcharge_without_a_published_amount_leaves_the_price_unknown():
     from hf_studio.store.seedream import apimart
     from tests.test_routes import _prices
 
-    prices = _prices("apimart")
+    prices = {k: v for k, v in _prices("apimart").items() if "input:image" not in k}
     for mid in (f"{PRO}/edit", "bytedance/seedream-5.0-flash/edit"):
         route = apimart()[mid]
         one = {"prompt": "p", "image_urls": ["https://cdn.test/a.png"]}
@@ -225,7 +227,9 @@ def test_seedream_5_5_at_4k_sends_exact_pixels_on_apimart_only():
     unsupported("kie", mid, aspect_ratio="16:9", resolution="4k")  # KIE llega a 3K
     edit = "bytedance/seedream-5.5/edit"
     _, body, usd = run("apimart", edit, image_urls=IMG, aspect_ratio="1:1", resolution="4k")
-    assert body["size"] == "2880x2880" and usd is None  # cobra cada imagen de entrada sin publicar el importe
+    assert body["size"] == "2880x2880" and usd == round(
+        0.0632 + 0.0064 * len(IMG), 4
+    )  # cada imagen de entrada se cobra
     unsupported("apimart", edit, image_urls=IMG, aspect_ratio="auto", resolution="4k")
 
 
@@ -237,14 +241,11 @@ def test_seedream_5_5_edit_charges_every_input_image():
     assert usd == round(0.0315 + 2 * 0.0072, 4)  # cada imagen de entrada, la primera también
     assert run("kie", mid, image_urls=IMG[:1], resolution="1.5k")[2] == round(0.018 + 0.0072, 4)
     unsupported("kie", mid, image_urls=[f"https://cdn.test/{n}.png" for n in range(11)])
-    # APIMart cobra cada imagen de entrada sin publicar el importe: precio desconocido. `size: auto` es siempre 2K,
-    # así que auto va como el nivel solo.
-    route = routes_for(PROVIDERS["apimart"].routes(), mid)[0]
-    assert route.notes
+    # APIMart también las cobra todas. `size: auto` es siempre 2K, así que auto va como el nivel solo.
     _, body, usd = run("apimart", mid, image_urls=IMG[:1], aspect_ratio="auto", resolution="1k")
     assert body == {"prompt": "a fox", "size": "1K", "output_format": "png", "background": "auto",
                     "image_urls": IMG[:1]}  # fmt: skip
-    assert usd is None
+    assert usd == round(0.016 + 0.0064, 4)
     assert run("apimart", mid, image_urls=IMG, aspect_ratio="2:1")[1]["size"] == "2:1"  # 2:1 solo en APIMart
     unsupported("kie", mid, image_urls=IMG, aspect_ratio="2:1")
     unsupported("apimart", mid, image_urls=IMG, aspect_ratio="9:21")
