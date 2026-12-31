@@ -70,6 +70,28 @@ async def test_apimart_invalid_key_and_balance():
     assert ok.valid is True and ok.balance_usd == 12.5
 
 
+async def test_apimart_adds_the_input_image_price_of_each_model():
+    """La tabla general no trae lo que cobra por imagen de entrada; si un modelo falla, falta solo su clave."""
+
+    def handler(request):
+        if request.url.path.endswith("/models/all"):
+            items = [{"key": "1K", "after_discount": 0.0117648}]
+            image = [{"id": "qwen-image-3.5", "fixed_prices": {"items": items}}]
+            return httpx.Response(200, json={"data": {"models": {"image": image}}})
+        model = request.url.params["model"]
+        if model == "seedream-5-5":
+            return httpx.Response(500)
+        data = {"input_image_paid_price": 0.015}
+        if model == "flux-2-pro":
+            data["input_image_paid_prices"] = {"1MP": 0.015, "4MP": 0.06}
+        return httpx.Response(200, json={"data": data})
+
+    prices = await APIMartProvider(settings(**KEYS), mock(handler)).fetch_prices()
+    assert prices["qwen-image-3.5|1K"] == 0.0117648 and prices["qwen-image-3.5|input:image"] == 0.015
+    assert prices["flux-2-pro|input:image:4MP"] == 0.06
+    assert not any(key.startswith("seedream-5-5") for key in prices)
+
+
 async def test_apimart_submit_poll_and_outputs():
     sent = []
 

@@ -113,7 +113,7 @@ async def test_the_assistant_is_quoted_with_its_upper_bound_and_writes_text(clau
     )
     assert text.startswith("A paper boat")
     sent = json.loads(claude.requests[-1].content)
-    assert sent["model"] == "claude-opus-5-5" and "fallbacks" not in sent  # sin respaldo a otro modelo
+    assert sent["model"] == "claude-opus-5-6" and "fallbacks" not in sent  # sin respaldo a otro modelo
     assert sent["output_config"] == {"effort": "medium"} and sent["max_tokens"] == 6000
 
 
@@ -312,3 +312,20 @@ async def test_items_the_assistant_did_not_write_fail_without_blocking_the_rest(
         nodes = (await s.get(SpaceRun, run["id"])).nodes
     assert [nodes[f"v#{i}"]["status"] for i in range(5)] == ["running"] * 4 + ["failed"]
     assert "wrote only 4 items" in nodes["v#4"]["error"]
+
+
+def test_haiku_5_5_long_prompts_and_cache_reads_have_their_own_rate():
+    from types import SimpleNamespace
+
+    from hf_studio.space_assistant import claude_usage_usd
+
+    def usd(model, tokens_in, read=0):
+        return round(claude_usage_usd(model, SimpleNamespace(input_tokens=tokens_in, cache_read_input_tokens=read,
+                                                             output_tokens=1000)), 6)  # fmt: skip
+
+    assert usd("claude-haiku-5-5", 100_000) == 0.0105
+    assert usd("claude-haiku-5-5", 60_000, 60_000) == round(
+        (60_000 * 0.5 + 6_000 * 0.5 + 1000 * 2.5) / 1e6, 6
+    )
+    assert usd("claude-opus-5-6", 0, 1_000_000) == 0.22
+    assert usd("claude-haiku-4-5", 0, 1_000_000) == 0.105

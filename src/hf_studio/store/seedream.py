@@ -21,8 +21,8 @@ Fuentes (revisadas el 2026-10-17; 5.5 el 2026-11-11 y su 3K en KIE el 2026-11-28
   https://docs.apimart.ai/en/api-reference/images/seedream-5-5/generation.md (`size` relación + `resolution`
   1K/1.5K/2K; 10 relaciones sin 9:21; hasta 10 referencias; `background` auto/transparent/opaque,
   transparente solo en png; png por defecto). Precio `seedream-5-5|1K` (también 1.5K, lo dice la doc) y
-  `|2K`. Cobra aparte cada imagen de entrada, la primera incluida, pero la tabla no publica ese importe: la
-  edición en APIMart tiene precio desconocido (`None`). `size: auto` es siempre 2K, así que la relación
+  `|2K`. Cobra aparte cada imagen de entrada, la primera incluida; el importe no está en la tabla
+  general, solo en el precio del modelo (2026-12-31, `seedream-5-5|input:image`). `size: auto` es siempre 2K, así que la relación
   `auto` se envía como el nivel solo (`size: 1.5K`), con el que el modelo elige la relación. 4K (2026-12-06,
   `|4K`): solo con píxeles exactos en `size` (`APIMART_4K_SIZES`) y una relación fija.
   Descomposición en capas: el mismo id con `layer_decomposition: true`, una sola imagen, `size`
@@ -82,7 +82,7 @@ class Version:
     seed: bool = False  # solo KIE en 3.0 y 4.0
     default_format: str = "jpeg"
     background: bool = False  # 5.5: auto, transparent u opaque en ambas tiendas
-    # 5.5: ambas tiendas cobran cada imagen de entrada (APIMart sin publicar el importe) y KIE acepta `auto` en
+    # 5.5: ambas tiendas cobran cada imagen de entrada y KIE acepta `auto` en
     # edición.
     charges_inputs: bool = False
 
@@ -349,22 +349,24 @@ def _limits(
     return check
 
 
-# APIMart cobra en 5.0 Pro y Flash un recargo fijo por cada referencia después de la primera, sin publicar su
-# importe (docs y tabla a 2026-10-17): con dos o más referencias el precio queda desconocido, nunca por debajo.
+# APIMart cobra en 5.0 Pro y Flash un recargo fijo por cada referencia después de la primera. El de Pro está en el
+# precio del modelo (2026-12-31); el de Flash sigue sin publicarse: con dos o más referencias, precio desconocido.
 SURCHARGED = {"5.0-pro", "5.0-flash"}
 
 
 def _apimart_price(v: Version) -> Callable[..., float | None]:
     def price(i: dict[str, Any], h: dict[str, Any], p: dict[str, float]) -> float | None:
-        if v.key in SURCHARGED and len(i.get("image_urls") or []) > 1:
-            return None
-        if v.charges_inputs and i.get("image_urls"):  # cada imagen de entrada, sin importe publicado
-            return None
         if v.key == "5.5" and i.get("resolution") == "4k":
-            return per_unit(p, f"{v.apimart}|4K")
-        if v.key in ("5.0-pro", "5.5"):  # 1.5K cuesta lo mismo que 1K
-            return per_unit(p, f"{v.apimart}|{'2K' if i.get('resolution') == '2k' else '1K'}")
-        return per_unit(p, f"{v.apimart}|default")
+            base = per_unit(p, f"{v.apimart}|4K")
+        elif v.key in ("5.0-pro", "5.5"):  # 1.5K cuesta lo mismo que 1K
+            base = per_unit(p, f"{v.apimart}|{'2K' if i.get('resolution') == '2k' else '1K'}")
+        else:
+            base = per_unit(p, f"{v.apimart}|default")
+        charged = len(i.get("image_urls") or []) if v.charges_inputs or v.key in SURCHARGED else 0
+        if v.key in SURCHARGED:  # la primera es gratis
+            charged = max(0, charged - 1)
+        inputs = per_unit(p, f"{v.apimart}|input:image", charged) if charged else 0.0
+        return None if base is None or inputs is None else round(base + inputs, 4)
 
     return price
 
@@ -389,12 +391,7 @@ def apimart() -> dict[str, Route]:
                 allowed=allowed,
                 build=_tier_only(build) if v.charges_inputs else build,
             )  # fmt: skip
-            notes = (
-                ("APIMart charges every input image without publishing the amount, so the price is unknown",)
-                if v.charges_inputs and mode == "edit"
-                else ()
-            )
-            routes[_id(v.key, mode)] = Route(provider, v.apimart, spec, _apimart_price(v), notes=notes)
+            routes[_id(v.key, mode)] = Route(provider, v.apimart, spec, _apimart_price(v))
     routes[LAYERS_ID] = _layer_routes(provider)
     return routes
 
@@ -518,3 +515,4 @@ def kie() -> dict[str, Route]:
 
 
 APIMART_IMAGE_MODELS = frozenset(v.apimart for v in VERSIONS.values() if v.apimart)
+APIMART_INPUT_PRICED = frozenset({"seedream-5-0-pro", "seedream-5-5"})

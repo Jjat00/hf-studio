@@ -1,4 +1,6 @@
 {
+  "alibaba/qwen-image-3.5/edit": 0.004,
+  "alibaba/qwen-image-3.5/text-to-image": 0.004,
   "blackforestlabs/flux-3.1/edit-image": 0.0225,
   "blackforestlabs/flux-3.1/fast/edit-image": 0.01125,
   "blackforestlabs/flux-3.1/fast/image-to-video": 0.075,

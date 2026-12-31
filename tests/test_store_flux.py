@@ -59,7 +59,7 @@ def test_flux_2_runs_on_apimart_only():
     assert run("apimart", mid, image_urls=IMG, resolution="4mp", seed=9) == (
         "flux-2-pro",
         {"prompt": "a fox", "size": "auto", "resolution": "4MP", "image_urls": IMG, "seed": 9},
-        0.075,
+        round(0.075 + 0.06 * len(IMG), 4),  # cada imagen de entrada, a la cota alta de 4 MP
     )
     # KIE no publica cuántos megapíxeles son sus 1K/2K: FLUX.2 no se ruta allí (revisión 87).
     for tier in ("pro", "flex"):

@@ -12,7 +12,7 @@
 
 **A self-hosted AI studio for video, image, audio and 3D on top of the [Higgsfield](https://docs.higgsfield.ai),
 [APIMart](https://apimart.ai), [KIE](https://kie.ai), [fal.ai](https://fal.ai),
-[ImagineArt](https://platform.imagine.art) and [ElevenLabs](https://elevenlabs.io/docs) APIs.** 395 models, each generation sent to the cheapest provider you have a
+[ImagineArt](https://platform.imagine.art) and [ElevenLabs](https://elevenlabs.io/docs) APIs.** 410 models, each generation sent to the cheapest provider you have a
 key for. One backend gives you a REST API, an **MCP server** so your agents (Claude Code, Codex, Claude Desktop,
 ChatGPT…) can generate for you, and a **web UI** to do it by hand. Everything lands in the same library. Bring your
 own keys: no subscription, you only pay the providers for what you generate.
@@ -28,7 +28,7 @@ so it always has a price to show you before it generates.
   them, with a safe fallback (see [Cheaper with more providers](#cheaper-with-more-providers)).
 - **One place for 146 Higgsfield models** (Seedance 2.6, Seedance 2.5, Kling 4.5 Preview, Kling 4.0, MAGI-2, MiniMax H3, Wan, HappyWan, PixVerse, LTX, Grok Imagine,
   Soul, Ideogram, Recraft…), searchable by what they do (text-to-video, first/last frame, video edit, motion
-  transfer…) instead of by brand, **plus 249 models that only APIMart, KIE, fal.ai and ImagineArt sell** (Nano Banana, GPT Image,
+  transfer…) instead of by brand, **plus 264 models that only APIMart, KIE, fal.ai and ImagineArt sell** (Nano Banana, GPT Image,
   Midjourney, Seedream, FLUX, Veo 3.1, Vidu, Ideogram 4.6, ImagineArt 2.0 and 3D models such as Trellis 2, Hunyuan3D, Tripo and Meshy).
 - **Agents that quote before they spend.** Every MCP tool that starts a paid run requires a single-use `quote_id` from a prior quote of
   the same request, and the server tells the agent to show you that cost and wait for your OK.
@@ -55,11 +55,11 @@ whenever you like: each one can make generations cheaper.
 | [fal.ai](https://fal.ai) | `FAL_KEY` | 3D models (GLB) from an image or a text: Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, 7.5 and T3, Seed3D 3.0, on the `/3d` page; Ideogram 4.6, Mischief 2, Fabric 2.0 and H3 Max loops, and FLUX 3.1 (video and images) |
 | [ImagineArt](https://platform.imagine.art) | `IMAGINE_API_KEY` | Its own image models (ImagineArt 2.0 and 1.5, Z-Image Turbo), image enhance, Frame 1.0 talking video and video upscale; it also hosts your input files |
 
-- **Models Higgsfield does not have.** With an APIMart, KIE, fal.ai or ImagineArt key, the catalog also offers 249 models that
-  only those stores sell (123 image, 108 video, 18 3D), marked as store models in the UI and `store: true` in the API:
-  Nano Banana 1 to 3, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to v8.2 and
-  Niji 8), Seedream 3 to 5.5, FLUX.2, FLUX 3, FLUX 3.1 and Kontext, Qwen Image, Wan 2.7 Image, MiniMax H3 Image, Ideogram 3 and
-  4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, Seedance 1.0 and 2.0 Fast, Mischief 2, Vidu Q3/Q4, Hailuo 02 and 2.3,
+- **Models Higgsfield does not have.** With an APIMart, KIE, fal.ai or ImagineArt key, the catalog also offers 264 models that
+  only those stores sell (127 image, 119 video, 18 3D), marked as store models in the UI and `store: true` in the API:
+  Nano Banana 1 to 3, 2 Lite and Pro, Imagen 4, GPT Image 1.5 to 2.6, GPT-4o Image, Midjourney (up to V9 and
+  Niji 8), Seedream 3 to 5.5, FLUX.2, FLUX 3, FLUX 3.1 and Kontext, Qwen Image (up to 3.5), HY Image 3.5, Wan 2.7 Image, MiniMax H3 Image, Ideogram 3 and
+  4.6, older Grok Imagine channels, Veo 3.1, Gemini Omni, MAGI-2.5, Bach 1.0 Pro, Seedance 1.0 and 2.0 Fast, Mischief 2, Vidu Q3/Q4, Hailuo 02 and 2.3,
   SkyReels V4, Zoe, Muse Video, Wan 2.2/2.5, Kling 2.1, talking avatars (Kling AI Avatar, InfiniteTalk, OmniHuman, Fabric),
   upscalers (Topaz and KIE's own) and 3D models (Trellis 2, Hunyuan3D 3 to 3.6, Tripo H3.1 and H3.5, Meshy 7.1, 7.5 and T3, Seed3D 3.0).
   Each family is one module in `src/hf_studio/store/`, with the same fidelity rule and quoting as the rest.
@@ -159,7 +159,7 @@ whenever you like: each one can make generations cheaper.
   grade and ad multiplier, each a built-in preset over a catalog model: upload, adjust and generate.
 - **146 Higgsfield models** (119 video, 26 image, 1 custom references), each with its JSON Schema taken from the
   official docs (`hf-studio sync-catalog`; the newest ones, only on open.higgsfield.ai, are written by hand and kept by
-  the sync), and 249 store-only models from APIMart, KIE, fal.ai and ImagineArt.
+  the sync), and 264 store-only models from APIMart, KIE, fal.ai and ImagineArt.
 - **Every video and image capability:** text-to-video, image-to-video, first and last frame, reference videos, video
   edit and extend, motion transfer, object swap and restyle (Genjutsu: anime, stop motion, 3D…
   keeping the motion and the audio, with Higgsfield's current styles), text-to-image, image editing and ad images (Ads
@@ -421,7 +421,7 @@ Next.js 16 and Tailwind 4, with a look inspired by higgsfield.ai. The logo, name
   with skills at `/skills`), Content Factory (`/factory`), Katana (`/katana`), Editing Room (`/editing-room`), AI Influencer (`/influencer`), 3D (`/3d`), Voices (`/voices`), Elements (`/elements`), Providers (`/providers`), Use cases, Presets and Apps (with
   published flows at `/flows/<id>`), Spaces (`/spaces`), Library (with detail at `/history/<id>`), Usage (`/usage`:
   spend by day, provider and model, plus each provider's balance), Models (`/models`) and MCP.
-- **Forms** are generated from each model's `input_schema`, so all 395 models work without model-specific code.
+- **Forms** are generated from each model's `input_schema`, so all 410 models work without model-specific code.
 - **Voice** (`/voice`): pick a video, mark the segment on the timeline, search a voice (your account or the ElevenLabs
   public library, with preview), add an effect and choose how much of the original audio stays.
 - **Audio** (`/audio`): text-to-speech (expressive v3, stable v2 or cheap Flash, with language), sound effects, music

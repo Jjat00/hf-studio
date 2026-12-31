@@ -28,7 +28,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from .factory_formats import CUSTOM, DEFAULT_FORMAT, FORMATS, format_prompt, scene_count
 from .factory_math import CODE_LANGUAGES, ExprError, check_tex, parse_expr
 from .factory_styles import STYLES
-from .space_assistant import CLAUDE_PRICES, DEFAULT_CLAUDE
+from .space_assistant import DEFAULT_CLAUDE, claude_rates, claude_usage_usd
 
 LAYOUTS = (
     "title",
@@ -522,13 +522,14 @@ def max_cost_usd(
     """Tope de lo que puede costar escribir el guion: la entrada (prompt y sistema, ~3 caracteres por token, con
     margen) más el máximo de salida permitido y, con búsqueda web, cada búsqueda y lo que sus resultados añaden al
     contexto en cada vuelta del bucle del servidor. El cobro real (`cost_usd`) suele ser bastante menor."""
-    price_in, price_out = CLAUDE_PRICES.get(model, CLAUDE_PRICES[DEFAULT_CLAUDE])
     prompt = build_prompt(
         topic, duration_seconds, episodes, language, style_id, format_id, custom, aspect, research
     )
     tokens_in = int((len(SYSTEM) + len(prompt) + (len(json.dumps(SUBMIT_TOOL)) if research else 0)) / 3) + 500
     fmt = FORMATS.get(format_id, FORMATS[DEFAULT_FORMAT])
     out = max_output_tokens(episodes, scene_count(fmt, duration_seconds))
+    context = tokens_in + (SEARCH_RESULT_TOKENS * WEB_MAX_USES if research else 0)
+    price_in, price_out = claude_rates(model, context)
     usd = tokens_in * price_in + out * price_out
     if research:
         uses = WEB_MAX_USES
@@ -545,14 +546,8 @@ class ScriptError(Exception):
 
 
 def usage_usd(model: str, usage: Any) -> float:
-    price_in, price_out = CLAUDE_PRICES.get(model, CLAUDE_PRICES[DEFAULT_CLAUDE])
-    tokens_in = getattr(usage, "input_tokens", 0) or 0
-    written = getattr(usage, "cache_creation_input_tokens", 0) or 0
-    read = getattr(usage, "cache_read_input_tokens", 0) or 0
-    tokens_out = getattr(usage, "output_tokens", 0) or 0
     searches = getattr(getattr(usage, "server_tool_use", None), "web_search_requests", 0) or 0
-    tokens = tokens_in * price_in + written * price_in * 1.25 + read * price_in * 0.1 + tokens_out * price_out
-    return tokens / 1_000_000 + searches * WEB_SEARCH_USD
+    return claude_usage_usd(model, usage) + searches * WEB_SEARCH_USD
 
 
 RICH_KEYS = (

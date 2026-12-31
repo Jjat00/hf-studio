@@ -17,7 +17,7 @@ from hf_studio.config import Settings
 from hf_studio.db import ApiClient, Job, hash_token, utcnow
 from hf_studio.media_host import MediaHost
 from hf_studio.providers import ProviderError
-from hf_studio.providers.fal import FalProvider, extract_outputs
+from hf_studio.providers.fal import NO_PRICE, FalProvider, extract_outputs
 from tests.test_routes import _prices, route_of, sample
 
 QUEUE = "https://queue.fal.run"
@@ -581,7 +581,7 @@ async def test_prices_wait_when_fal_limits_the_requests(monkeypatch):
 
     monkeypatch.setattr("hf_studio.providers.fal.asyncio.sleep", sleep)
     fake = FakeFal()
-    fake.no_price = {"fal-ai/topaz/upscale/video"}  # no se pide: tumbaría el lote
+    fake.no_price = set(NO_PRICE)  # no se piden: tumbarían el lote
     fake.price_limits = 1
     p = provider(fake)
     try:

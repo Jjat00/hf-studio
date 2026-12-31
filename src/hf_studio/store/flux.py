@@ -4,6 +4,8 @@ Fuentes (revisadas el 2026-10-17; FLUX 3 Klein el 2026-11-11):
 - APIMart FLUX.2 (`flux-2-flex`, `flux-2-pro`, `flux-2-max`):
   https://docs.apimart.ai/en/api-reference/images/flux-2/generation.md. `resolution` 1MP–4MP, `size` relación
   o `auto`, hasta 8 `image_urls`, `seed`, una imagen por tarea. Precio `flux-2-pro|1MP`…
+  Cada imagen de entrada se cobra según sus megapíxeles, 4 como mucho (2026-12-31, `flux-2-pro|input:image:1MP`…,
+  https://api.apimart.ai/api/pricing/model?model=flux-2-pro): sin medirlas, se cotiza la cota alta, 4MP.
 - KIE vende FLUX.2 Pro y Flex (https://docs.kie.ai/market/flux2/pro-text-to-image.md) con `resolution` 1K/2K, pero
   no publica cuántos megapíxeles son: no se ruta allí porque el esquema promete megapíxeles exactos.
 - APIMart FLUX 3 imagen (`flux-3-image`): https://docs.apimart.ai/en/api-reference/images/flux-3-image/generation.md
@@ -86,6 +88,10 @@ def _flux2_models() -> list[dict[str, Any]]:
             if mode == "edit":
                 _refs(8, required, properties)
             notes = ["Black Forest Labs' FLUX.2. Higgsfield does not sell it.", "Runs on APIMart only."]
+            if mode == "edit":
+                notes.append(
+                    "Each input image is charged by its megapixels; the quote assumes 4, the most it can cost."
+                )
             found.append(
                 model(
                     _id(f"flux-2-{tier}", mode), name=name, workflow=workflow, family=f"flux-2-{tier}",
@@ -251,6 +257,13 @@ MODELS = [*_flux2_models(), *_flux3_models(), *_kontext_models()]
 # --- Rutas ------------------------------------------------------------------------------------
 
 
+def _flux2_price(name: str, i: dict[str, Any], p: dict[str, float]) -> float | None:
+    base = per_unit(p, f"{name}|{str(i.get('resolution', '1mp')).upper()}")
+    images = len(i.get("image_urls") or [])
+    inputs = per_unit(p, f"{name}|input:image:4MP", images) if images else 0.0
+    return None if base is None or inputs is None else round(base + inputs, 4)
+
+
 def apimart() -> dict[str, Route]:
     provider = "apimart"
     routes: dict[str, Route] = {}
@@ -263,7 +276,7 @@ def apimart() -> dict[str, Route]:
         for mode, _ in MODES:
             routes[_id(name, mode)] = Route(
                 provider, name, spec,
-                lambda i, h, p, m=name: per_unit(p, f"{m}|{str(i.get('resolution', '1mp')).upper()}"),
+                lambda i, h, p, m=name: _flux2_price(m, i, p),
             )  # fmt: skip
     flux3 = Spec(
         provider, "flux-3-image", keep=("prompt", "image_urls", "aspect_ratio"), convert={"resolution": upper}
@@ -400,3 +413,4 @@ APIMART_IMAGE_MODELS = frozenset(
         *(f"flux-kontext-{t}" for t in KONTEXT),
     }
 )
+APIMART_INPUT_PRICED = frozenset(f"flux-2-{t}" for t in FLUX2)

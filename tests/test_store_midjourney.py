@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 
 import httpx
+import pytest
 
+from hf_studio.providers import ProviderError
 from hf_studio.providers.apimart import APIMartProvider
 from hf_studio.store.midjourney import MODEL_ID, apimart
 from tests.test_providers import KEYS, mock, settings
@@ -40,6 +42,21 @@ def test_niji_8_and_turbo_billed_as_fast_on_v8():
     assert out["version"] == "8.2" and out["raw"] is True and "style" not in out
     assert ROUTE.price(v82, {}, prices) == 0.055
     assert ROUTE.price({**v82, "version": "7"}, {}, prices) == 0.1
+
+
+def test_v9_runs_in_fast_and_charges_hd_and_thinking():
+    prices = _prices("apimart")
+    logical = {**sample(MODEL_ID), "version": "9", "speed": "turbo", "raw": True}
+    for extra, usd in (({}, 0.05), ({"hd": True}, 0.1), ({"thinking": True}, 0.125),
+                       ({"hd": True, "thinking": True}, 0.175)):  # fmt: skip
+        out = ROUTE.translate({**logical, **extra}, frozenset(logical))
+        assert out["version"] == "9" and out["speed"] == "fast" and out["raw"] is True
+        assert {k for k in ("hd", "thinking") if k in out} == set(extra)
+        assert ROUTE.price({**logical, **extra}, {}, prices) == usd
+    for bad in ({**logical, "speed": "relax"}, {**logical, "version": "8.2", "hd": True}):
+        with pytest.raises(ProviderError) as info:
+            ROUTE.translate(bad, frozenset(bad))
+        assert info.value.kind == "unsupported"
 
 
 async def test_submits_to_the_midjourney_route_and_polls_the_unified_task():
