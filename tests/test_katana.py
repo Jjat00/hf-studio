@@ -312,7 +312,7 @@ class PlanClaude:
         text = json.dumps(self.plan)
         events = [
             ("message_start", {"type": "message_start", "message": {
-                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [],
+                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [],
                 "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 9000, "output_tokens": 1}}}),
             ("content_block_start", {"type": "content_block_start", "index": 0,
                                      "content_block": {"type": "text", "text": ""}}),

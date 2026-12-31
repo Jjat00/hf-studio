@@ -25,13 +25,21 @@ from .spaces import ASSISTANT_MODEL, MAX_LIST_ITEMS
 
 MAX_TOKENS = 6000
 MAX_IMAGES = 4
-# USD por millón de tokens (entrada, salida), tarifa de API a 2026-09.
+# USD por millón de tokens (entrada, salida), tarifa de API al 2026-12-30. Los modelos anteriores siguen en la lista
+# porque los chats y los Spaces guardados los nombran.
 CLAUDE_PRICES = {
+    "claude-opus-5-6": (4.0, 20.0),
+    "claude-sonnet-5-6": (2.0, 10.0),
+    "claude-haiku-5-5": (0.1, 0.5),
     "claude-opus-5-5": (4.0, 20.0),
     "claude-sonnet-5-5": (2.0, 10.0),
     "claude-haiku-4-5": (1.0, 5.0),
 }
-DEFAULT_CLAUDE = "claude-opus-5-5"
+# Haiku 5.5 cambia de tarifa cuando la petición pasa de 100.000 tokens de entrada (caché incluida).
+LONG_PROMPT = {"claude-haiku-5-5": (100_000, (0.5, 2.5))}
+# Leer de la caché cuesta el 10 % de la entrada, y el 5 % en estos modelos.
+CHEAP_CACHE_READ = {"claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5"}
+DEFAULT_CLAUDE = "claude-opus-5-6"
 IMAGE_TOKENS = 5000  # cota por imagen de entrada (las imágenes grandes se reducen antes de contarse)
 MESSAGE_OVERHEAD_TOKENS = 200  # roles, separadores y bloque de sistema
 
@@ -99,13 +107,34 @@ def list_lines(raw: str, limit: int) -> list[str]:
     return lines
 
 
+def claude_rates(model: str, prompt_tokens: float) -> tuple[float, float]:
+    """USD por millón de tokens (entrada, salida) de una petición con `prompt_tokens` de entrada en total."""
+    limit, rates = LONG_PROMPT.get(model, (None, None))
+    if limit is not None and prompt_tokens > limit:
+        return rates
+    return CLAUDE_PRICES.get(model, CLAUDE_PRICES[DEFAULT_CLAUDE])
+
+
+def claude_usage_usd(model: str, usage: Any) -> float:
+    """Costo de los tokens de una respuesta: entrada, escritura y lectura de caché, y salida (pensamiento incluido)."""
+    tokens_in, written, read, out = (
+        getattr(usage, k, 0) or 0
+        for k in ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens", "output_tokens")
+    )
+    price_in, price_out = claude_rates(model, tokens_in + written + read)
+    cached = 0.05 if model in CHEAP_CACHE_READ else 0.1
+    return (
+        tokens_in * price_in + written * price_in * 1.25 + read * price_in * cached + out * price_out
+    ) / 1e6
+
+
 def assistant_quote(arguments: dict) -> dict:
     """Cota superior del costo: entrada estimada + el tope de salida, a la tarifa del modelo elegido."""
     model = arguments.get("model_id") or DEFAULT_CLAUDE
-    price_in, price_out = CLAUDE_PRICES[model]
     text = (arguments.get("prompt") or "") + (arguments.get("system") or "")
     images = len((arguments.get("image_urls") or [])[:MAX_IMAGES])
     tokens_in = len(text.encode("utf-8")) + MESSAGE_OVERHEAD_TOKENS + IMAGE_TOKENS * images
+    price_in, price_out = claude_rates(model, tokens_in)
     usd = (tokens_in * price_in + MAX_TOKENS * price_out) / 1_000_000
     return {
         "usd": round(usd, 6),

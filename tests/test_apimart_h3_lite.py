@@ -76,3 +76,17 @@ def test_more_than_15_seconds_of_reference_video_leaves_apimart_out():
     with pytest.raises(ProviderError) as info:
         route.check(logical, {"input_video_seconds": 18})
     assert info.value.kind == "unsupported"
+
+
+def test_highspeed_backs_up_higgsfield_with_its_own_rates():
+    body, usd = run("minimax/h3-highspeed/text-to-video", aspect_ratio="9:16")
+    assert body["aspect_ratio"] == "9:16" and usd == 0.3
+    refused("minimax/h3-highspeed/text-to-video")  # «auto» por defecto
+    body, _ = run("minimax/h3-highspeed/image-to-video", end_image_url=END)
+    assert body["last_frame_image"] == END and "first_frame_image" not in body
+    refused("minimax/h3-highspeed/image-to-video")
+    images = [f"https://cdn.test/{n}.png" for n in range(6)]
+    body, usd = run("minimax/h3-highspeed/reference-to-video", {"input_video_seconds": 4}, image_urls=images,
+                    video_urls=[VID], resolution="480P")  # fmt: skip
+    assert body["aspect_ratio"] == "adaptive"
+    assert usd == round(9 * 0.04 + 0.03, 4)

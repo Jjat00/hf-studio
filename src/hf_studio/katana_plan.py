@@ -34,7 +34,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from .katana_compose import CAMERA, EFFECTS, FONTS, GRADES, TEXT_ANIMS, TRANSITIONS, Edl
 from .katana_edit import KATANA_EDIT_MODEL
-from .space_assistant import CLAUDE_PRICES, DEFAULT_CLAUDE
+from .space_assistant import DEFAULT_CLAUDE, claude_rates, claude_usage_usd
 
 log = logging.getLogger("hf_studio.katana_plan")
 
@@ -387,7 +387,6 @@ def build_content(
 
 
 def max_cost_usd(analysis: dict, subjects: int, brief: str, model: str = DEFAULT_CLAUDE) -> float:
-    price_in, price_out = CLAUDE_PRICES.get(model, CLAUDE_PRICES[DEFAULT_CLAUDE])
     sheets = min(len(analysis.get("sheets") or []), MAX_SHEETS_TO_CLAUDE)
     tokens_in = (
         int((len(SYSTEM) + len(_summary(analysis)) + len(brief) + 3000) / 3)
@@ -395,14 +394,8 @@ def max_cost_usd(analysis: dict, subjects: int, brief: str, model: str = DEFAULT
         + min(subjects, MAX_SUBJECTS) * SUBJECT_TOKENS
         + 1000
     )
+    price_in, price_out = claude_rates(model, tokens_in)
     return round((tokens_in * price_in + MAX_OUTPUT_TOKENS * price_out) / 1_000_000, 4)
-
-
-def usage_usd(model: str, usage: Any) -> float:
-    price_in, price_out = CLAUDE_PRICES.get(model, CLAUDE_PRICES[DEFAULT_CLAUDE])
-    tokens_in = getattr(usage, "input_tokens", 0) or 0
-    tokens_out = getattr(usage, "output_tokens", 0) or 0
-    return (tokens_in * price_in + tokens_out * price_out) / 1_000_000
 
 
 async def write_plan(
@@ -436,7 +429,7 @@ async def write_plan(
         raise PlanError(502, "claude_unreachable", "Could not reach the Claude API") from None
     finally:
         await client.close()
-    cost = round(usage_usd(model, response.usage), 6)
+    cost = round(claude_usage_usd(model, response.usage), 6)
     if response.stop_reason == "refusal":
         raise PlanError(422, "claude_refused", "Claude declined to plan this remix")
     if response.stop_reason == "max_tokens":

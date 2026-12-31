@@ -47,7 +47,10 @@ unavailable y approve_fallback responde 409 provider_unavailable: busca otro con
 fal.ai (FAL_KEY). La salida tiene kind "3d" (un GLB; Tripo con quad=True da FBX) y, a veces, una imagen de vista
 previa con preview=true. Para la mejor malla: una foto de un solo objeto con fondo limpio. Ideogram 4.6
 (ideogram/v4.6/text-to-image y ideogram/v4.6/edit) también va solo por fal.ai; Ideogram 4.6 Dev (ideogram/v4.6-dev/…),
-más barato, por KIE; FLUX 3.1 (black-forest-labs/flux-3.1/…), por fal.ai o APIMart. Mischief 2 (tbc/mischief-2/…) es
+más barato, por KIE; FLUX 3.1 (black-forest-labs/flux-3.1/…), por fal.ai o APIMart. Midjourney V9 es
+midjourney/imagine/text-to-image con version="9" (por defecto usa la 7); hd y thinking suben su precio. MAGI-2.5
+(sand/magi-2.5/…) y Bach 1.0 Pro (bach/1.0-pro/film o ads) van por APIMart y cobran también los segundos de los videos
+de referencia. Mischief 2 (tbc/mischief-2/…) es
 video con sonido muy barato y Fabric 2.0 (veed/fabric-2.0/…) hace hablar una foto con un audio, ambos por fal.ai.
 Bucle perfecto (fondos, ambiente): MiniMax H3 Max Loop (minimax/h3-max-loop/{text,image}-to-video), de 2 a 13 s, por fal.ai.
 Atajos: recommend_models("lo que quiere el usuario") sugiere modelos con su costo; list_presets y

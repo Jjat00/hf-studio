@@ -183,7 +183,7 @@ class FakeClaude:
         text = json.dumps({"series_title": "La Luna", "episodes": eps})
         events = [
             ("message_start", {"type": "message_start", "message": {
-                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [],
+                "id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-6", "content": [],
                 "stop_reason": None, "stop_sequence": None, "usage": {"input_tokens": 1000, "output_tokens": 1}}}),
             ("content_block_start", {"type": "content_block_start", "index": 0,
                                      "content_block": {"type": "text", "text": ""}}),
@@ -258,7 +258,7 @@ async def test_claude_writes_a_series_and_reports_its_cost(env):
     )
     assert body["cost_usd"] == pytest.approx((1000 * 4 + 2000 * 20) / 1_000_000)
     sent = claude.requests[-1]
-    assert sent["output_config"]["format"]["type"] == "json_schema" and sent["model"] == "claude-opus-5-5"
+    assert sent["output_config"]["format"]["type"] == "json_schema" and sent["model"] == "claude-opus-5-6"
     assert sent["stream"] is True
     assert "2 episodes" in sent["messages"][0]["content"] and "Spanish" in sent["messages"][0]["content"]
     bad = await http.post("/v1/factory/scripts", json={"topic": "algo", "style": "nope", "max_usd": 5})
