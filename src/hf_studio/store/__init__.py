@@ -33,8 +33,9 @@ from typing import Any
 # cotizar (`hints["input_image_pixels"]`, api.complete_hints).
 MEASURE_IMAGE = frozenset({"topaz/image-upscale", "ideogram/v4.6-dev/edit"})
 # Y los que cobran por el tamaño o los fps del video de entrada: aunque el cliente ya dé la duración, el servidor
-# descarga el primer video para medirlo (los demás modelos no repiten esa descarga en cada cotización).
-MEASURE_VIDEO = frozenset({"topaz/video-upscale"})
+# descarga el primer video para medirlo (los demás modelos no repiten esa descarga en cada cotización). Hoy ninguno:
+# lo hacía Topaz en fal.ai, cuyo endpoint nuevo no publica una tarifa (`video_tools.py`).
+MEASURE_VIDEO: frozenset[str] = frozenset()
 # Pistas que solo pone el servidor, midiendo: una del cliente podría bajar el precio.
 MEASURED_HINTS = ("input_video_width", "input_video_height", "input_video_fps", "input_image_pixels")
 

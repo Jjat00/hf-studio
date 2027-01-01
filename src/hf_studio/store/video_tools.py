@@ -10,11 +10,12 @@ Fuentes (revisadas el 2026-10-17):
   ajusta a ella sin recortar y conserva proporción, fotogramas, duración y audio). Precio por segundo
   (`creditUnit` «per second»): `kie video upscale, video to video, <1080p|2k|4k> output, per second`; como el
   video conserva sus fotogramas, se cotiza con la duración del de entrada.
-- fal.ai, `fal-ai/topaz/upscale/video` (revisado el 2026-12-04, https://fal.ai/models/fal-ai/topaz/upscale/video/llms.txt):
-  `video_url`, `upscale_factor` de 1 a 4. Por segundo según la salida: 0,01 USD hasta 720p, 0,02 hasta 1080p y 0,08
-  por encima; el doble si la salida es de 60 fps (conserva los del original). El servidor mide el video al cotizar
-  (`input_video_height`, `input_video_fps`); sin esas medidas se cotiza el peor caso (0,16 USD/s). Es la segunda
-  ruta de Topaz: el router elige la más barata y, si KIE falla sin cobrar, pasa a fal.
+- fal.ai, `topaz/upscale/video/precision` (revisado el 2027-01-01,
+  https://fal.ai/models/topaz/upscale/video/precision/llms.txt): `video_url` de hasta 5 minutos, `upscale_factor` de 1 a 4 y
+  `model`, que por defecto es Proteus. Sustituye a `fal-ai/topaz/upscale/video`, que fal retira el 2027-01-16 (`retires_at`
+  en `/v1/models`; propone `.../generative`, que es Starlight y más cara, pero Proteus está en `precision`). Sin precio a
+  propósito: la ficha solo da ejemplos a 30 fps que no siguen una tarifa por segundo (10 s a 720p 0,10 USD, 1 minuto
+  0,40) y dice que depende además del tamaño de origen y del factor. Es la segunda ruta de Topaz, si KIE falla.
 """
 
 from __future__ import annotations
@@ -26,7 +27,12 @@ from ._common import choice, model, upper, url
 
 K = "kie"
 F = "fal"
-FAL_TOPAZ = "fal-ai/topaz/upscale/video"
+FAL_TOPAZ = "topaz/upscale/video/precision"
+FAL_TOPAZ_MAX_SECONDS = 300
+FAL_TOPAZ_BILLING = (
+    "fal.ai bills by source size, factor, length and frame rate, without a published formula: about $0.10 for 10 s at "
+    "720p, $0.20 at 1080p and $0.50 at 4K (30 fps)"
+)
 KIE_UPSCALE = "kie/video-upscale"
 KIE_UPSCALE_MAX_SECONDS = 60
 
@@ -41,7 +47,7 @@ MODELS = [
         required=["video_url"], docs_url="https://docs.kie.ai/market/topaz/video-upscale",
         summary="Upscale and enhance a video with Topaz through KIE or fal.ai (not offered by Higgsfield).",
         notes=["No prompt: Topaz enhances and upscales the video as it is. Runs on KIE and fal.ai.",
-               "Billed per second of the input video; 4x costs more than 1x or 2x."],
+               "KIE bills per second of the input video; 4x costs more than 1x or 2x. fal.ai has no fixed rate."],
     ),
     model(
         KIE_UPSCALE, name="KIE Video Upscale", workflow="Upscale video", family="kie-video-upscale",
@@ -97,21 +103,10 @@ def kie() -> dict[str, Route]:
     }  # fmt: skip
 
 
-def fal_topaz_price(i: dict, h: dict, p: dict) -> float | None:
-    """Tarifa por segundo de salida de fal: la altura (lado corto) y los fps salen del video medido."""
-    seconds = video_seconds(h)
-    unit = p.get(FAL_TOPAZ)
-    if seconds is None or unit is None or not any(abs(unit - k) < 0.0005 for k in (0.01, 0.02, 0.08)):
-        return None
-    width, height, fps = h.get("input_video_width"), h.get("input_video_height"), h.get("input_video_fps")
-    if width and height:
-        short = min(width, height) * float(i.get("upscale_factor", 2))
-        rate = 0.01 if short <= 720 else 0.02 if short <= 1080 else 0.08
-    else:
-        rate = 0.08
-    if fps is None or fps > 31:
-        rate *= 2  # salida de 60 fps (o fps desconocidos: el peor caso)
-    return round(rate * seconds, 4)
+def _fal_max_length(_: dict[str, Any], hints: dict[str, Any]) -> None:
+    seconds = video_seconds(hints)
+    if seconds is not None and seconds > FAL_TOPAZ_MAX_SECONDS:
+        raise unsupported(F, f"Topaz on fal.ai takes videos up to {FAL_TOPAZ_MAX_SECONDS // 60} minutes")
 
 
 def fal() -> dict[str, Route]:
@@ -119,7 +114,8 @@ def fal() -> dict[str, Route]:
         "topaz/video-upscale": Route(
             F, FAL_TOPAZ,
             Spec(F, FAL_TOPAZ, keep=("video_url",), convert={"upscale_factor": float, "prompt": _no_prompt}),
-            fal_topaz_price,
-            notes=("Billed per second by output size; 60 fps doubles it",),
+            lambda i, h, p: None,
+            notes=(FAL_TOPAZ_BILLING,),
+            check=_fal_max_length,
         ),
     }  # fmt: skip

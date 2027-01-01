@@ -18,8 +18,7 @@ Fuentes (revisadas el 2026-12-17):
   Video: 4 a 30 s a 720p; las referencias se citan @Image1, @Video1, @Audio1 en el prompt (hasta 20 imágenes, 5
   videos y 5 audios); video a video y continuar también los vende KIE. Precio publicado en cada ficha: 0,08 USD por
   segundo generado, más 0,08 por segundo de video de entrada en video a video (se suman todos) y al continuar
-  (solo cuentan sus últimos 30 s). `GET /models/pricing` dice 0,04 por segundo: se cotiza con 0,08, lo publicado,
-  para no quedar por debajo de lo que cobre.
+  (solo cuentan sus últimos 30 s). Desde el 2027-01-01 `GET /models/pricing` también dice 0,08 (antes, 0,04).
 - KIE (revisado el 2026-12-18): https://docs.kie.ai/market/muse/video-2-0.md. `muse/video-2-0`: `reference_images` (hasta
   20), `reference_videos` (hasta 5, 30 s en total), `reference_audios` (hasta 5), `previous_video`, `ratio`,
   `resolution` 720p, `duration` 4 a 30. Tabla pública: 0,03 USD por segundo generado, sin recargo por el video de
@@ -32,7 +31,7 @@ Fuentes (revisadas el 2026-12-17):
 - Higgsfield (revisado el 2026-12-26), con otros ids: https://open.higgsfield.ai/models/meta/muse-video-2.0/edit/api-reference.
   `meta/muse-image-2.0/{text-to-image,edit}` (`resolution` en minúscula, una imagen) y
   `meta/muse-video-2.0/{text-to-video,reference-to-video,edit,extend}` (4 a 30 s, 720p). `/estimate` da el precio exacto:
-  0,08 USD por segundo de salida (0,04 hasta el 2027-01-01), sin cobrar el video de entrada, y 0,01 por imagen. Video a
+  0,08 USD por segundo de salida (la oferta de 0,04 acabó el 2027-01-01), sin cobrar el video de entrada, y 0,01 por imagen. Video a
   video va a `reference-to-video`, que cita @Video1 y admite varios; `edit` solo recibe uno. No acepta `auto`: con esa
   relación solo continúa videos, donde la salida siempre sigue al original. No hay imagen a video.
 
