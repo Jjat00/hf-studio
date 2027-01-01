@@ -27,6 +27,7 @@ export const TILES: Feature[] = [
   { title: l("Kling 4.5 Preview", "Kling 4.5 Preview"), description: l("Hasta 45 s y 9 referencias, con borrador a 480p desde 0,049 USD/s", "Up to 45 s and 9 references, with 480p drafts from $0.049/s"), href: "/video?model=kling-video/v4.5-preview/text-to-video", kind: "Video", icon: "frames", art: "" },
   { title: l("Crear 3D", "Create 3D"), description: l("Tripo, Hunyuan3D, Meshy y Trellis: de una foto o un texto a un GLB", "Tripo, Hunyuan3D, Meshy and Trellis: from a photo or a text to a GLB"), href: "/3d", kind: "3D", badge: "NEW", icon: "box", art: "" },
   { title: l("MAGI-2.5", "MAGI-2.5"), description: l("Hasta 30 s a 1080p con sonido y hasta 50 imágenes de referencia, a 0,08 USD/s", "Up to 30 s at 1080p with sound and up to 50 reference images, at $0.08/s"), href: "/video?model=sand/magi-2.5/text-to-video", kind: "Video", badge: "NEW", icon: "clock", art: "" },
+  { title: l("ImagineArt 2.0", "ImagineArt 2.0"), description: l("El modelo de imagen de ImagineArt, desde 0,045 USD", "ImagineArt's image model, from $0.045"), href: "/image?model=imagineart/imagineart-2.0/text-to-image", kind: "Image", badge: "NEW", icon: "sparkles", art: "" },
   { title: l("MCP para agentes", "MCP for Agents"), description: l("Claude Code y Codex crean por ti", "Claude Code and Codex create for you"), href: "/mcp", kind: "Agents", icon: "terminal", art: "" },
 ];
 
