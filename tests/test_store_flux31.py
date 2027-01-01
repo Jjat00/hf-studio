@@ -43,8 +43,8 @@ def test_references_are_free_and_at_most_eight():
 
 def test_image_prices():
     for mid, expected in (
-        ("black-forest-labs/flux-3.1/text-to-image", (0.0225, 0.045, 0.21)),
-        ("black-forest-labs/flux-3.1-fast/edit", (0.01125, 0.03, 0.0825)),
+        ("black-forest-labs/flux-3.1/text-to-image", (0.03, 0.06, 0.28)),
+        ("black-forest-labs/flux-3.1-fast/edit", (0.015, 0.04, 0.11)),
     ):
         route = route_of("fal", mid)
         assert (
@@ -52,8 +52,10 @@ def test_image_prices():
             == expected
         )
         assert route.price(sample(mid), {}, {route.model: 0.5}) is None
-    listed = route_of("fal", "black-forest-labs/flux-3.1/text-to-image")
-    assert listed.price(sample("black-forest-labs/flux-3.1/text-to-image"), {}, {listed.model: 0.03}) == 0.03
+    offer = route_of("fal", "black-forest-labs/flux-3.1/text-to-image")
+    assert (
+        offer.price(sample("black-forest-labs/flux-3.1/text-to-image"), {}, {offer.model: 0.0225}) == 0.0225
+    )
 
 
 def test_apimart_bodies_and_prices():

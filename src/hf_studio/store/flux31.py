@@ -9,13 +9,13 @@ modelo, p. ej. https://fal.ai/models/blackforestlabs/flux-3.1/text-to-video/llms
   oferta de lanzamiento: 50 % hasta el 2026-12-23 08:00 UTC y 25 % hasta el 2027-01-06. La API de precios da la tarifa
   vigente a 720p, así que su proporción con la de lista da el descuento de todas; si no es 100, 75 o 50 %, no se adivina.
 - Imagen, `.../text-to-image` y `.../edit-image` (hasta 10 referencias, sin recargo): 1k, 2k y 4k (`IMAGE_USD`).
-  Desde el 2026-12-26 la API de precios también da el 25 % de descuento en imagen, aunque su ficha muestra la lista.
+  Del 2026-12-26 al 31 la API de precios dio también el 25 % de descuento en imagen; el 2027-01-01 volvió a la lista.
 - APIMart (revisado el 2026-12-26), `flux-3.1-video` en `/v1/videos/generations` y `flux-3.1-image` en
   `/v1/images/generations`: https://docs.apimart.ai/en/api-reference/videos/flux-3.1-video/generation.md. Un solo id con `mode`
   quality o fast. Video: `resolution` hd, fhd, qhd o uhd (720p a 4K), `first_frame_image` o referencias (hasta 8). Imagen:
   `resolution` 1MP, 4MP y 16MP (los 1k, 2k y 4k de fal), hasta 10 `image_urls`, `match_first_image` como el `auto` de editar
-  de fal, y sin expansión del prompt. Tabla pública con las mismas tarifas de lista de fal, sin la oferta: es más cara
-  hasta el 2027-01-06 y sirve de respaldo.
+  de fal, y sin expansión del prompt. Tabla pública con las mismas tarifas de lista de fal, sin la oferta: en video es más
+  cara hasta el 2027-01-06 y sirve de respaldo.
 No se exponen `bounding_boxes`, `safety_tolerance` ni la duración `auto` (no se puede cotizar).
 """
 

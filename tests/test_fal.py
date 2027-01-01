@@ -17,7 +17,7 @@ from hf_studio.config import Settings
 from hf_studio.db import ApiClient, Job, hash_token, utcnow
 from hf_studio.media_host import MediaHost
 from hf_studio.providers import ProviderError
-from hf_studio.providers.fal import NO_PRICE, FalProvider, extract_outputs
+from hf_studio.providers.fal import UNSTABLE_PRICE, FalProvider, extract_outputs
 from tests.test_routes import _prices, route_of, sample
 
 QUEUE = "https://queue.fal.run"
@@ -448,29 +448,24 @@ def test_image_size_reads_png_jpeg_and_webp_headers():
     assert image_size(b"not an image") is None
 
 
-def test_fal_topaz_prices_follow_output_size_and_fps():
-    from hf_studio.store import image_tools, video_tools
+def test_topaz_on_fal():
+    from hf_studio.store import image_tools
 
     prices = _prices("fal")
-    hints = {
-        "input_video_seconds": 10,
-        "input_video_width": 1280,
-        "input_video_height": 720,
-        "input_video_fps": 30,
-    }
-    video = video_tools.fal_topaz_price
-    assert video({"upscale_factor": 1}, hints, prices) == 0.1  # 720p: 0,01 USD/s
-    assert video({"upscale_factor": 2}, hints, prices) == 0.8  # 1440p: 0,08 USD/s
-    assert video({"upscale_factor": 1}, {**hints, "input_video_fps": 60}, prices) == 0.2  # 60 fps: el doble
-    assert video({"upscale_factor": 1}, {"input_video_seconds": 10}, prices) == 1.6  # sin medidas: peor caso
-    assert video({}, {}, prices) is None  # sin duración no hay precio
     image = image_tools.fal_topaz_price
     assert image({"upscale_factor": 2}, {"input_image_pixels": 4000 * 3000}, prices) == 0.16  # 48 MP
     assert image({"upscale_factor": 4}, {"input_image_pixels": 4000 * 3000}, prices) == 0.64  # 192 MP
     assert image({"upscale_factor": 1}, {"input_image_pixels": 1000}, prices) == 0.08
     assert image({"upscale_factor": 2}, {}, prices) is None  # sin medir, no se adivina
     route = route_of("fal", "topaz/video-upscale")
+    assert route.model == "topaz/upscale/video/precision"  # el anterior se retira el 2027-01-16
     assert route.translate({"video_url": "https://x/v.mp4", "upscale_factor": 4})["upscale_factor"] == 4.0
+    assert (
+        route.price({"upscale_factor": 1}, {"input_video_seconds": 10}, prices) is None
+    )  # sin tarifa publicada
+    route.check({}, {"input_video_seconds": 300})
+    with pytest.raises(ProviderError):
+        route.check({}, {"input_video_seconds": 301})
 
 
 async def test_topaz_image_on_fal_is_quoted_from_the_measured_upload(studio):
@@ -497,18 +492,13 @@ def clip(tmp_path):
     return path
 
 
-async def test_topaz_video_on_fal_is_quoted_from_the_measured_video(studio, clip):
+async def test_topaz_video_on_fal_has_no_price(studio, clip):
     _, http, _ = studio
     up = await http.post("/v1/uploads", files={"file": ("clip.mp4", clip.read_bytes(), "video/mp4")})
     assert up.status_code == 201, up.text
     body = {"model": "topaz/video-upscale", "input": {"video_url": up.json()["url"], "upscale_factor": 1}}
     quote = (await http.post("/v1/estimate", json=body)).json()
-    assert quote["provider"] == "fal" and quote["usd"] == 0.02, quote  # 2 s a 720p y 30 fps
-    # La UI manda la duración que midió el navegador: el tamaño y los fps los mide igual el servidor.
-    ui = (await http.post("/v1/estimate", json={**body, "hints": {"input_video_seconds": 2}})).json()
-    assert ui["usd"] == 0.02, ui
-    cheat = {**body, "hints": {"input_video_height": 100, "input_video_width": 100, "input_video_fps": 1}}
-    assert (await http.post("/v1/estimate", json=cheat)).json()["usd"] == 0.02
+    assert quote["usd"] is None, quote
 
 
 async def test_only_models_billed_by_size_download_a_video_whose_length_is_known(studio, clip, monkeypatch):
@@ -525,6 +515,7 @@ async def test_only_models_billed_by_size_download_a_video_whose_length_is_known
         return await real(*args, **kwargs)
 
     monkeypatch.setattr(api_module, "local_video_probe", counting)
+    monkeypatch.setattr(api_module, "MEASURE_VIDEO", frozenset({"topaz/video-upscale"}))
     video = up.json()["url"]
     other = {"model": "kie/video-upscale", "input": {"video_url": video}, "hints": {"input_video_seconds": 2}}
     await http.post("/v1/estimate", json=other)
@@ -581,7 +572,7 @@ async def test_prices_wait_when_fal_limits_the_requests(monkeypatch):
 
     monkeypatch.setattr("hf_studio.providers.fal.asyncio.sleep", sleep)
     fake = FakeFal()
-    fake.no_price = set(NO_PRICE)  # no se piden: tumbarían el lote
+    fake.no_price = set(UNSTABLE_PRICE)  # se piden aparte: no tumban el lote
     fake.price_limits = 1
     p = provider(fake)
     try:
@@ -592,6 +583,7 @@ async def test_prices_wait_when_fal_limits_the_requests(monkeypatch):
             for found in p.routes().values()
             for r in (found if isinstance(found, tuple) else (found,))
         }
-        assert fake.price_calls == 1 + -(-len(used - fake.no_price) // 50)  # el 429 y una consulta cada 50
+        # el 429, una consulta cada 50 y una por cada endpoint inestable
+        assert fake.price_calls == 1 + -(-len(used - UNSTABLE_PRICE) // 50) + len(UNSTABLE_PRICE)
     finally:
         await p.aclose()

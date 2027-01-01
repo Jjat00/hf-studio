@@ -132,9 +132,9 @@ def extract_outputs(result: Any) -> list[dict]:
 log = logging.getLogger(__name__)
 
 
-# Endpoints que usamos y que /models/pricing no conoce (404, comprobado el 2026-12-31): con uno en el lote falla entero y
-# buscarlo agota el límite de peticiones. Hay que volver a probarlos: Topaz estuvo aquí hasta que fal le puso precio.
-NO_PRICE = {"bytedance/seedance-2.6/text-to-video", "bytedance/seedance-2.6/image-to-video"}
+# Endpoints que usamos y que entran y salen de /models/pricing (sin precio el 2026-12-31, con él el 2027-01-01): un 404
+# en el lote lo tumba entero y buscar al culpable agota el límite de peticiones, así que cada uno se pide aparte.
+UNSTABLE_PRICE = frozenset({"bytedance/seedance-2.6/text-to-video", "bytedance/seedance-2.6/image-to-video"})
 PRICE_RETRIES = 4
 
 
@@ -346,9 +346,10 @@ class FalProvider(Provider):
             return {}
         endpoints = sorted({r.model for found in self.routes().values()
                             for r in (found if isinstance(found, tuple) else (found,))})  # fmt: skip
-        endpoints = [e for e in endpoints if e not in NO_PRICE]
+        stable = [e for e in endpoints if e not in UNSTABLE_PRICE]
         prices: dict[str, float] = {}
-        pending = [endpoints[i : i + 50] for i in range(0, len(endpoints), 50)]
+        pending = [stable[i : i + 50] for i in range(0, len(stable), 50)]
+        pending += [[e] for e in endpoints if e in UNSTABLE_PRICE]
         while pending:
             chunk = pending.pop(0)
             response = await self._get_prices(chunk)
